@@ -13,10 +13,12 @@ secondary_keywords:
   - "Propler business compliance"
   - "business compliance checklist south africa"
   - "company compliance south africa"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
+  - "WebPage"
   - "Service"
   - "BreadcrumbList"
   - "FAQPage"
@@ -32,7 +34,7 @@ cta:
 
 Business compliance in South Africa starts with two yearly CIPC filings: an annual return and a beneficial ownership declaration, due around your company's registration anniversary. SARS tax returns are separate. Propler business compliance plans have provisional launch prices of R890/year for Base and R1,490/year for Plus.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
@@ -170,6 +172,24 @@ Official information checked on 27 December 2026. This page is general informati
           "item": "https://propler.co.za/compliance"
         }
       ]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://propler.co.za/compliance",
+      "url": "https://propler.co.za/compliance",
+      "name": "Business compliance for South African companies",
+      "inLanguage": "en-ZA",
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "dateModified": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "Service",

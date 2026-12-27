@@ -15,9 +15,10 @@ secondary_keywords:
   - "cipc company registration fee"
   - "company registration price"
   - "company registration fee"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
   - "Article"
   - "BreadcrumbList"
@@ -34,7 +35,7 @@ cta:
 
 How much does it cost to register a company in South Africa? On CIPC's BizPortal, a private company costs R125 without a name or R175 including a name. Propler's provisional launch prices are R749 for a named company and R699 for an unnamed company, including CIPC fees and the initial beneficial ownership filing.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
@@ -210,7 +211,17 @@ Official information checked on 27 December 2026. This page is general informati
         "https://www.cipc.co.za/wp-content/uploads/2020/10/ExplanatoryNotes_CoR4.1.pdf",
         "https://www.cipc.co.za/wp-content/uploads/2026/07/Company-and-Close-Corporation-Annual-Returns-Presentation.pdf",
         "https://www.cipc.co.za/?page_id=3612"
-      ]
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "FAQPage",

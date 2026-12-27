@@ -12,9 +12,10 @@ primary_keyword: "what is a good credit score in south africa"
 secondary_keywords:
   - "what is a good credit score"
   - "credit score rating south africa"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
   - "Article"
   - "BreadcrumbList"
@@ -34,7 +35,7 @@ cta:
 
 There is no single good credit score in South Africa, because each credit bureau and lender uses its own scoring methods. On TransUnion South Africa's published scale, a score from 681 to 766 is labelled good, and 767 to 999 is labelled excellent. Lenders also consider other information, such as income and affordability.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
@@ -189,7 +190,17 @@ Official information checked on 27 December 2026. This page is general informati
         "https://www.acts.co.za/national-credit-act-2005/72__right_to_access_and_challenge_credit_records_and_information",
         "https://www.transunion.co.za/education/credit-score",
         "https://www.transunion.co.za/product/annual-free-credit-report"
-      ]
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "FAQPage",

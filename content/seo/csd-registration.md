@@ -16,9 +16,10 @@ secondary_keywords:
   - "csd registration requirements"
   - "how to register on csd"
   - "csd report download"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
   - "Article"
   - "Service"
@@ -36,12 +37,12 @@ cta:
 
 CSD registration puts your business on National Treasury's Central Supplier Database, which government bodies use for supplier information in South Africa. Suppliers can register themselves online in two stages. Propler Plus includes one assisted, customer-led CSD registration at a provisional launch price of R1,490/year.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
 | Who needs it | Individuals, sole proprietors, companies, close corporations, trusts and other suppliers interested in supplying government. |
-| Official cost | Direct self-registration on CSD: free [VERIFY]. |
+| Official cost | Free for all users ([CSD presentation, February 2025](https://www.etenders.gov.za/home/Download/?blobName=ede0d12e-e2fd-4e9b-ac78-55b50aba7c05.pdf&downloadedFileName=CSD%20AND%20RFQ%20Presentation%2020250217.pdf)). |
 | Propler cost | Provisional launch price: Propler Plus R1,490/year, including one assisted customer-led CSD registration. |
 | Timeline | Registration is complete when CSD assigns a supplier number and a unique registration reference number. Bank verification may take up to four days. |
 | Official source | [CSD registration process](https://secure.csd.gov.za/Home/RegistrationProcess) |
@@ -91,7 +92,7 @@ Before starting, check that your company records are current. CSD verifies suppl
 
 ## How much does CSD registration cost?
 
-You can register directly on CSD yourself without using Propler or another private service. Direct CSD registration is free [VERIFY].
+You can register directly on CSD yourself without using Propler or another private service. CSD registration is free of charge for all users, according to a [CSD presentation published on the government's eTenders portal](https://www.etenders.gov.za/home/Download/?blobName=ede0d12e-e2fd-4e9b-ac78-55b50aba7c05.pdf&downloadedFileName=CSD%20AND%20RFQ%20Presentation%2020250217.pdf) in February 2025.
 
 If you want help, Propler Plus has a provisional launch price of R1,490/year and includes one assisted CSD registration. You create and control your own CSD account. You also enter your bank details, passwords and one-time PINs directly on CSD; Propler does not need them. Plus also includes everything in Propler Base and the SARS registrations described on our [business compliance](/compliance) page.
 
@@ -125,7 +126,7 @@ Propler is not taking orders yet. Join the waitlist to hear when registration op
 
 ### How much does it cost to register a company on CSD?
 
-You can register yourself on the official CSD website. Direct registration is free [VERIFY]. A private service such as Propler charges only for assistance.
+You can register yourself on the official CSD website. CSD registration is free of charge for all users. A private service such as Propler charges only for assistance.
 
 ### Does CSD registration guarantee government work?
 
@@ -145,6 +146,7 @@ No. With Propler Plus, you create and control the CSD account and enter your own
 
 ## Official sources
 
+- [CSD RFQ system awareness session, 17 February 2025 (government eTenders portal)](https://www.etenders.gov.za/home/Download/?blobName=ede0d12e-e2fd-4e9b-ac78-55b50aba7c05.pdf&downloadedFileName=CSD%20AND%20RFQ%20Presentation%2020250217.pdf)
 - [Central Supplier Database](https://secure.csd.gov.za/)
 - [CSD: how to register and obtain a registration report](https://secure.csd.gov.za/Home/RegistrationProcess)
 - [National Treasury: CSD supplier fact sheet](http://ocpo.treasury.gov.za/Suppliers_Area/Central%20Supplier%20Database/Supplier%20Fact%20sheet.pdf)
@@ -198,8 +200,19 @@ Official information checked on 27 December 2026. This page is general informati
         "https://secure.csd.gov.za/",
         "https://secure.csd.gov.za/Home/RegistrationProcess",
         "http://ocpo.treasury.gov.za/Suppliers_Area/Central%20Supplier%20Database/Supplier%20Fact%20sheet.pdf",
-        "http://ocpo.treasury.gov.za/Suppliers_Area/Central%20Supplier%20Database/Supplier%20Leaflet.pdf"
-      ]
+        "http://ocpo.treasury.gov.za/Suppliers_Area/Central%20Supplier%20Database/Supplier%20Leaflet.pdf",
+        "https://www.etenders.gov.za/home/Download/?blobName=ede0d12e-e2fd-4e9b-ac78-55b50aba7c05.pdf&downloadedFileName=CSD%20AND%20RFQ%20Presentation%2020250217.pdf"
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "Service",
@@ -225,7 +238,7 @@ Official information checked on 27 December 2026. This page is general informati
           "name": "How much does it cost to register a company on CSD?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "You can register yourself on the official CSD website. Direct registration is free [VERIFY]. A private service such as Propler charges only for assistance."
+            "text": "You can register yourself on the official CSD website. CSD registration is free of charge for all users. A private service such as Propler charges only for assistance."
           }
         },
         {
