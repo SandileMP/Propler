@@ -202,11 +202,14 @@ export async function createPaidOrder(customerId: string, draft: Draft): Promise
 
   const kyc = getKycProvider();
   for (const director of draft.directors) {
-    const result = await kyc.verify({
+    const subject = {
       fullName: director.fullName,
       idKind: director.idKind,
       idNumber: director.idNumber,
-    });
+    };
+    const result = await kyc.verify(subject);
+    const liveness = await kyc.startLiveness(subject);
+    const status = result.status === "failed" || liveness.status === "failed" ? "failed" : "review";
     await sql(
       `insert into kyc_checks (id, order_id, subject_name, id_kind, id_hint, status, provider, reference)
        values ($1, $2, $3, $4, $5, $6, $7, $8)`,
@@ -216,7 +219,7 @@ export async function createPaidOrder(customerId: string, draft: Draft): Promise
         director.fullName,
         director.idKind,
         director.idNumber.slice(-4),
-        result.status,
+        status,
         result.provider,
         result.reference,
       ],
@@ -284,24 +287,8 @@ export async function verifySamplePayment(orderId: string, customerId: string): 
 }
 
 async function seedCompliance(companyId: string): Promise<void> {
-  const existing = await sqlOne<{ id: string }>("select id from compliance_items where company_id = $1 limit 1", [companyId]);
-  if (existing) return;
-  const due = new Date();
-  due.setFullYear(due.getFullYear() + 1);
-  const dueOn = due.toISOString().slice(0, 10);
-  const items = [
-    ["annual_return", "CIPC annual return"],
-    ["beneficial_ownership", "Beneficial ownership filing"],
-    ["bee", "B-BBEE preparation"],
-    ["sars", "SARS income tax number check"],
-  ] as const;
-  for (const [kind, title] of items) {
-    await sql(
-      `insert into compliance_items (id, company_id, kind, title, due_on, status, notes, sample)
-       values ($1, $2, $3, $4, $5, 'upcoming', $6, false)`,
-      [randomUUID(), companyId, kind, title, dueOn, "Draft date until the incorporation anniversary is confirmed."],
-    );
-  }
+  const { refreshCompanyCalendar } = await import("./compliance/sync");
+  await refreshCompanyCalendar(companyId);
 }
 
 export async function addEvent(orderId: string, status: string, label: string): Promise<void> {

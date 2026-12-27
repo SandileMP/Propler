@@ -1,9 +1,10 @@
 import { isValidSaId } from "../validation";
-import type { KycProvider, KycResult, KycSubject } from "./provider";
+import type { KycProvider, KycResult, KycSubject, LivenessResult } from "./provider";
 
 /**
- * Mock identity check. It only validates format and a checksum.
+ * Sandbox identity check. It uses synthetic data only.
  * It does not contact Home Affairs, a credit bureau or any government system.
+ * Real personal data waits until FIC registration is settled.
  */
 export class SampleKycProvider implements KycProvider {
   readonly name = "sample-kyc";
@@ -39,6 +40,24 @@ export class SampleKycProvider implements KycProvider {
       reference,
       status: "passed",
       reason: "Sample check passed. This is not a Home Affairs or FICA verification.",
+    };
+  }
+
+  async startLiveness(subject: KycSubject): Promise<LivenessResult> {
+    const verified = await this.verify(subject);
+    if (verified.status === "failed") {
+      return {
+        provider: this.name,
+        reference: `LIVE-SAMPLE-${subject.idNumber.slice(-4)}`,
+        status: "failed",
+        reason: "Sample liveness hook: the identity check failed before a selfie step.",
+      };
+    }
+    return {
+      provider: this.name,
+      reference: `LIVE-SAMPLE-${subject.idNumber.slice(-4)}`,
+      status: "review",
+      reason: "Sample liveness hook recorded. An operator must review the selfie placeholder. No image is stored.",
     };
   }
 }

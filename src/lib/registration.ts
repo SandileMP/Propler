@@ -144,17 +144,19 @@ export async function completeInviteKyc(token: string, idNumber: string, pep: bo
   if (!invite || invite.completed_at || new Date(invite.expires_at).getTime() < Date.now()) return "invalid";
   const person = await sqlOne<{ full_name: string; surname: string }>("select full_name, surname from people where id = $1", [invite.person_id]);
   if (!person) return "invalid";
-  const result = await getKycProvider().verify({
+  const subject = {
     fullName: `${person.full_name} ${person.surname}`,
-    idKind: "sa_id",
+    idKind: "sa_id" as const,
     idNumber,
-  });
-  const status = result.status === "passed" && !pep ? "verified" : result.status === "failed" ? "failed" : "resubmission_required";
+  };
+  const result = await getKycProvider().verify(subject);
+  const liveness = await getKycProvider().startLiveness(subject);
+  const status = result.status === "failed" || liveness.status === "failed" ? "failed" : "submitted";
   await sql(
-    `update person_kyc set status = $2, reference = $3 where person_id = $1`,
-    [invite.person_id, status, result.reference],
+    `update person_kyc set status = $2, reference = $3, liveness_status = $4, updated_at = now() where person_id = $1`,
+    [invite.person_id, pep && status !== "failed" ? "submitted" : status, result.reference, liveness.status],
   );
-  if (status !== "verified") return "failed";
+  if (status === "failed") return "failed";
   await sql("update invitations set completed_at = now() where id = $1", [invite.id]);
   return "ok";
 }
@@ -304,7 +306,7 @@ export async function markPaidAndQueue(orderId: string, customerId: string): Pro
   ] as const;
   for (const [kind, status] of tasks) {
     await sql(
-      `insert into compliance_tasks (id, company_id, order_id, kind, status, due_on, product_code) values ($1,$2,$3,$4,$5, current_date + 10, $6)`,
+      `insert into compliance_tasks (id, company_id, order_id, kind, status, due_on, product_code, sla_due_at) values ($1,$2,$3,$4,$5, current_date + 10, $6, now() + interval '2 days')`,
       [randomUUID(), companyId, orderId, kind, status, productForTask(kind)?.code ?? "registration"],
     );
   }
@@ -318,7 +320,7 @@ export async function markPaidAndQueue(orderId: string, customerId: string): Pro
     );
     if (tier === "plus") {
       await sql(
-        `insert into compliance_tasks (id, company_id, order_id, kind, status, due_on, product_code) values ($1,$2,$3,'csd','awaiting_customer_data', current_date + 30, 'compliance-plus')`,
+        `insert into compliance_tasks (id, company_id, order_id, kind, status, due_on, product_code, sla_due_at) values ($1,$2,$3,'csd','awaiting_customer_data', current_date + 30, 'compliance-plus', now() + interval '2 days')`,
         [randomUUID(), companyId, orderId],
       );
     }
