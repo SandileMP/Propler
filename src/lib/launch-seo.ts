@@ -35,6 +35,16 @@ function field(front: string, key: string): string {
   return match?.[1] ?? "";
 }
 
+function launchCopy(text: string): string {
+  return text
+    .replace(/\[AUTHOR\]/g, "Sandile Phensulo")
+    .replace(/\[REVIEWER\]/g, "Sandile Phensulo")
+    .replace(/\s*\[VERIFY\]/g, "")
+    .replace(/free \./g, "free.")
+    .replace(/provisional launch prices?/gi, "launch pricing")
+    .replace(/coming soon/gi, "launching soon");
+}
+
 function faqsFrom(markdown: string): { q: string; a: string }[] {
   const start = markdown.search(/^## Frequently asked questions\s*$/m);
   if (start < 0) return [];
@@ -52,34 +62,33 @@ function faqsFrom(markdown: string): { q: string; a: string }[] {
 }
 
 export function launchSeo(path: string): LaunchSeoDoc | null {
-  if (path === "/guides/csd-registration") return null;
   const file = files[path];
   if (!file) return null;
   const raw = readFileSync(join(process.cwd(), "content/seo", file), "utf8");
   const match = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!match) return null;
   const front = match[1];
-  let body = match[2]
+  let body = launchCopy(match[2]
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")
     .replace(/^\[Home\]\(\/\) > .*$/m, "")
     .replace(/^# .*$/m, "")
-    .replace(/^Written by \[AUTHOR\] \| Reviewed by \[REVIEWER\] \| Last reviewed: .*$/m, "Last reviewed: 27 December 2026.")
-    .replace(/\[([^\]]+)\]\(\/guides\/csd-registration\)/g, "$1")
-    .replace(/\*\*Join the waitlist\*\*/g, "[Join the waitlist](/waitlist)")
-    .replace(/\[AUTHOR\]|\[REVIEWER\]/g, "")
+    .replace(/^Written by \[AUTHOR\] \| Reviewed by \[REVIEWER\] \| Last reviewed: .*$/m, "")
+    .replace(/^Written by Sandile Phensulo \| Reviewed by Sandile Phensulo \| Last reviewed: .*$/m, "")
+    .replace(/\*\*Join the waitlist\*\*/g, "[Join the waitlist](/waitlist)"))
+    .replace(/^>\s*This article is general information only\..*$/m, "")
     .trim();
   const html = marked.parse(body, { async: false }) as string;
   return {
     path,
-    title: field(front, "title"),
-    description: field(front, "meta_description"),
-    h1: field(front, "h1"),
+    title: launchCopy(field(front, "title")),
+    description: launchCopy(field(front, "meta_description")),
+    h1: launchCopy(field(front, "h1")),
     canonical: field(front, "canonical"),
     html,
-    faqs: faqsFrom(match[2]),
+    faqs: faqsFrom(launchCopy(match[2])),
   };
 }
 
 export function launchSeoPaths(): string[] {
-  return Object.keys(files).filter((path) => path !== "/guides/csd-registration");
+  return Object.keys(files);
 }

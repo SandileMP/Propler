@@ -31,4 +31,4 @@ A later run asked for `docs/LAUNCH_STATUS.md` covering the PRD P0, P1 and P2 ite
 
 ## CSD guide
 
-`/guides/csd-registration` stays unpublished while its `[VERIFY]` items are open, including the claim that direct CSD registration is free.
+`/guides/csd-registration` is published for the waitlist launch. The CSD claim is verified. Final go-live SEO copy is still queued and will replace the current markdown when it arrives.

@@ -17,7 +17,7 @@ export function SiteFooter() {
           ))}
         </nav>
         <p className="footer-legal">
-          {brand.legalName} · Reg No {brand.registrationNumber} · VAT No {brand.vatNumber} · {brand.address} · {brand.phone} · {brand.supportEmail}. Private service, not affiliated with CIPC, BizPortal, SARS or National Treasury.
+          Operated by {brand.legalName}, Reg No {brand.registrationNumber} · VAT No {brand.vatNumber} · {brand.address} · {brand.phone}. Private service, not affiliated with CIPC, BizPortal, SARS or National Treasury.
         </p>
       </div>
     </footer>

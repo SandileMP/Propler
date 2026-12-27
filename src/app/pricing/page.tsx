@@ -24,10 +24,10 @@ export default function PricingPage() {
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing" }])} />
       {offerCatalogLd() ? <JsonLd data={offerCatalogLd()} /> : null}
       <H1>Simple pricing for starting and running your company</H1>
-      <p>Public checkout is closed. Join the waitlist until launch.</p>
+      <p>Propler is launching soon. Public checkout is closed.</p>
       <ComingSoonNotice />
       {provisionalNote() ? <p className="note">{provisionalNote()}</p> : null}
-      <p className="note">VAT treatment is still being confirmed. The prices below are provisional.</p>
+      <p className="note">Launch pricing includes registration at R749 with the initial beneficial ownership filing, Base at R890/year, Plus at R1,490/year, a domain at R179/year and email at R179 per user per month. Checkout opens soon.</p>
       <div className="grid grid-3">
         <article className="card">
           <H2>Registration</H2>
@@ -64,7 +64,7 @@ export default function PricingPage() {
       <H2>Existing companies</H2>
       <p>Base or Plus can be offered on its own to a company that is already registered.</p>
       <H2>Payment and refunds</H2>
-      <p>Checkout is closed, so no payment is taken on this website. Payment methods and refund terms will be published before orders open.</p>
+      <p>Checkout opens soon. No payment is taken on this website. <a href="/refunds">Read the refund and cancellation policy</a>.</p>
       <H2>Pricing questions</H2>
       <FaqList items={homepageFaqs.filter((item) => /cost|compliance|CIPC for less|VAT|email|CSD/i.test(item.q))} />
       <p><a href="/credit-score/good-credit-score">Free credit score guide</a></p>

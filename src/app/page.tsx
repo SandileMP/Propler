@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { brand } from "@/config/brand";
 import { productByCode } from "@/config/catalogue";
-import { isPrelaunch } from "@/config/launch";
-import { pricing, provisionalNote, shownZar } from "@/config/pricing";
+import { pricing } from "@/config/pricing";
 import { absoluteUrl } from "@/config/origin";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { homepage, homepageFaqs } from "@/content/homepage";
-import { primaryCta } from "@/lib/cta";
 import { ComingSoonNotice } from "@/components/ComingSoonNotice";
+import { WaitlistForm } from "@/components/WaitlistForm";
 import { faqLd, organizationLd, websiteLd } from "@/lib/seo";
 import { H1, H2 } from "@/components/Heading";
 
@@ -27,26 +26,24 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  const cta = primaryCta();
   const emailAvailable = productByCode("email")?.available && productByCode("domain")?.available;
   return (
     <div className="wrap">
       <JsonLd data={organizationLd()} />
       <JsonLd data={websiteLd()} />
       <JsonLd data={faqLd(homepageFaqs.map(({ q, a }) => ({ q, a })))} />
-      {isPrelaunch() ? <p className="note">Pre-launch: the public site is collecting a waitlist and is not taking payments.</p> : null}
+      <p className="note">Propler is launching soon. This site is a waitlist and content site, and it is not taking payments.</p>
 
       <section className="hero">
         <p className="kicker">Business setup</p>
         <H1>{homepage.hero.headline}</H1>
         <p className="lede">{homepage.hero.subheadline}</p>
-        <p className="muted">Business setup in South Africa, from the first company filing through later compliance.</p>
         <p>{homepage.hero.positioning}</p>
-        <p className="price">{shownZar(pricing.registration.totalZar)} once-off</p>
-        {provisionalNote() ? <p className="note">{provisionalNote()}</p> : null}
+        <p className="price">Launch pricing: R{pricing.registration.totalZar} once-off</p>
+        <p className="note">Checkout opens soon.</p>
         <ComingSoonNotice />
         <div className="actions">
-          <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
+          <a className="btn btn-primary" href="/waitlist">Join the waitlist</a>
           <a className="btn btn-secondary" href="#start">See how Propler works</a>
         </div>
         <p className="muted">{homepage.hero.microcopy}</p>
@@ -64,14 +61,12 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
-        <p className="muted">Timing depends on whether the application is complete and on CIPC. We do not guarantee a CIPC approval time.</p>
-        <p><a className="btn btn-primary" href={cta.href}>{isPrelaunch() ? "Join the waitlist" : "Start my registration"}</a></p>
-        <ComingSoonNotice />
+        <p className="muted">Timing depends on whether the application is complete and on CIPC. We do not guarantee a CIPC approval time. Any timing we mention is a target only.</p>
+        <p><a className="btn btn-primary" href="/waitlist">Join the waitlist</a></p>
         <article className="card">
           <h3>{homepage.start.registrationTitle}</h3>
           <p>{homepage.start.registrationBody}</p>
-          <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
-          <ComingSoonNotice />
+          <a className="btn btn-primary" href="/waitlist">Join the waitlist</a>
         </article>
       </section>
 
@@ -82,28 +77,25 @@ export default function HomePage() {
           <article className="card">
             <h3>{homepage.run.baseTitle}</h3>
             <p>{homepage.run.baseBody}</p>
-            <a className="btn btn-secondary" href={isPrelaunch() ? "/waitlist" : "/compliance"}>{isPrelaunch() ? "Join the waitlist" : `Choose ${pricing.tiers.base.name}`}</a>
-            <ComingSoonNotice />
+            <a className="btn btn-secondary" href="/waitlist">Join the waitlist</a>
           </article>
           <article className="card">
             <h3>{homepage.run.plusTitle}</h3>
             <p>{homepage.run.plusBody}</p>
-            <a className="btn btn-secondary" href={isPrelaunch() ? "/waitlist" : "/compliance"}>{isPrelaunch() ? "Join the waitlist" : `Choose ${pricing.tiers.plus.name}`}</a>
-            <ComingSoonNotice />
+            <a className="btn btn-secondary" href="/waitlist">Join the waitlist</a>
           </article>
           {emailAvailable ? (
             <article className="card">
               <h3>{homepage.run.emailTitle}</h3>
               <p>{homepage.run.emailBody}</p>
-              <a className="btn btn-secondary" href="/business-email">Learn about business email</a>
+              <a className="btn btn-secondary" href="/waitlist">Join the waitlist for business email</a>
             </article>
           ) : null}
         </div>
         <div id="existing" className="panel">
           <h3>{homepage.existing.heading}</h3>
           <p>{homepage.existing.body}</p>
-          <a className="btn btn-secondary" href="/pricing">Compare compliance plans</a>
-          <ComingSoonNotice />
+          <a className="btn btn-secondary" href="/waitlist">Join the waitlist with my company</a>
         </div>
       </section>
 
@@ -112,13 +104,13 @@ export default function HomePage() {
         <p>{homepage.grow.intro}</p>
         <h3>{homepage.grow.tenderHeading}</h3>
         <p>{homepage.grow.tenderBody}</p>
-        <p><a href="/guides/b-bbee-affidavit">Read the B-BBEE guide</a></p>
+        <p><a href="/guides/csd-registration">Read the tender preparation guide</a></p>
         <h3>{homepage.grow.creditHeading}</h3>
         <p>{homepage.grow.creditBody}</p>
         <p><a className="btn btn-secondary" href="/credit-score/good-credit-score">Read the free credit score guide</a></p>
         <h3>{homepage.grow.optInHeading}</h3>
         <p>{homepage.grow.optInBody}</p>
-        <p><a className="btn btn-secondary" href="/waitlist">Join the waitlist for guides</a></p>
+        <p><a className="btn btn-secondary" href="/waitlist">Join the waitlist</a></p>
         <p className="muted">{homepage.grow.disclosure}</p>
       </section>
 
@@ -132,6 +124,12 @@ export default function HomePage() {
         <p>{homepage.trust.independence}</p>
       </section>
 
+      <section id="waitlist">
+        <H2>{homepage.waitlist.heading}</H2>
+        <p>{homepage.waitlist.body}</p>
+        <WaitlistForm />
+      </section>
+
       <section>
         <H2>{homepage.faqHeading}</H2>
         <FaqList items={[...homepageFaqs]} />
@@ -141,10 +139,9 @@ export default function HomePage() {
         <H2>{homepage.closing.heading}</H2>
         <p>{homepage.closing.body}</p>
         <div className="actions">
-          <a className="btn btn-primary" href={cta.href}>{isPrelaunch() ? "Join the Propler waitlist" : cta.label}</a>
+          <a className="btn btn-primary" href="/waitlist">Join the Propler waitlist</a>
           <a className="btn btn-secondary" href="/pricing">Compare Propler plans</a>
         </div>
-        <ComingSoonNotice />
       </section>
 
       <nav aria-label="Site sections">
@@ -153,6 +150,7 @@ export default function HomePage() {
           <li><a href="/after-registering-a-company">After registering a company</a></li>
           <li><a href="/compliance">Business compliance</a></li>
           <li><a href="/business-email">Business email</a></li>
+          <li><a href="/guides/csd-registration">CSD registration</a></li>
           <li><a href="/credit-score/good-credit-score">Credit score guide</a></li>
           <li><a href="/pricing">Pricing</a></li>
         </ul>

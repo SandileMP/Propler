@@ -42,7 +42,6 @@ function graph(page: SeoPage) {
         "@type": "ContactPoint",
         contactType: "customer support",
         telephone: brand.phoneE164,
-        email: brand.supportEmail,
         areaServed: "ZA",
         availableLanguage: "en",
       },
@@ -79,15 +78,24 @@ function graph(page: SeoPage) {
         : undefined,
     });
   }
-  if (page.kind === "guide") {
+  const person = {
+    "@type": "Person",
+    name: "Sandile Phensulo",
+  };
+  if (page.kind === "guide" || page.kind === "service") {
     nodes.push({
-      "@type": "Article",
+      "@type": page.kind === "guide" ? "Article" : "WebPage",
       headline: page.h1,
+      name: page.h1,
       description: page.description,
       inLanguage: "en-ZA",
+      datePublished: "2026-12-27",
+      dateModified: "2026-12-27",
+      author: person,
+      reviewedBy: person,
       publisher: { "@id": orgId },
       mainEntityOfPage: absoluteUrl(page.path),
-      citation: page.sources.map((source) => source.href),
+      ...(page.kind === "guide" ? { citation: page.sources.map((source) => source.href) } : {}),
     });
   }
   const crumbs = [{ name: "Home", path: "/" }];
@@ -201,13 +209,14 @@ function LaunchArticle({ page, launch }: { page: SeoPage; launch: NonNullable<Re
       <nav className="crumbs" aria-label="Breadcrumb">
         <ol>
           <li><a href="/">Home</a></li>
-          {page.hub && page.hub !== "/guides/csd-registration" ? <li><a href={page.hub}>{page.hubLabel}</a></li> : null}
+          {page.hub ? <li><a href={page.hub}>{page.hubLabel}</a></li> : null}
           <li aria-current="page">{launch.h1}</li>
         </ol>
       </nav>
       <H1>{launch.h1}</H1>
+      <p className="small">Written by Sandile Phensulo. Reviewed by Sandile Phensulo. Last reviewed: 27 December 2026.</p>
       {page.path.startsWith("/credit-score") ? (
-        <p className="note">This article is general information only. It is not credit, financial or legal advice. {brand.name} does not provide loans, make credit decisions, repair credit or provide debt counselling.</p>
+        <p className="note">This article is general information only. It is not credit, financial or legal advice. {brand.name} is not a credit provider or a credit bureau. {brand.name} does not provide loans, make credit decisions, repair credit or provide debt counselling.</p>
       ) : null}
       <div className="seo-body" dangerouslySetInnerHTML={{ __html: launch.html }} />
       <p><a className="btn btn-primary" href={cta.href}>{cta.label}</a></p>
@@ -221,7 +230,7 @@ export function seoMetadata(page: SeoPage) {
   const url = launch?.canonical || absoluteUrl(page.path);
   const title = launch?.title || `${page.title} | ${brand.name}`;
   const description = launch?.description || page.description;
-  const index = page.path !== "/guides/csd-registration";
+  const index = true;
   return {
     title: { absolute: title },
     description,

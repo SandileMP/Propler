@@ -1,5 +1,5 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
 
 const root = process.cwd();
@@ -18,17 +18,15 @@ const excluded = [
   "src/app/help",
   "src/app/editorial-policy",
   "src/app/affiliate-disclosure",
-  "src/app/refunds",
   "src/app/legal",
-  "src/app/guides/csd-registration",
   "src/app/favicon.ico",
   "src/app/logo.svg",
 ];
 
-function moveAside(relative) {
-  const from = join(root, relative);
+function moveAside(relativePath) {
+  const from = join(root, relativePath);
   if (!existsSync(from)) return;
-  const to = join(aside, relative);
+  const to = join(aside, relativePath);
   mkdirSync(dirname(to), { recursive: true });
   renameSync(from, to);
 }
@@ -37,11 +35,11 @@ function restore() {
   if (!existsSync(aside)) return;
   const walk = (dir, prefix = "") => {
     for (const name of readdirSync(dir)) {
-      const relative = prefix ? `${prefix}/${name}` : name;
+      const relativePath = prefix ? `${prefix}/${name}` : name;
       const current = join(dir, name);
-      if (statSync(current).isDirectory()) walk(current, relative);
+      if (statSync(current).isDirectory()) walk(current, relativePath);
       else {
-        const target = join(root, relative);
+        const target = join(root, relativePath);
         mkdirSync(dirname(target), { recursive: true });
         renameSync(current, target);
       }
@@ -60,12 +58,24 @@ function walkFiles(dir, files = []) {
   return files;
 }
 
+function resolveExport(urlPath) {
+  const clean = urlPath.split("#")[0].split("?")[0];
+  if (!clean || clean === "/") return join(root, "out", "index.html");
+  const trimmed = clean.replace(/\/$/, "");
+  const candidates = [
+    join(root, "out", trimmed),
+    join(root, "out", `${trimmed}.html`),
+    join(root, "out", trimmed, "index.html"),
+  ];
+  return candidates.find((file) => existsSync(file) && statSync(file).isFile()) ?? null;
+}
+
 rmSync(aside, { recursive: true, force: true });
 rmSync(join(root, "out"), { recursive: true, force: true });
 
 let status = 1;
 try {
-  for (const relative of excluded) moveAside(relative);
+  for (const relativePath of excluded) moveAside(relativePath);
   const result = spawnSync("npx", ["next", "build"], {
     cwd: root,
     stdio: "inherit",
@@ -89,19 +99,57 @@ if (!existsSync(join(out, "index.html"))) {
   process.exit(1);
 }
 
+const sitemapPaths = [
+  "/",
+  "/register-a-company",
+  "/how-to-register-a-company",
+  "/cipc-annual-returns",
+  "/compliance",
+  "/after-registering-a-company",
+  "/guides/csd-registration",
+  "/guides/b-bbee-affidavit",
+  "/beneficial-ownership",
+  "/company-registration-cost",
+  "/sars-company-registration",
+  "/business-email",
+  "/uif-coida-registration",
+  "/vat-registration",
+  "/co-za-domain",
+  "/credit-score/good-credit-score",
+  "/pricing",
+  "/waitlist",
+  "/contact",
+  "/privacy",
+  "/terms",
+  "/refunds",
+  "/paia",
+];
+
+writeFileSync(
+  join(out, "sitemap.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPaths
+    .map((path) => `  <url>\n    <loc>https://propler.co.za${path === "/" ? "/" : `${path}/`}</loc>\n    <lastmod>2026-12-27</lastmod>\n  </url>`)
+    .join("\n")}\n</urlset>\n`,
+);
+
+writeFileSync(join(out, "robots.txt"), readFileSync(join(root, "public", "robots.txt")));
+
 const required = [
   "index.html",
+  "404.html",
   "pricing/index.html",
   "waitlist/index.html",
   "contact/index.html",
   "privacy/index.html",
   "terms/index.html",
+  "refunds/index.html",
   "paia/index.html",
   "register-a-company/index.html",
   "how-to-register-a-company/index.html",
   "cipc-annual-returns/index.html",
   "compliance/index.html",
   "after-registering-a-company/index.html",
+  "guides/csd-registration/index.html",
   "guides/b-bbee-affidavit/index.html",
   "beneficial-ownership/index.html",
   "company-registration-cost/index.html",
@@ -113,6 +161,7 @@ const required = [
   "credit-score/good-credit-score/index.html",
   "robots.txt",
   "sitemap.xml",
+  "llms.txt",
 ];
 
 const missing = required.filter((file) => !existsSync(join(out, file)));
@@ -121,10 +170,10 @@ if (missing.length) {
   process.exit(1);
 }
 
-const forbiddenPaths = ["app", "admin", "api", "start", "login", "legal", "guides/csd-registration"];
-for (const relative of forbiddenPaths) {
-  if (existsSync(join(out, relative))) {
-    console.error(`Static export still contains ${relative}`);
+const forbiddenPaths = ["app", "admin", "api", "start", "login", "legal"];
+for (const relativePath of forbiddenPaths) {
+  if (existsSync(join(out, relativePath))) {
+    console.error(`Static export still contains ${relativePath}`);
     process.exit(1);
   }
 }
@@ -135,41 +184,88 @@ const banned = [
   "[REVIEWER]",
   "[PLACEHOLDER",
   "sameAs",
-  "/guides/csd-registration",
   "regnest",
   "{BRAND}",
   "{domain}",
+  "support@propler.co.za",
+  "fully automated end to end",
+  "gtag(",
+  "googletagmanager",
+  "google-analytics",
+  "plausible.io",
 ];
 
 const failures = [];
+const htmlFiles = [];
 for (const file of walkFiles(out)) {
   if (!/\.(html|txt|xml|js|json)$/.test(file)) continue;
   const text = readFileSync(file, "utf8");
+  const shown = relative(root, file);
   for (const token of banned) {
-    if (text.includes(token)) failures.push(`${file.replace(root + "/", "")} contains ${token}`);
+    if (text.includes(token)) failures.push(`${shown} contains ${token}`);
+  }
+  if (file.endsWith(".html")) htmlFiles.push(file);
+  if (/"@type"\s*:\s*"Offer"/.test(text) || text.includes('"OfferCatalog"')) {
+    failures.push(`${shown} contains Offer schema`);
+  }
+  if (/name="(idNumber|id_number|identityNumber|kyc)"/i.test(text)) {
+    failures.push(`${shown} contains an ID or KYC field`);
   }
 }
 
 const sitemap = readFileSync(join(out, "sitemap.xml"), "utf8");
-if (!sitemap.includes("https://propler.co.za")) failures.push("sitemap.xml is missing the canonical origin");
-if (sitemap.includes("csd-registration")) failures.push("sitemap.xml includes the CSD guide");
+if (!sitemap.includes("https://propler.co.za/guides/csd-registration")) failures.push("sitemap.xml is missing the CSD guide");
 if (sitemap.includes("/app") || sitemap.includes("/admin")) failures.push("sitemap.xml includes a private route");
 
 const robots = readFileSync(join(out, "robots.txt"), "utf8");
-if (!/Allow:\s*\//.test(robots)) failures.push("robots.txt does not allow crawling");
-if (/Disallow:\s*\/\s*$/m.test(robots)) failures.push("robots.txt disallows the site");
+if (!robots.includes("Disallow: /api/") || !robots.includes("Sitemap: https://propler.co.za/sitemap.xml")) {
+  failures.push("robots.txt does not match the launch rules");
+}
 
 const home = readFileSync(join(out, "index.html"), "utf8");
 if (!home.includes("PostalAddress") || !home.includes("ContactPoint")) {
   failures.push("homepage JSON-LD is missing PostalAddress or ContactPoint");
 }
-if (!home.includes("733B Christiaan Street") || !home.includes("support@propler.co.za")) {
+if (!home.includes("733B Christiaan Street") || !home.includes("+27658152376")) {
   failures.push("homepage is missing the confirmed contact details");
 }
+if (home.includes("support@propler.co.za") || /"email"\s*:/.test(home)) {
+  failures.push("homepage publishes an email address");
+}
+if (!home.includes("Join the waitlist")) failures.push("homepage is missing the waitlist CTA");
+if (/href="\/start"|href="\/app\/|href="\/app"|Pay now|Register my company/.test(home)) {
+  failures.push("homepage still exposes checkout or registration");
+}
 
-const waitlist = readFileSync(join(out, "waitlist/index.html"), "utf8");
-if (!waitlist.includes("/api/waitlist") && !walkFiles(join(out, "_next")).some((file) => file.endsWith(".js") && readFileSync(file, "utf8").includes("/api/waitlist"))) {
-  failures.push("waitlist export does not post to /api/waitlist");
+const contact = readFileSync(join(out, "contact/index.html"), "utf8");
+if (!contact.includes("733B Christiaan Street, Pretoria East, 0081") || !contact.includes("wa.me/27658152376")) {
+  failures.push("contact page is missing the confirmed address or WhatsApp link");
+}
+if (contact.includes("support@propler.co.za")) failures.push("contact page publishes the support mailbox");
+
+const csd = readFileSync(join(out, "guides/csd-registration/index.html"), "utf8");
+if (/noindex/i.test(csd)) failures.push("CSD guide is still noindex");
+
+const credit = readFileSync(join(out, "credit-score/good-credit-score/index.html"), "utf8");
+if (!credit.includes("not a credit provider or a credit bureau")) {
+  failures.push("credit score page is missing the credit-provider disclaimer");
+}
+
+const jsHas = (needle) => walkFiles(join(out, "_next")).some((file) => file.endsWith(".js") && readFileSync(file, "utf8").includes(needle));
+if (!jsHas("/api/waitlist")) failures.push("waitlist export does not post to /api/waitlist");
+if (!jsHas("/api/contact")) failures.push("contact export does not post to /api/contact");
+if (!jsHas('name:"website"') && !jsHas("name:\\\"website\\\"") && !readFileSync(join(out, "waitlist/index.html"), "utf8").includes('name="website"')) {
+  failures.push("waitlist export is missing the website honeypot");
+}
+
+const hrefs = /(?:href|src)=["']([^"']+)["']/g;
+for (const file of htmlFiles) {
+  const text = readFileSync(file, "utf8");
+  for (const match of text.matchAll(hrefs)) {
+    const href = match[1];
+    if (!href.startsWith("/") || href.startsWith("//") || href.startsWith("/api/")) continue;
+    if (!resolveExport(href)) failures.push(`${relative(root, file)} links to missing ${href}`);
+  }
 }
 
 if (failures.length) {

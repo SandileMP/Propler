@@ -28,7 +28,7 @@ export function FeeBreakdown({ withName = true }: { withName?: boolean }) {
         </tbody>
       </table>
       {provisionalNote() ? <p className="note">{provisionalNote()}</p> : null}
-      <p className="note">The fee split and VAT treatment are provisional and will be confirmed before checkout opens.</p>
+      <p className="note">The fee split and VAT treatment will be confirmed before checkout opens. Checkout opens soon.</p>
     </div>
   );
 }

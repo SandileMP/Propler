@@ -1,6 +1,12 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+
+const interests = [
+  { value: "registration", label: "Registration" },
+  { value: "compliance", label: "Compliance" },
+  { value: "domain-email", label: "Domain and email" },
+] as const;
 
 function validEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -9,19 +15,26 @@ function validEmail(value: string): boolean {
 export function WaitlistForm() {
   const [status, setStatus] = useState<"idle" | "sending" | "saved" | "error">("idle");
   const [message, setMessage] = useState("");
+  const confirmation = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (status === "saved") confirmation.current?.scrollIntoView({ block: "center" });
+  }, [status]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const honeypot = String(data.get("company_website") ?? "").trim();
-    const email = String(data.get("email") ?? "").trim().toLowerCase();
     const name = String(data.get("name") ?? "").trim();
-    const interest = String(data.get("interest") ?? "").trim();
+    const email = String(data.get("email") ?? "").trim().toLowerCase();
+    const phone = String(data.get("phone") ?? "").trim();
+    const website = String(data.get("website") ?? "").trim();
     const consent = data.get("consent") === "yes";
+    const selected = interests.map((item) => item.value).filter((value) => data.get(`interest-${value}`) === "yes");
 
-    if (honeypot) {
-      setStatus("saved");
+    if (!name) {
+      setStatus("error");
+      setMessage("Enter your name.");
       return;
     }
     if (!validEmail(email)) {
@@ -31,29 +44,30 @@ export function WaitlistForm() {
     }
     if (!consent) {
       setStatus("error");
-      setMessage("Confirm that we may contact you about this service.");
+      setMessage("Confirm that we may use your details for waitlist and launch updates.");
       return;
     }
 
     setStatus("sending");
     setMessage("");
-    const payload: { email: string; name?: string; interest?: string; consent: true; source: string } = {
-      email,
-      consent: true,
-      source: "waitlist",
-    };
-    if (name) payload.name = name;
-    if (interest) payload.interest = interest;
-
     try {
       const response = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          name,
+          email,
+          phone,
+          interests: selected,
+          consent: true,
+          website,
+          source: window.location.pathname,
+        }),
       });
-      if (!response.ok) {
+      const body = await response.json().catch(() => null) as { ok?: boolean; error?: string } | null;
+      if (!response.ok || body?.ok !== true) {
         setStatus("error");
-        setMessage("We could not save that request. Check the email address and try again.");
+        setMessage(body?.error || "We could not save that request. Check the details and try again.");
         return;
       }
       setStatus("saved");
@@ -64,32 +78,49 @@ export function WaitlistForm() {
   }
 
   if (status === "saved") {
-    return <p className="ok" role="status">You are on the waitlist.</p>;
+    return (
+      <p className="ok" role="status" ref={confirmation} tabIndex={-1}>
+        You&apos;re on the Propler waitlist. We&apos;ll let you know when we open. In the meantime, read our free <a href="/credit-score/good-credit-score">credit score</a> and <a href="/guides/csd-registration">tender preparation</a> guides.
+      </p>
+    );
   }
 
   return (
     <form className="card" onSubmit={onSubmit} noValidate>
       <div className="field">
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="email" required />
+        <label htmlFor="waitlist-name">Name</label>
+        <input id="waitlist-name" name="name" type="text" autoComplete="name" required />
       </div>
       <div className="field">
-        <label htmlFor="name">Name (optional)</label>
-        <input id="name" name="name" type="text" autoComplete="name" />
+        <label htmlFor="waitlist-email">Email address</label>
+        <input id="waitlist-email" name="email" type="email" autoComplete="email" required />
       </div>
       <div className="field">
-        <label htmlFor="interest">Service interest (optional)</label>
-        <textarea id="interest" name="interest" placeholder="For example: register a new company, or compliance for a company I already have" />
+        <label htmlFor="waitlist-phone">Phone (optional)</label>
+        <input id="waitlist-phone" name="phone" type="tel" autoComplete="tel" />
+      </div>
+      <fieldset>
+        <legend>Interests</legend>
+        {interests.map((item) => (
+          <div className="check" key={item.value}>
+            <input id={`interest-${item.value}`} name={`interest-${item.value}`} type="checkbox" value="yes" />
+            <label htmlFor={`interest-${item.value}`}>{item.label}</label>
+          </div>
+        ))}
+      </fieldset>
+      <div className="check">
+        <input id="waitlist-consent" name="consent" type="checkbox" value="yes" />
+        <label htmlFor="waitlist-consent">Yes, Propler may use my details to manage the waitlist and send waitlist and launch updates. I can opt out or ask for deletion through the contact form.</label>
       </div>
       <div className="check">
-        <input id="consent" name="consent" type="checkbox" value="yes" required />
-        <label htmlFor="consent">I agree that Propler may use these details to contact me about this service. This is not marketing consent.</label>
+        <input id="waitlist-marketing" name="marketing" type="checkbox" value="yes" />
+        <label htmlFor="waitlist-marketing">Yes, send me marketing emails from Propler about credit, business setup and compliance. I can unsubscribe at any time.</label>
       </div>
       <div className="hp" aria-hidden="true">
-        <label htmlFor="company_website">Company website</label>
-        <input id="company_website" name="company_website" tabIndex={-1} autoComplete="off" />
+        <label htmlFor="waitlist-website">Website</label>
+        <input id="waitlist-website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
-      <p className="hint">Read the <a href="/privacy">privacy notice</a> before you join.</p>
+      <p className="hint">Propler will use your name and email address to manage the waitlist and send you waitlist and launch updates. Read our <a href="/privacy">privacy notice</a>.</p>
       {status === "error" ? <p className="error" role="alert">{message}</p> : null}
       <button className="primary" type="submit" disabled={status === "sending"}>{status === "sending" ? "Saving…" : "Join the waitlist"}</button>
     </form>

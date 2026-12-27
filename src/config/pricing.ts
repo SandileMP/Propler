@@ -79,7 +79,7 @@ export function tierHas(tier: SubscriptionTier | null | undefined, entitlement: 
 
 export function shownZar(amountZar: number, period = ""): string {
   const value = `R${amountZar.toLocaleString("en-ZA")}${period}`;
-  return pricing.pricesProvisional ? `${value} provisional` : value;
+  return pricing.pricesProvisional ? `${value} launch pricing` : value;
 }
 
 /** Official CIPC fees are not catalogue prices and are never labelled provisional. */
@@ -89,7 +89,7 @@ export function officialZar(amountZar: number, period = ""): string {
 
 export function provisionalNote(): string | null {
   if (!pricing.pricesProvisional) return null;
-  return "Prices shown are provisional and indicative. They are not a final offer.";
+  return "Prices shown are launch pricing. Checkout opens soon.";
 }
 
 export function emailPriceLabel(): string {

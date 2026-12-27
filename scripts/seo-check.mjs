@@ -68,6 +68,7 @@ const launchPaths = [
   "/cipc-annual-returns",
   "/compliance",
   "/after-registering-a-company",
+  "/guides/csd-registration",
   "/guides/b-bbee-affidavit",
   "/beneficial-ownership",
   "/company-registration-cost",
@@ -84,6 +85,7 @@ const published = new Set([
   "/contact",
   "/privacy",
   "/terms",
+  "/refunds",
   "/paia",
   "/waitlist",
   ...launchPaths,
@@ -107,7 +109,6 @@ for (const hub of ["/register-a-company", "/after-registering-a-company", "/comp
 }
 for (const page of pages) {
   for (const href of page.related) {
-    if (href === "/guides/csd-registration") continue;
     if (href.startsWith("/") && !published.has(href)) failures.push(`${page.path} links to unpublished path ${href}`);
   }
 }

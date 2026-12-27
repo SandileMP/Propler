@@ -4,12 +4,10 @@
  */
 export const navigation = {
   primary: [
-    { href: "/register-a-company", label: "Start a company", ariaLabel: "Start a company registration" },
-    { href: "/after-registering-a-company", label: "After registration", ariaLabel: "After registering a company" },
-    { href: "/compliance", label: "Compliance", ariaLabel: "Business compliance in South Africa" },
-    { href: "/business-email", label: "Business email", ariaLabel: "Business email on your own domain" },
-    { href: "/credit-score/good-credit-score", label: "Credit", ariaLabel: "Credit score guide" },
-    { href: "/pricing", label: "Pricing", ariaLabel: "Pricing" },
+    { href: "/#start", label: "Start", ariaLabel: "Start your business" },
+    { href: "/#run", label: "Run and stay compliant", ariaLabel: "Run your business and stay compliant" },
+    { href: "/#grow", label: "Grow", ariaLabel: "Grow your business" },
+    { href: "/#existing", label: "Already registered?", ariaLabel: "Already registered your company" },
   ],
   footer: [
     { href: "/register-a-company", label: "Start a company", ariaLabel: "Start a company registration" },
@@ -20,9 +18,11 @@ export const navigation = {
     { href: "/pricing", label: "Pricing" },
     { href: "/waitlist", label: "Waitlist" },
     { href: "/contact", label: "Contact" },
-    { href: "/privacy", label: "Privacy" },
-    { href: "/terms", label: "Terms" },
+    { href: "/privacy", label: "Privacy notice" },
+    { href: "/terms", label: "Terms and conditions" },
+    { href: "/refunds", label: "Refund and cancellation policy" },
     { href: "/paia", label: "PAIA" },
+    { href: "/guides/csd-registration", label: "CSD registration" },
     { href: "/how-to-register-a-company", label: "How to register a company" },
     { href: "/company-registration-cost", label: "Company registration cost" },
     { href: "/cipc-annual-returns", label: "CIPC annual returns" },

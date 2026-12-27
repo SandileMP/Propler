@@ -2,7 +2,8 @@
  * Brand, legal identity and visual tokens.
  * Change this file to rename the product, swap the domain, logo or colours.
  * Domain stays propler.co.za. SITE_ORIGIN overrides the canonical origin.
- * Address, support email, phone and WhatsApp are the confirmed public contact details.
+ * Address, phone and WhatsApp are the confirmed public contact details.
+ * The support mailbox is not live yet, so public pages must not show the email.
  */
 export const brand = {
   name: "Propler",
@@ -20,7 +21,8 @@ export const brand = {
   supportEmail: "support@propler.co.za",
   phone: "+27 65 815 2376",
   phoneE164: "+27658152376",
-  informationOfficer: "",
+  informationOfficer: "Sandile Phensulo",
+  informationOfficerRole: "head of the business",
   /**
    * WhatsApp link. Use a generic prefilled message and never put
    * ID numbers or other personal data in the chat text.

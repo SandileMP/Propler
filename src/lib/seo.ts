@@ -38,7 +38,6 @@ export function organizationLd() {
       "@type": "ContactPoint",
       contactType: "customer support",
       telephone: brand.phoneE164,
-      email: brand.supportEmail,
       areaServed: "ZA",
       availableLanguage: "en",
     },
