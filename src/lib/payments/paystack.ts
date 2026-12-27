@@ -191,6 +191,13 @@ export async function disablePaystackSubscription(code: string, token: string): 
   });
 }
 
+/** Paystack-hosted link where the customer can update the card on a subscription. */
+export async function paystackManageLink(code: string): Promise<string | null> {
+  if (!code || !paystackConfigured()) return null;
+  const data = await paystackFetch<{ link: string }>(`/subscription/${encodeURIComponent(code)}/manage/link`);
+  return data.link || null;
+}
+
 export function nextPeriodStart(interval: "annually" | "monthly", from = new Date()): string {
   const next = new Date(from);
   if (interval === "monthly") next.setUTCMonth(next.getUTCMonth() + 1);

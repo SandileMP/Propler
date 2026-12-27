@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
 import { PGlite } from "@electric-sql/pglite";
+import { dunningMessage } from "../src/lib/payments/dunning.ts";
 import { applyLifecycle, chargeMatchesOrder, claimEvent, entitlementReady, paystackEventKey } from "../src/lib/payments/idempotency.ts";
 import { paystackSignature, verifyPaystackSignature } from "../src/lib/payments/signature.ts";
 
@@ -72,6 +73,12 @@ test("stores each Paystack event key once", async () => {
   assert.equal(first.rows.length, 1);
   assert.equal(second.rows.length, 0);
   await db.close();
+});
+
+test("maps Paystack dunning states to a customer message", () => {
+  assert.match(dunningMessage("past_due") ?? "", /Update the card/);
+  assert.match(dunningMessage("cancel_at_period_end") ?? "", /end of the current period/);
+  assert.equal(dunningMessage("active"), null);
 });
 
 test("claims a pending payment only once", async () => {
