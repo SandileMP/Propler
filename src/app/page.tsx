@@ -1,0 +1,154 @@
+import type { Metadata } from "next";
+import { brand } from "@/config/brand";
+import { productByCode } from "@/config/catalogue";
+import { isPrelaunch } from "@/config/launch";
+import { pricing, provisionalNote, shownZar } from "@/config/pricing";
+import { absoluteUrl } from "@/config/origin";
+import { FaqList } from "@/components/FaqList";
+import { JsonLd } from "@/components/JsonLd";
+import { DraftBanner, Placeholder } from "@/components/Placeholder";
+import { homepage, homepageFaqs } from "@/content/homepage";
+import { primaryCta } from "@/lib/cta";
+import { faqLd, organizationLd } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  title: { absolute: homepage.seoTitle },
+  description: homepage.seoDescription,
+  alternates: { canonical: absoluteUrl("/") },
+  openGraph: {
+    title: homepage.seoTitle,
+    description: homepage.seoDescription,
+    url: absoluteUrl("/"),
+    locale: "en_ZA",
+    type: "website",
+  },
+};
+
+export default function HomePage() {
+  const cta = primaryCta();
+  const emailAvailable = productByCode("email")?.available && productByCode("domain")?.available;
+  return (
+    <div className="wrap">
+      <JsonLd data={organizationLd()} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: brand.name, url: absoluteUrl("/") }} />
+      <JsonLd data={faqLd(homepageFaqs.map(({ q, a }) => ({ q, a })))} />
+      <DraftBanner>Homepage copy is a draft for Sandile&apos;s approval. It is not approved for public launch.</DraftBanner>
+      {isPrelaunch() ? <p className="note">Pre-launch: the public site is collecting a waitlist and is not taking payments.</p> : null}
+
+      <section className="hero">
+        <h1>{homepage.hero.headline}</h1>
+        <p className="lede">{homepage.hero.subheadline}</p>
+        <p className="muted">Business setup in South Africa, from the first company filing through later compliance.</p>
+        <p>{homepage.hero.positioning}</p>
+        <p className="price">{shownZar(pricing.registration.totalZar)} once-off</p>
+        {provisionalNote() ? <p className="note">{provisionalNote()}</p> : null}
+        <div className="actions">
+          <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
+          <a className="btn btn-secondary" href="#start">See how it works</a>
+        </div>
+        <p className="muted">{homepage.hero.microcopy}</p>
+        <p className="muted">{homepage.hero.journey}</p>
+      </section>
+
+      <section id="start">
+        <h2>{homepage.start.heading}</h2>
+        <p>{homepage.start.intro}</p>
+        <ol className="grid grid-2">
+          {homepage.start.steps.map((step) => (
+            <li key={step.title} className="card">
+              <h3>{step.title}</h3>
+              <p>{step.body}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="muted">Timing depends on whether the application is complete and on CIPC. We do not guarantee a CIPC approval time.</p>
+        <p><a className="btn btn-primary" href={cta.href}>{isPrelaunch() ? "Join the waitlist" : "Start my registration"}</a></p>
+        <article className="card">
+          <h3>{homepage.start.registrationTitle}</h3>
+          <p>{homepage.start.registrationBody}</p>
+          <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
+        </article>
+      </section>
+
+      <section id="run">
+        <h2>{homepage.run.heading}</h2>
+        <p>{homepage.run.intro}</p>
+        <div className="grid grid-2">
+          <article className="card">
+            <h3>{homepage.run.baseTitle}</h3>
+            <p>{homepage.run.baseBody}</p>
+            <a className="btn btn-secondary" href={isPrelaunch() ? "/waitlist" : "/compliance"}>{isPrelaunch() ? "Join the waitlist" : `Choose ${pricing.tiers.base.name}`}</a>
+          </article>
+          <article className="card">
+            <h3>{homepage.run.plusTitle}</h3>
+            <p>{homepage.run.plusBody}</p>
+            <a className="btn btn-secondary" href={isPrelaunch() ? "/waitlist" : "/compliance"}>{isPrelaunch() ? "Join the waitlist" : `Choose ${pricing.tiers.plus.name}`}</a>
+          </article>
+          {emailAvailable ? (
+            <article className="card">
+              <h3>{homepage.run.emailTitle}</h3>
+              <p>{homepage.run.emailBody}</p>
+              <a className="btn btn-secondary" href="/business-email">Learn about business email</a>
+            </article>
+          ) : null}
+        </div>
+        <div id="existing" className="panel">
+          <h3>{homepage.existing.heading}</h3>
+          <p>{homepage.existing.body}</p>
+          <a className="btn btn-secondary" href="/pricing">Compare compliance plans</a>
+        </div>
+      </section>
+
+      <section id="grow">
+        <h2>{homepage.grow.heading}</h2>
+        <p>{homepage.grow.intro}</p>
+        <h3>{homepage.grow.tenderHeading}</h3>
+        <p>{homepage.grow.tenderBody}</p>
+        <p><a href="/guides/csd-registration">Read the tender preparation guide</a></p>
+        <h3>{homepage.grow.creditHeading}</h3>
+        <p>{homepage.grow.creditBody}</p>
+        <p><a className="btn btn-secondary" href="/credit-score/good-credit-score">Read the free credit score guide</a></p>
+        <h3>{homepage.grow.optInHeading}</h3>
+        <p>{homepage.grow.optInBody}</p>
+        <form method="post" action="/api/credit-opt-in">
+          <div className="field">
+            <label htmlFor="credit-email">Email address</label>
+            <input id="credit-email" name="email" type="email" autoComplete="email" required />
+          </div>
+          <div className="check">
+            <input id="credit-consent" name="consent" type="checkbox" value="yes" required />
+            <label htmlFor="credit-consent">{homepage.grow.consent}</label>
+          </div>
+          <p className="hint">The box is unticked until you choose it. We store the consent wording with your address.</p>
+          <button className="primary" type="submit">Send me free guides</button>
+        </form>
+        <p className="muted">{homepage.grow.disclosure}</p>
+      </section>
+
+      <section>
+        <h2>{homepage.trust.heading}</h2>
+        <ul>
+          {homepage.trust.points.map(([title, body]) => (
+            <li key={title}><strong>{title}</strong> {body}</li>
+          ))}
+        </ul>
+        <p>{homepage.trust.independence}</p>
+        <Placeholder>{brand.accreditationPlaceholder}</Placeholder>
+      </section>
+
+      <section>
+        <h2>{homepage.faqHeading}</h2>
+        <FaqList items={[...homepageFaqs]} />
+      </section>
+
+      <section className="hero">
+        <h2>{homepage.closing.heading}</h2>
+        <p>{homepage.closing.body}</p>
+        <div className="actions">
+          <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
+          <a className="btn btn-secondary" href="/pricing">Compare pricing</a>
+        </div>
+      </section>
+    </div>
+  );
+}

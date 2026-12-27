@@ -1,0 +1,183 @@
+import { brand } from "@/config/brand";
+import { isPrelaunch } from "@/config/launch";
+import { offersAllowed } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import { DraftBanner, Placeholder } from "@/components/Placeholder";
+import type { SeoPage } from "@/content/seo-pages";
+import { childPages } from "@/content/seo-pages";
+import { primaryCta } from "@/lib/cta";
+import { absoluteUrl, siteOrigin } from "@/config/origin";
+
+function graph(page: SeoPage) {
+  const origin = siteOrigin();
+  const orgId = `${origin}/#organization`;
+  const nodes: Record<string, unknown>[] = [
+    {
+      "@type": "Organization",
+      "@id": orgId,
+      name: brand.name,
+      url: `${origin}/`,
+      logo: `${origin}/logo.svg`,
+      description: brand.tagline,
+      areaServed: { "@type": "Country", name: "South Africa" },
+    },
+  ];
+  if (page.kind === "service" || page.priceZar) {
+    nodes.push({
+      "@type": "Service",
+      "@id": `${absoluteUrl(page.path)}#service`,
+      name: page.h1,
+      description: page.description,
+      serviceType: page.primaryKeyword,
+      provider: { "@id": orgId },
+      areaServed: { "@type": "Country", name: "South Africa" },
+      url: absoluteUrl(page.path),
+      offers: page.priceZar && offersAllowed()
+        ? {
+            "@type": "Offer",
+            price: String(page.priceZar),
+            priceCurrency: "ZAR",
+            url: absoluteUrl("/pricing"),
+            availability: "https://schema.org/PreOrder",
+            ...(page.recurring
+              ? {
+                  priceSpecification: {
+                    "@type": "UnitPriceSpecification",
+                    price: String(page.priceZar),
+                    priceCurrency: "ZAR",
+                    referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: page.recurring },
+                  },
+                }
+              : {}),
+          }
+        : undefined,
+    });
+  }
+  if (page.kind === "guide") {
+    nodes.push({
+      "@type": "Article",
+      headline: page.h1,
+      description: page.description,
+      datePublished: "2026-12-27",
+      dateModified: "2026-12-27",
+      inLanguage: "en-ZA",
+      author: { "@id": orgId },
+      publisher: { "@id": orgId },
+      mainEntityOfPage: absoluteUrl(page.path),
+      citation: page.sources.map((source) => source.href),
+    });
+  }
+  const crumbs = [{ name: "Home", path: "/" }];
+  if (page.hub && page.hubLabel) crumbs.push({ name: page.hubLabel, path: page.hub });
+  if (page.path !== "/") crumbs.push({ name: page.h1, path: page.path });
+  if (crumbs.length > 1) {
+    nodes.push({
+      "@type": "BreadcrumbList",
+      itemListElement: crumbs.map((crumb, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: crumb.name,
+        item: absoluteUrl(crumb.path),
+      })),
+    });
+  }
+  if (page.faqs.length > 0) {
+    nodes.push({
+      "@type": "FAQPage",
+      mainEntity: page.faqs.map((faq) => ({
+        "@type": "Question",
+        name: faq.q,
+        acceptedAnswer: { "@type": "Answer", text: faq.a },
+      })),
+    });
+  }
+  return { "@context": "https://schema.org", "@graph": nodes };
+}
+
+export function SeoArticle({ page }: { page: SeoPage }) {
+  const cta = primaryCta();
+  const children = childPages(page.path);
+  return (
+    <article className="wrap">
+      <JsonLd data={graph(page)} />
+      <nav className="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Home</a></li>
+          {page.hub ? <li><a href={page.hub}>{page.hubLabel}</a></li> : null}
+          <li aria-current="page">{page.h1}</li>
+        </ol>
+      </nav>
+      <h1>{page.h1}</h1>
+      {page.draft ? <DraftBanner>Draft copy. Unconfirmed facts are marked in the text.</DraftBanner> : null}
+      <p className="lede">{page.opening}</p>
+      <p className="small">Author: {brand.name}. Published 27 December 2026. Last substantive review 27 December 2026. Tax and legal pages still need a named reviewer.</p>
+      <table>
+        <caption>Key facts</caption>
+        <tbody>
+          {page.facts.map(([label, value]) => (
+            <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      {page.sections.map((section) => (
+        <section key={section.heading}>
+          <h2>{section.heading}</h2>
+          <p>{section.body}</p>
+        </section>
+      ))}
+      {children.length > 0 ? (
+        <section>
+          <h2>Guides in this section</h2>
+          <ul>
+            {children.map((child) => (
+              <li key={child.path}><a href={child.path}>{child.h1}</a></li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <p>{brand.name} is a private service and is not affiliated with CIPC, BizPortal, SARS or National Treasury.</p>
+      <Placeholder>{brand.accreditationPlaceholder}</Placeholder>
+      <p><a className="btn btn-primary" href={cta.href}>{cta.label}</a></p>
+      {isPrelaunch() ? <p className="muted">Pre-launch: this button joins the waitlist. Public checkout is closed.</p> : null}
+      <h2>Questions</h2>
+      {page.faqs.map((faq) => (
+        <details key={faq.q} className="card">
+          <summary>{faq.q}</summary>
+          <p>{faq.a}</p>
+        </details>
+      ))}
+      <h2>Official sources</h2>
+      <ul>
+        {page.sources.map((source) => (
+          <li key={source.href}><a href={source.href}>{source.label}</a></li>
+        ))}
+      </ul>
+      <h2>Related pages</h2>
+      <ul>
+        {page.related.map((link) => (
+          <li key={link.href}><a href={link.href}>{link.label}</a></li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
+export function seoMetadata(page: SeoPage) {
+  const url = absoluteUrl(page.path);
+  return {
+    title: { absolute: `${page.title} | ${brand.name}` },
+    description: page.description,
+    alternates: {
+      canonical: url,
+      languages: { "en-ZA": url, "x-default": url },
+    },
+    robots: { index: true, follow: true },
+    openGraph: {
+      title: `${page.title} | ${brand.name}`,
+      description: page.description,
+      url,
+      type: "website" as const,
+      locale: "en_ZA",
+    },
+  };
+}

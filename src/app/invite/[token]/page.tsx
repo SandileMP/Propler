@@ -1,0 +1,37 @@
+import { invitationByToken } from "@/lib/registration";
+import { syntheticSaId } from "@/lib/synthetic";
+
+export const dynamic = "force-dynamic";
+
+export default async function InvitePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ error?: string; done?: string }>;
+}) {
+  const { token } = await params;
+  const query = await searchParams;
+  const invite = await invitationByToken(token);
+  return (
+    <div className="wrap">
+      <h1>Director invitation</h1>
+      {!invite ? <p className="error">This invitation is not valid.</p> : null}
+      {query.done ? <p className="ok">Sample KYC and consent recorded for this director.</p> : null}
+      {query.error ? <p className="error">{query.error}</p> : null}
+      {invite && !query.done ? (
+        <form className="card" method="post" action="/api/invite">
+          <input type="hidden" name="token" value={token} />
+          <p>Complete this check yourself. Use synthetic test data only. Sample ID: {syntheticSaId(1)}</p>
+          <div className="field"><label htmlFor="id_number">Synthetic ID number</label><input id="id_number" name="id_number" required defaultValue={syntheticSaId(1)} /></div>
+          <div className="field"><label htmlFor="purpose">Business purpose</label><input id="purpose" name="purpose" required defaultValue="Synthetic trading activity" /></div>
+          <div className="field"><label htmlFor="funds">Expected source of funds</label><input id="funds" name="funds" required defaultValue="Synthetic savings" /></div>
+          <label className="check"><input type="checkbox" name="pep" value="yes" /> I am a politically exposed person</label>
+          <label className="check"><input type="checkbox" name="consent" value="yes" required /> I consent to act as director and confirm I am eligible</label>
+          <div className="field"><label htmlFor="id_copy">ID copy</label><input id="id_copy" name="id_copy" type="file" accept=".pdf,image/jpeg,image/png" required /></div>
+          <button className="primary" type="submit">Submit my check</button>
+        </form>
+      ) : null}
+    </div>
+  );
+}

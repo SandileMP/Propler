@@ -1,0 +1,133 @@
+import { randomUUID } from "node:crypto";
+import {
+  addDirector,
+  checkoutApplication,
+  checkoutBlocker,
+  getApplication,
+  recordConsent,
+  recordMandate,
+  updateApplication,
+} from "@/lib/registration";
+import { csrfFailure } from "@/lib/csrf";
+import { sql } from "@/lib/db";
+import { requireCustomer } from "@/lib/require-customer";
+import { cleanText, isEmail, isSaMobile, isValidSaId } from "@/lib/validation";
+
+const nextStep: Record<string, string> = {
+  eligibility: "name",
+  name: "directors",
+  company: "consent",
+  consent: "checkout",
+};
+
+export async function POST(request: Request) {
+  const blocked = csrfFailure(request);
+  if (blocked) return blocked;
+  const session = await requireCustomer();
+  if (!session) return new Response("Sign in required", { status: 401 });
+  const form = await request.formData();
+  const id = String(form.get("application_id") ?? "");
+  const step = String(form.get("step") ?? "");
+  const application = await getApplication(id, session.customer.id);
+  if (!application) return new Response("Not found", { status: 404 });
+  const back = (message: string) => Response.redirect(new URL(`/app/register/${id}/${step}?error=${encodeURIComponent(message)}`, request.url), 303);
+
+  if (step === "eligibility") {
+    if (form.get("sa_directors") !== "yes" || form.get("pty") !== "yes" || form.get("individuals") !== "yes" || form.get("privacy") !== "yes") {
+      return Response.redirect(new URL("/app/register/unsupported", request.url), 303);
+    }
+    const email = cleanText(form.get("email"));
+    const mobile = cleanText(form.get("mobile"));
+    if (!isEmail(email) || !isSaMobile(mobile)) return back("Enter a valid email and South African mobile number.");
+    await updateApplication(id, session.customer.id, {
+      eligibility: {
+        fullName: cleanText(form.get("full_name")),
+        email,
+        mobile,
+        marketing: form.get("marketing") === "yes",
+      },
+      status: "draft",
+    });
+  }
+
+  if (step === "name") {
+    const withName = form.get("with_name") !== "no";
+    const names = [1, 2, 3, 4].map((n) => cleanText(form.get(`name${n}`), 120)).filter(Boolean);
+    if (withName && (names.length < 1 || names.length > 4)) return back("Enter between 1 and 4 names.");
+    if (names.some((name) => /\(pty\)\s*ltd/i.test(name))) return back("Leave off the (Pty) Ltd suffix.");
+    await updateApplication(id, session.customer.id, {
+      with_name: withName,
+      names,
+      fallback: cleanText(form.get("fallback"), 200),
+    });
+  }
+
+  if (step === "directors") {
+    const idNumber = cleanText(form.get("id_number"), 13);
+    if (!isValidSaId(idNumber)) return back("Use a synthetic ID number that passes the checksum.");
+    const token = await addDirector({
+      customerId: session.customer.id,
+      applicationId: id,
+      fullName: cleanText(form.get("full_name")),
+      surname: cleanText(form.get("surname")),
+      idNumber,
+      email: cleanText(form.get("email")),
+      mobile: cleanText(form.get("mobile")),
+      residential: cleanText(form.get("residential"), 300),
+      postal: cleanText(form.get("postal"), 300),
+    });
+    return Response.redirect(new URL(`/app/register/${id}/directors?invite=${token}`, request.url), 303);
+  }
+
+  if (step === "company") {
+    const shares = Number(form.get("shares") ?? 0);
+    if (!Number.isInteger(shares) || shares <= 0) return back("Issued shares must be a positive whole number.");
+    await sql("delete from shareholdings where application_id = $1", [id]);
+    await sql(
+      "insert into shareholdings (id, application_id, holder_name, share_count, synthetic) values ($1,$2,$3,$4,true)",
+      [randomUUID(), id, cleanText(form.get("holder")), shares],
+    );
+    await sql("delete from beneficial_owners where application_id = $1", [id]);
+    await sql(
+      "insert into beneficial_owners (id, application_id, full_name, control_basis, synthetic) values ($1,$2,$3,'shares',true)",
+      [randomUUID(), id, cleanText(form.get("bo"))],
+    );
+    await updateApplication(id, session.customer.id, {
+      company_details: {
+        activity: cleanText(form.get("activity"), 300),
+        office: cleanText(form.get("office"), 300),
+        yearEnd: cleanText(form.get("year_end"), 40),
+        shares,
+      },
+    });
+  }
+
+  if (step === "consent") {
+    if (form.get("moi") !== "yes" || form.get("mandate") !== "yes" || form.get("accuracy") !== "yes") return back("Accept the MOI, mandate and accuracy declaration.");
+    await updateApplication(id, session.customer.id, { status: "awaiting_consents" });
+    await recordConsent(id, session.viewer.sub, "moi_and_accuracy", "v1", `consent:${id}`);
+    await recordMandate(id, session.viewer.sub);
+  }
+
+  if (step === "checkout") {
+    if (form.get("terms") !== "yes") return back("Accept the terms before payment.");
+    const blocker = await checkoutBlocker(id);
+    if (blocker) return back(blocker);
+    const fresh = await getApplication(id, session.customer.id);
+    if (!fresh) return new Response("Not found", { status: 404 });
+    const tierValue = String(form.get("tier") ?? "");
+    const tier = tierValue === "base" || tierValue === "plus" ? tierValue : null;
+    const orderId = await checkoutApplication(
+      session.customer.id,
+      fresh,
+      tier,
+      form.get("domain") === "yes",
+      form.get("email") === "yes" ? 1 : 0,
+    );
+    return Response.redirect(new URL(`/start/pay/${orderId}`, request.url), 303);
+  }
+
+  const next = nextStep[step];
+  if (!next) return back("Unknown step.");
+  return Response.redirect(new URL(`/app/register/${id}/${next}`, request.url), 303);
+}

@@ -1,0 +1,67 @@
+import type { Metadata } from "next";
+import { isPrelaunch } from "@/config/launch";
+import { absoluteUrl } from "@/config/origin";
+import { emailPriceLabel, pricing, provisionalNote, shownZar } from "@/config/pricing";
+import { primaryCta } from "@/lib/cta";
+import { FaqList } from "@/components/FaqList";
+import { FeeBreakdown } from "@/components/FeeBreakdown";
+import { JsonLd } from "@/components/JsonLd";
+import { Placeholder } from "@/components/Placeholder";
+import { homepageFaqs } from "@/content/homepage";
+import { breadcrumbLd, offerCatalogLd } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  title: "Pricing",
+  description: `Registration ${shownZar(pricing.registration.totalZar)}, ${pricing.tiers.base.name} ${shownZar(pricing.tiers.base.annualZar, "/year")}, ${pricing.tiers.plus.name} ${shownZar(pricing.tiers.plus.annualZar, "/year")}, and ${emailPriceLabel()}.`,
+  alternates: { canonical: absoluteUrl("/pricing") },
+};
+
+export default function PricingPage() {
+  const cta = primaryCta();
+  return (
+    <div className="wrap">
+      <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing" }])} />
+      {offerCatalogLd() ? <JsonLd data={offerCatalogLd()} /> : null}
+      <h1>Simple pricing for starting and running your company</h1>
+      <p>Public checkout is closed. Join the waitlist until launch.</p>
+      {provisionalNote() ? <p className="note">{provisionalNote()}</p> : null}
+      <Placeholder>{pricing.vat.treatment}</Placeholder>
+      <div className="grid grid-3">
+        <article className="card">
+          <h2>Registration</h2>
+          <p className="price">{shownZar(pricing.registration.totalZar)} once-off</p>
+          <p>Includes the CIPC fee and the first beneficial ownership filing.</p>
+          <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
+        </article>
+        <article className="card">
+          <h2>{pricing.tiers.base.name}</h2>
+          <p className="price">{shownZar(pricing.tiers.base.annualZar, " per year")}</p>
+          <p>{pricing.tiers.base.summary}</p>
+          <a className="btn btn-secondary" href={isPrelaunch() ? cta.href : "/compliance"}>{isPrelaunch() ? cta.label : "See compliance"}</a>
+        </article>
+        <article className="card">
+          <h2>{pricing.tiers.plus.name}</h2>
+          <p className="price">{shownZar(pricing.tiers.plus.annualZar, " per year")}</p>
+          <p>{pricing.tiers.plus.summary}</p>
+          <a className="btn btn-secondary" href={isPrelaunch() ? cta.href : "/compliance"}>{isPrelaunch() ? cta.label : "See compliance"}</a>
+        </article>
+      </div>
+      <article className="card">
+        <h2>Domain and business email</h2>
+        <p className="price">{shownZar(pricing.email.domainAnnualZar, " per year")} for the domain</p>
+        <p className="price">{shownZar(pricing.email.perUserMonthlyZar, " per user per month")} for email</p>
+        <a className="btn btn-secondary" href="/business-email">Business email</a>
+      </article>
+      <FeeBreakdown withName />
+      <h2>Without a reserved name</h2>
+      <FeeBreakdown withName={false} />
+      <h2>Existing companies</h2>
+      <p>Base or Plus can be offered on its own to a company that is already registered.</p>
+      <h2>Payment and refunds</h2>
+      <p>Payment methods will be confirmed when a provider is connected. The refund policy is a draft until Sandile confirms the terms. <a href="/refunds">Read the draft refund policy</a>.</p>
+      <h2>Pricing questions</h2>
+      <FaqList items={homepageFaqs.filter((item) => /cost|compliance|CIPC for less|VAT|email|CSD/i.test(item.q))} />
+      <p><a href="/credit-score/good-credit-score">Free credit score guide</a></p>
+    </div>
+  );
+}

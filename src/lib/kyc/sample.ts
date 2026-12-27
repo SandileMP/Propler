@@ -1,0 +1,52 @@
+import { isValidSaId } from "../validation";
+import type { KycProvider, KycResult, KycSubject } from "./provider";
+
+/**
+ * Mock identity check. It only validates format and a checksum.
+ * It does not contact Home Affairs, a credit bureau or any government system.
+ */
+export class SampleKycProvider implements KycProvider {
+  readonly name = "sample-kyc";
+
+  async verify(subject: KycSubject): Promise<KycResult> {
+    const reference = `KYC-SAMPLE-${subject.idNumber.slice(-4)}`;
+    if (subject.idKind === "sa_id" && !isValidSaId(subject.idNumber)) {
+      return {
+        provider: this.name,
+        reference,
+        status: "failed",
+        reason: "Sample check: the ID number failed the format or checksum test.",
+      };
+    }
+    if (subject.idKind === "passport" && !/^[A-Z0-9]{6,12}$/i.test(subject.idNumber)) {
+      return {
+        provider: this.name,
+        reference,
+        status: "failed",
+        reason: "Sample check: the passport number format was not accepted.",
+      };
+    }
+    if (subject.fullName.trim().length < 3) {
+      return {
+        provider: this.name,
+        reference,
+        status: "review",
+        reason: "Sample check: the name is too short for an automatic pass.",
+      };
+    }
+    return {
+      provider: this.name,
+      reference,
+      status: "passed",
+      reason: "Sample check passed. This is not a Home Affairs or FICA verification.",
+    };
+  }
+}
+
+export function getKycProvider(): KycProvider {
+  const selected = process.env.KYC_PROVIDER?.trim() || "sample";
+  if (selected !== "sample") {
+    throw new Error(`KYC provider "${selected}" is not wired yet. Set KYC_PROVIDER=sample or add an adapter.`);
+  }
+  return new SampleKycProvider();
+}

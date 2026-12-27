@@ -1,0 +1,35 @@
+import { Forbidden, SignInGate } from "@/components/SignInGate";
+import { requireStaff } from "@/lib/admin";
+import { getViewer } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import { rand } from "@/lib/format";
+import { canApproveRefund } from "@/lib/roles";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminPaymentsPage() {
+  const staff = await requireStaff();
+  if (!(await getViewer()).verified) return <SignInGate />;
+  if (!staff) return <Forbidden />;
+  const rows = await sql<{ id: string; status: string; amount_cents: number; provider_reference: string }>(
+    "select id, status, amount_cents, provider_reference from payments order by created_at desc limit 100",
+  );
+  return (
+    <div className="wrap">
+      <h1>Payments</h1>
+      <ul>
+        {rows.map((row) => (
+          <li key={row.id}>
+            {row.status} · {rand(row.amount_cents / 100)} · {row.provider_reference}
+            {canApproveRefund(staff.role) && row.status === "paid" ? (
+              <form method="post" action="/api/admin/refund">
+                <input type="hidden" name="payment_id" value={row.id} />
+                <button className="primary" type="submit">Record sample refund</button>
+              </form>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
