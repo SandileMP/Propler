@@ -41,6 +41,26 @@ export function organizationLd() {
       areaServed: "ZA",
       availableLanguage: "en",
     },
+    brand: {
+      "@type": "Brand",
+      name: "Propler Consulting",
+    },
+    subOrganization: {
+      "@type": "Organization",
+      name: "Probility",
+    },
+  };
+}
+
+/** One Organization and WebSite graph, reused by public pages. */
+export function siteGraphLd() {
+  const organization = organizationLd();
+  const website = websiteLd();
+  const { "@context": _orgContext, ...organizationNode } = organization;
+  const { "@context": _siteContext, ...websiteNode } = website;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [organizationNode, websiteNode],
   };
 }
 
@@ -49,6 +69,7 @@ export function websiteLd() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${origin}/#website`,
     name: brand.name,
     alternateName: `${brand.name} South Africa`,
     url: `${origin}/`,
@@ -92,9 +113,9 @@ export function serviceLd(input: {
     "@type": "Service",
     name: input.name,
     description: input.description,
-    provider: { "@type": "Organization", name: brand.name },
+    provider: { "@id": `${siteOrigin()}/#organization` },
     areaServed: "ZA",
-    url: input.path,
+    url: absoluteUrl(input.path),
     offers: offer,
   };
 }

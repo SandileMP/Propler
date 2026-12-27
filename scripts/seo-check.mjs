@@ -19,6 +19,28 @@ if (failOnPlaceholders) {
   if (!domain || domain.includes("[") || domain.includes("{") || domain === "example.co.za") {
     failures.push(`Brand domain is still a placeholder: ${domain || "(missing)"}`);
   }
+  const { readdirSync, readFileSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const tokens = ["{BRAND}", "{domain}", "RegNest", "regnest.co.za", "[STREET ADDRESS]", "[CITY]", "[PROVINCE]", "[POSTAL CODE]"];
+  const roots = ["src/app", "src/components", "src/content", "public", "content"];
+  const walk = (dir, files = []) => {
+    for (const entry of readdirSync(dir)) {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) walk(path, files);
+      else files.push(path);
+    }
+    return files;
+  };
+  for (const root of roots) {
+    for (const file of walk(root)) {
+      if (!/\.(ts|tsx|md|txt|json|html|svg)$/.test(file)) continue;
+      const text = readFileSync(file, "utf8");
+      for (const token of tokens) {
+        if (text.includes(token)) failures.push(`${file} contains ${token}`);
+      }
+      if (/\{\{\s*[A-Za-z_][A-Za-z0-9_.-]*\s*\}\}/.test(text)) failures.push(`${file} contains a {{...}} placeholder`);
+    }
+  }
 }
 
 const pageBlocks = pagesSource.split(/page\(\{/).slice(1);

@@ -4,9 +4,6 @@ Items below were queued during the public waitlist launch and are not part of th
 
 ## SEO brand-swap remainder (WB-4)
 
-- Re-enable `failBuildOnBrandPlaceholders` and scan generated public output in CI.
-- Add Propler Consulting as a JSON-LD `brand` and Probility as a `subOrganization`, if Sandile still wants those entities on the public graph.
-- Keep the placeholder-injection proof: a dirty build must fail and a clean build must pass.
 - Search Console and CloudFront invalidation wait until the domain is live.
 
 ## Full v1 PRD scope

@@ -1,17 +1,18 @@
-import type { Metadata } from "next";
 import { brand } from "@/config/brand";
-import { absoluteUrl } from "@/config/origin";
 import { H1 } from "@/components/Heading";
+import { SiteJsonLd } from "@/components/SiteJsonLd";
+import { pageMetadata } from "@/lib/page-meta";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "PAIA manual",
   description: "PAIA contact details for Propler.",
-  alternates: { canonical: absoluteUrl("/paia") },
-};
+  path: "/paia",
+});
 
 export default function PaiaPage() {
   return (
     <div className="wrap">
+      <SiteJsonLd />
       <H1>PAIA manual</H1>
       <p>The full PAIA manual for {brand.legalName} is not published yet.</p>
       <p>{brand.legalName}, Reg No {brand.registrationNumber}, VAT No {brand.vatNumber}.</p>

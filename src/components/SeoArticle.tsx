@@ -1,9 +1,9 @@
 import { brand } from "@/config/brand";
 import { isPrelaunch } from "@/config/launch";
 import { ComingSoonNotice } from "@/components/ComingSoonNotice";
-import { offersAllowed } from "@/lib/seo";
+import { offersAllowed, siteGraphLd } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
-import { DraftBanner, Placeholder } from "@/components/Placeholder";
+import { DraftBanner } from "@/components/Placeholder";
 import type { SeoPage } from "@/content/seo-pages";
 import { childPages } from "@/content/seo-pages";
 import { primaryCta } from "@/lib/cta";
@@ -14,39 +14,8 @@ import { launchSeo } from "@/lib/launch-seo";
 function graph(page: SeoPage) {
   const origin = siteOrigin();
   const orgId = `${origin}/#organization`;
-  const nodes: Record<string, unknown>[] = [
-    {
-      "@type": "Organization",
-      "@id": orgId,
-      name: brand.name,
-      legalName: brand.legalName,
-      alternateName: `${brand.name} South Africa`,
-      url: `${origin}/`,
-      logo: `${origin}/logo.svg`,
-      description: brand.tagline,
-      vatID: brand.vatNumber,
-      identifier: {
-        "@type": "PropertyValue",
-        name: "Company registration number",
-        value: brand.registrationNumber,
-      },
-      areaServed: { "@type": "Country", name: "South Africa" },
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: brand.streetAddress,
-        addressLocality: brand.addressLocality,
-        postalCode: brand.postalCode,
-        addressCountry: brand.addressCountry,
-      },
-      contactPoint: {
-        "@type": "ContactPoint",
-        contactType: "customer support",
-        telephone: brand.phoneE164,
-        areaServed: "ZA",
-        availableLanguage: "en",
-      },
-    },
-  ];
+  const shared = siteGraphLd()["@graph"] as Record<string, unknown>[];
+  const nodes: Record<string, unknown>[] = [...shared];
   if (page.kind === "service" || page.priceZar) {
     nodes.push({
       "@type": "Service",
@@ -173,7 +142,6 @@ export function SeoArticle({ page }: { page: SeoPage }) {
         </section>
       ) : null}
       <p>{brand.name} is a private service and is not affiliated with CIPC, BizPortal, SARS or National Treasury.</p>
-      <Placeholder>{brand.accreditationPlaceholder}</Placeholder>
       <p><a className="btn btn-primary" href={cta.href}>{cta.label}</a></p>
       <ComingSoonNotice />
       {isPrelaunch() ? <p className="muted">Pre-launch: this button joins the waitlist. Public checkout is closed.</p> : null}
@@ -246,6 +214,11 @@ export function seoMetadata(page: SeoPage) {
       siteName: brand.name,
       type: "website" as const,
       locale: "en_ZA",
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description,
     },
   };
 }

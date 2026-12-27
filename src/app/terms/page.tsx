@@ -1,18 +1,21 @@
-import type { Metadata } from "next";
 import { brand } from "@/config/brand";
-import { absoluteUrl } from "@/config/origin";
 import { H1, H2 } from "@/components/Heading";
+import { SiteJsonLd } from "@/components/SiteJsonLd";
+import { pageMetadata } from "@/lib/page-meta";
 
-export const metadata: Metadata = {
-  title: "Terms and conditions",
-  description: "Terms for the Propler waitlist and content site.",
-  alternates: { canonical: absoluteUrl("/terms") },
+export const metadata = {
+  ...pageMetadata({
+    title: "Terms and conditions",
+    description: "Terms for the Propler waitlist and content site.",
+    path: "/terms",
+  }),
   robots: { index: true, follow: true },
 };
 
 export default function TermsPage() {
   return (
     <div className="wrap">
+      <SiteJsonLd />
       <H1>Terms and conditions</H1>
       <p className="note">Effective on launch — draft, subject to review.</p>
       <p>{brand.legalName}, Reg No {brand.registrationNumber}, VAT No {brand.vatNumber}, operates this website. It is a private service and is not CIPC, SARS or any other government body.</p>

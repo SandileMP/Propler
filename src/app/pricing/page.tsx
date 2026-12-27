@@ -1,26 +1,27 @@
-import type { Metadata } from "next";
 import { isPrelaunch } from "@/config/launch";
-import { absoluteUrl } from "@/config/origin";
 import { emailPriceLabel, pricing, provisionalNote, shownZar } from "@/config/pricing";
+import { pageMetadata } from "@/lib/page-meta";
 import { primaryCta } from "@/lib/cta";
 import { FaqList } from "@/components/FaqList";
 import { FeeBreakdown } from "@/components/FeeBreakdown";
 import { JsonLd } from "@/components/JsonLd";
+import { SiteJsonLd } from "@/components/SiteJsonLd";
 import { ComingSoonNotice } from "@/components/ComingSoonNotice";
 import { homepageFaqs } from "@/content/homepage";
 import { breadcrumbLd, offerCatalogLd } from "@/lib/seo";
 import { H1, H2 } from "@/components/Heading";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Company registration packages",
   description: `Registration ${shownZar(pricing.registration.totalZar)}, ${pricing.tiers.base.name} ${shownZar(pricing.tiers.base.annualZar, "/year")}, ${pricing.tiers.plus.name} ${shownZar(pricing.tiers.plus.annualZar, "/year")}, and ${emailPriceLabel()}.`,
-  alternates: { canonical: absoluteUrl("/pricing") },
-};
+  path: "/pricing",
+});
 
 export default function PricingPage() {
   const cta = primaryCta();
   return (
     <div className="wrap">
+      <SiteJsonLd />
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing" }])} />
       {offerCatalogLd() ? <JsonLd data={offerCatalogLd()} /> : null}
       <H1>Simple pricing for starting and running your company</H1>

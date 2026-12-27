@@ -1,18 +1,21 @@
-import type { Metadata } from "next";
 import { brand } from "@/config/brand";
-import { absoluteUrl } from "@/config/origin";
 import { H1, H2 } from "@/components/Heading";
+import { SiteJsonLd } from "@/components/SiteJsonLd";
+import { pageMetadata } from "@/lib/page-meta";
 
-export const metadata: Metadata = {
-  title: "Privacy notice",
-  description: "POPIA privacy notice for the Propler waitlist.",
-  alternates: { canonical: absoluteUrl("/privacy") },
+export const metadata = {
+  ...pageMetadata({
+    title: "Privacy notice",
+    description: "POPIA privacy notice for the Propler waitlist.",
+    path: "/privacy",
+  }),
   robots: { index: true, follow: true },
 };
 
 export default function PrivacyPage() {
   return (
     <div className="wrap">
+      <SiteJsonLd />
       <H1>Privacy notice</H1>
       <p className="note">Effective on launch — draft, subject to review.</p>
       <p>Responsible party: {brand.legalName}, Reg No {brand.registrationNumber}, VAT No {brand.vatNumber}.</p>

@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   description: brand.tagline,
   icons: { icon: brand.iconPath, apple: "/apple-touch-icon.png" },
   openGraph: { siteName: brand.name, locale: "en_ZA" },
+  twitter: { card: "summary" },
   robots: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" },
 };
 

@@ -1,18 +1,21 @@
-import type { Metadata } from "next";
 import { brand } from "@/config/brand";
-import { absoluteUrl } from "@/config/origin";
 import { H1, H2 } from "@/components/Heading";
+import { SiteJsonLd } from "@/components/SiteJsonLd";
+import { pageMetadata } from "@/lib/page-meta";
 
-export const metadata: Metadata = {
-  title: "Refund and cancellation policy",
-  description: "Refund and cancellation policy for Propler.",
-  alternates: { canonical: absoluteUrl("/refunds") },
+export const metadata = {
+  ...pageMetadata({
+    title: "Refund and cancellation policy",
+    description: "Refund and cancellation policy for Propler.",
+    path: "/refunds",
+  }),
   robots: { index: true, follow: true },
 };
 
 export default function RefundsPage() {
   return (
     <div className="wrap">
+      <SiteJsonLd />
       <H1>Refund and cancellation policy</H1>
       <p className="note">Effective on launch — draft, subject to review.</p>
       <p>{brand.legalName}, Reg No {brand.registrationNumber}, VAT No {brand.vatNumber}.</p>

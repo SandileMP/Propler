@@ -1,8 +1,8 @@
 /**
  * SEO release checks.
- * failBuildOnBrandPlaceholders stays false while the brand name is still being confirmed.
- * Turn it on only after the final name and domain are confirmed.
+ * Brand name and domain are confirmed as Propler and propler.co.za.
+ * The domain itself is still unregistered; the canonical origin stays in config.
  */
 export const seo = {
-  failBuildOnBrandPlaceholders: false,
+  failBuildOnBrandPlaceholders: true,
 } as const;

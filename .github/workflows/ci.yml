@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run typecheck
+      - run: npm run seo-check
+      - run: npm run build:static
+      - run: npm run placeholder-proof
 
   terraform:
     runs-on: ubuntu-latest

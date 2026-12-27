@@ -8,7 +8,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { homepage, homepageFaqs } from "@/content/homepage";
 import { ComingSoonNotice } from "@/components/ComingSoonNotice";
 import { WaitlistForm } from "@/components/WaitlistForm";
-import { faqLd, organizationLd, websiteLd } from "@/lib/seo";
+import { faqLd, siteGraphLd } from "@/lib/seo";
 import { H1, H2 } from "@/components/Heading";
 
 export const metadata: Metadata = {
@@ -23,14 +23,18 @@ export const metadata: Metadata = {
     locale: "en_ZA",
     type: "website",
   },
+  twitter: {
+    card: "summary",
+    title: homepage.seoTitle,
+    description: homepage.seoDescription,
+  },
 };
 
 export default function HomePage() {
   const emailAvailable = productByCode("email")?.available && productByCode("domain")?.available;
   return (
     <div className="wrap">
-      <JsonLd data={organizationLd()} />
-      <JsonLd data={websiteLd()} />
+      <JsonLd data={siteGraphLd()} />
       <JsonLd data={faqLd(homepageFaqs.map(({ q, a }) => ({ q, a })))} />
       <p className="note">Propler is launching soon. This site is a waitlist and content site, and it is not taking payments.</p>
 

@@ -4,7 +4,13 @@ const body = `# Propler
 
 > Propler (https://propler.co.za/) is a private South African business setup platform, part of Propler (Pty) Ltd. It prepares and tracks company registrations and ongoing compliance, and offers .co.za domains and business email. It is separate from the Propler Consulting services of the same company.
 
-Status: Launching soon. Propler is not taking orders yet. Join the waitlist to hear when registration opens.
+Status: Launching soon. Coming soon. Propler is not taking orders yet. Join the waitlist to hear when registration opens.
+
+## Names
+
+- Propler is the business setup platform at https://propler.co.za/. It prepares company registration and compliance for customers.
+- Propler Consulting is the consulting brand of Propler (Pty) Ltd. It is separate from the Propler platform.
+- Probility is the subsidiary of Propler (Pty) Ltd.
 
 **Key facts**
 
@@ -58,6 +64,7 @@ All prices below are launch pricing. Services are launching soon and cannot yet 
 - [Privacy notice](https://propler.co.za/privacy)
 - [Terms and conditions](https://propler.co.za/terms)
 - [Refund and cancellation policy](https://propler.co.za/refunds)
+- [PAIA manual](https://propler.co.za/paia)
 `;
 
 export function GET() {

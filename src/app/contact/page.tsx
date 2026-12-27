@@ -1,18 +1,19 @@
-import type { Metadata } from "next";
 import { brand } from "@/config/brand";
-import { absoluteUrl } from "@/config/origin";
 import { ContactForm } from "@/components/ContactForm";
 import { H1 } from "@/components/Heading";
+import { SiteJsonLd } from "@/components/SiteJsonLd";
+import { pageMetadata } from "@/lib/page-meta";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Contact",
   description: "Contact Propler in Pretoria East.",
-  alternates: { canonical: absoluteUrl("/contact") },
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (
     <div className="wrap">
+      <SiteJsonLd />
       <H1>Contact</H1>
       <p>{brand.legalName} · Reg No {brand.registrationNumber} · VAT No {brand.vatNumber}</p>
       <p>Address: {brand.streetAddress}, {brand.addressLocality}, {brand.postalCode}</p>

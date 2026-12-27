@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { brand } from "@/config/brand";
 
-const privatePrefixes = ["/app", "/admin", "/ops", "/start", "/login", "/waitlist", "/invite", "/api"];
+const privatePrefixes = ["/app", "/admin", "/ops", "/start", "/login", "/invite", "/api"];
 
 export function middleware(request: NextRequest) {
   const host = request.headers.get("host")?.split(":")[0] ?? "";
