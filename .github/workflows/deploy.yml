@@ -1,0 +1,74 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: af-south-1
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: af-south-1
+      - uses: aws-actions/amazon-ecr-login@v2
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+      - name: Build and push image
+        env:
+          ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY_URL }}
+        run: |
+          docker build --platform linux/arm64 -t "$ECR_REPOSITORY:${GITHUB_SHA}" .
+          docker push "$ECR_REPOSITORY:${GITHUB_SHA}"
+      - name: Terraform apply
+        working-directory: infra/envs/prod
+        run: |
+          terraform init
+          terraform apply -input=false -auto-approve -var "image_tag=${GITHUB_SHA}" -var "desired_count=1"
+      - name: Run database migrations
+        env:
+          CLUSTER: propler-prod
+          SERVICE: propler-prod
+        run: |
+          # Terraform registers the new task definition. The service ignores that drift until migrations succeed.
+          NEW_TASK=$(aws ecs describe-task-definition --task-definition propler-prod --query 'taskDefinition.taskDefinitionArn' --output text)
+          SUBNETS=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].networkConfiguration.awsvpcConfiguration.subnets' --output text | tr '\t' ',')
+          SG=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].networkConfiguration.awsvpcConfiguration.securityGroups[0]' --output text)
+          RUN=$(aws ecs run-task \
+            --cluster "$CLUSTER" \
+            --launch-type FARGATE \
+            --task-definition "$NEW_TASK" \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SG],assignPublicIp=ENABLED}" \
+            --overrides '{"containerOverrides":[{"name":"app","command":["migrate"]}]}' \
+            --query 'tasks[0].taskArn' --output text)
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$RUN"
+          EXIT=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$RUN" --query 'tasks[0].containers[0].exitCode' --output text)
+          test "$EXIT" = "0"
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$NEW_TASK" --desired-count 1 --force-new-deployment
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"

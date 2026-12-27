@@ -63,6 +63,10 @@ Interfaces:
 - `src/lib/payments/provider.ts` with Paystack in `src/lib/payments/paystack.ts` and the sample implementation in `src/lib/payments/sample.ts`
 - `src/lib/kyc/provider.ts` with sample implementation in `src/lib/kyc/sample.ts`
 - `src/lib/domains/provider.ts` with sample implementation in `src/lib/domains/sample.ts`
+- `src/lib/documents/provider.ts` with Postgres sample storage in `src/lib/documents/database.ts` and S3 in `src/lib/documents/s3.ts`
+- `src/lib/email/provider.ts` with a sample logger and SES in `src/lib/email/ses.ts`
+
+Document bytes stay in Postgres unless `DOCUMENT_STORAGE=s3` or both `DOCUMENTS_BUCKET` and `DOCUMENTS_KMS_KEY_ID` are set. S3 uploads use the task role, SSE-KMS, and optional presigned PUTs at `/api/documents/uploads`. Production infrastructure is in `infra/README.md`. It has not been applied.
 
 Paystack is used only when both `PAYSTACK_SECRET_KEY` and `PAYSTACK_PUBLIC_KEY` are test keys (`sk_test_` and `pk_test_`). If either key is absent, the sample provider stays in place and does not collect card details. `PAYMENT_PROVIDER=sample` forces the sample provider. KYC and domain adapters are still selected with `KYC_PROVIDER` or `DOMAIN_PROVIDER`. Payment adapters must verify the provider reference, amount and currency, and treat webhook event keys as unique. Identity adapters must not be described as Home Affairs checks unless that is true. Domain adapters must recheck availability after payment.
 

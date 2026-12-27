@@ -1,0 +1,66 @@
+import { randomUUID } from "node:crypto";
+import { sql, sqlOne } from "@/lib/db";
+import { getDocumentStorage } from "./index";
+import { documentObjectKey } from "./keys";
+import { uploadAllowed } from "./upload";
+
+export { uploadAllowed };
+
+export type DocumentRecord = {
+  id: string;
+  customer_id: string;
+  filename: string;
+  mime: string;
+  byte_size: number;
+  content: Buffer | null;
+  storage_provider: string;
+  storage_key: string | null;
+  upload_status: string;
+};
+
+export async function saveUploadedDocument(input: {
+  customerId: string;
+  kind: string;
+  filename: string;
+  mime: string;
+  bytes: Buffer;
+  uploadedBy: string;
+}): Promise<string> {
+  const id = randomUUID();
+  const storage = getDocumentStorage();
+  const filename = input.filename.slice(0, 180);
+  if (storage.name === "s3") {
+    const key = documentObjectKey(input.customerId, id, filename);
+    await storage.put({ key, body: input.bytes, contentType: input.mime });
+    await sql(
+      `insert into documents (id, customer_id, kind, filename, mime, byte_size, content, uploaded_by, storage_provider, storage_key, upload_status)
+       values ($1,$2,$3,$4,$5,$6,null,$7,'s3',$8,'ready')`,
+      [id, input.customerId, input.kind, filename, input.mime, input.bytes.length, input.uploadedBy, key],
+    );
+    return id;
+  }
+  await sql(
+    `insert into documents (id, customer_id, kind, filename, mime, byte_size, content, uploaded_by, storage_provider, upload_status)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,'database','ready')`,
+    [id, input.customerId, input.kind, filename, input.mime, input.bytes.length, input.bytes, input.uploadedBy],
+  );
+  return id;
+}
+
+export async function readDocumentBytes(doc: DocumentRecord): Promise<Buffer> {
+  if (doc.upload_status !== "ready") throw new Error("Document upload is not complete");
+  if (doc.storage_provider === "s3") {
+    if (!doc.storage_key) throw new Error("Document object key is missing");
+    return getDocumentStorage().get(doc.storage_key);
+  }
+  if (!doc.content) throw new Error("Document content is missing");
+  return doc.content;
+}
+
+export async function loadDocument(id: string): Promise<DocumentRecord | null> {
+  return sqlOne<DocumentRecord>(
+    `select id, customer_id, filename, mime, byte_size, content, storage_provider, storage_key, upload_status
+     from documents where id = $1`,
+    [id],
+  );
+}

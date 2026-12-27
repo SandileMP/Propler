@@ -1,0 +1,73 @@
+variable "region" {
+  type    = string
+  default = "af-south-1"
+}
+
+variable "account_id" {
+  type    = string
+  default = "564663679712"
+}
+
+variable "environment" {
+  type    = string
+  default = "prod"
+}
+
+variable "domain_name" {
+  type    = string
+  default = "propler.co.za"
+}
+
+variable "dns_enabled" {
+  type        = bool
+  description = "Look up the existing public hosted zone and publish ACM, SES and alias records. Leave false until the zone exists and current DNS has been inventoried."
+  default     = false
+}
+
+variable "hosted_zone_id" {
+  type        = string
+  description = "Optional override. When empty and dns_enabled is true, the zone is read by domain name. This stack never creates or buys the domain."
+  default     = ""
+}
+
+variable "alarm_email" {
+  type        = string
+  description = "Placeholder inbox for CloudWatch and budget mail. Replace before apply. The SNS subscription stays pending until the recipient confirms it."
+  default     = "ops-alerts@example.com"
+}
+
+variable "monthly_budget_usd" {
+  type    = number
+  default = 150
+}
+
+variable "image_tag" {
+  type        = string
+  description = "Immutable ECR tag. The first apply can use bootstrap with desired_count 0 until an image is pushed."
+  default     = "bootstrap"
+}
+
+variable "desired_count" {
+  type    = number
+  default = 0
+}
+
+variable "db_instance_class" {
+  type    = string
+  default = "db.t4g.micro"
+}
+
+variable "github_repository" {
+  type    = string
+  default = "sandile-phensulo/business-setup"
+}
+
+variable "create_github_oidc_provider" {
+  type    = bool
+  default = true
+}
+
+variable "state_bucket_name" {
+  type    = string
+  default = "propler-tfstate-564663679712-af-south-1"
+}

@@ -32,7 +32,11 @@ export async function sql<T = Record<string, unknown>>(
   params: unknown[] = [],
 ): Promise<T[]> {
   if (databaseUrl !== "") {
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
+    cache.dbPool ??= new pg.Pool({
+      connectionString: databaseUrl,
+      max: 5,
+      ssl: process.env.DATABASE_SSL === "require" ? { rejectUnauthorized: true } : undefined,
+    });
     const rows = (await cache.dbPool.query(text, params)).rows as T[];
     if (!syncingCatalogue) await syncCatalogueOnce();
     return rows;

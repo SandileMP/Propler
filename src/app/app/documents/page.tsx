@@ -10,7 +10,7 @@ export default async function DocumentsPage() {
   const session = await requireCustomer();
   if (!session) return <SignInGate />;
   const docs = await sql<{ id: string; filename: string; kind: string; created_at: string }>(
-    "select id, filename, kind, created_at from documents where customer_id = $1 order by created_at desc",
+    "select id, filename, kind, created_at from documents where customer_id = $1 and upload_status = 'ready' order by created_at desc",
     [session.customer.id],
   );
   return (

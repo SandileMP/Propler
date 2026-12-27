@@ -11,6 +11,7 @@ if (url === "" || files.length === 0) {
 }
 const client = new pg.Client({
   connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url,
+  ssl: process.env.DATABASE_SSL === "require" ? { rejectUnauthorized: true } : undefined,
 });
 await client.connect();
 try {

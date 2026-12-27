@@ -1,0 +1,10 @@
+region             = "af-south-1"
+account_id         = "564663679712"
+environment        = "staging"
+domain_name        = "staging.propler.co.za"
+dns_enabled        = false
+alarm_email        = "ops-alerts@example.com"
+monthly_budget_usd = 80
+image_tag          = "bootstrap"
+desired_count      = 0
+db_instance_class  = "db.t4g.micro"
