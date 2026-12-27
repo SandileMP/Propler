@@ -2,7 +2,7 @@
  * Brand, legal identity and visual tokens.
  * Change this file to rename the product, swap the domain, logo or colours.
  * Domain stays propler.co.za. SITE_ORIGIN overrides the canonical origin.
- * Address, phone and WhatsApp are the confirmed public contact details.
+ * Address, phone and WhatsApp stay in config. This draft leaves them off public pages.
  * The support mailbox is not live yet, so public pages must not show the email.
  */
 export const brand = {

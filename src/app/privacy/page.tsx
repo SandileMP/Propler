@@ -19,8 +19,6 @@ export default function PrivacyPage() {
       <H1>Privacy notice</H1>
       <p className="note">Effective on launch — draft, subject to review.</p>
       <p>Responsible party: {brand.legalName}, Reg No {brand.registrationNumber}, VAT No {brand.vatNumber}.</p>
-      <p>Address: {brand.address}</p>
-      <p>Phone: <a href={`tel:${brand.phoneE164}`}>{brand.phone}</a></p>
       <p>Information Officer: {brand.informationOfficer}, {brand.informationOfficerRole}. Contact the Information Officer through the <a href="/contact">contact form</a>.</p>
       <H2>Purpose</H2>
       <p>Waitlist details are used for launch updates. Contact-form details are used to reply. Account, order, document and billing records are used to deliver the service after launch. Personal data is never sold.</p>

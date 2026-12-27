@@ -223,11 +223,8 @@ if (!robots.includes("Disallow: /api/") || !robots.includes("Sitemap: https://pr
 }
 
 const home = readFileSync(join(out, "index.html"), "utf8");
-if (!home.includes("PostalAddress") || !home.includes("ContactPoint")) {
-  failures.push("homepage JSON-LD is missing PostalAddress or ContactPoint");
-}
-if (!home.includes("733B Christiaan Street") || !home.includes("+27658152376")) {
-  failures.push("homepage is missing the confirmed contact details");
+if (home.includes("733B Christiaan Street") || home.includes("+27658152376") || home.includes("wa.me/27658152376")) {
+  failures.push("homepage publishes an address, phone or WhatsApp link");
 }
 if (home.includes("support@propler.co.za") || /"email"\s*:/.test(home)) {
   failures.push("homepage publishes an email address");
@@ -238,8 +235,8 @@ if (/href="\/start"|href="\/app\/|href="\/app"|Pay now|Register my company/.test
 }
 
 const contact = readFileSync(join(out, "contact/index.html"), "utf8");
-if (!contact.includes("733B Christiaan Street, Pretoria East, 0081") || !contact.includes("wa.me/27658152376")) {
-  failures.push("contact page is missing the confirmed address or WhatsApp link");
+if (contact.includes("733B Christiaan Street") || contact.includes("wa.me/27658152376") || contact.includes("+27 65 815 2376")) {
+  failures.push("contact page publishes an address, phone or WhatsApp link");
 }
 if (contact.includes("support@propler.co.za")) failures.push("contact page publishes the support mailbox");
 

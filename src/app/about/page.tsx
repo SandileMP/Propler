@@ -19,7 +19,6 @@ export default function AboutPage() {
       <p>Legal entity: {brand.legalName}</p>
       <p>Registration number: {brand.registrationNumber}</p>
       <p>VAT number: {brand.vatNumber}</p>
-      <p>Address: {brand.address}</p>
     </div>
   );
 }

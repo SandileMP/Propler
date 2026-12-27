@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { brand } from "@/config/brand";
 import { productByCode } from "@/config/catalogue";
-import { pricing } from "@/config/pricing";
+import { pricing, shownZar } from "@/config/pricing";
 import { absoluteUrl } from "@/config/origin";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
 import { homepage, homepageFaqs } from "@/content/homepage";
 import { ComingSoonNotice } from "@/components/ComingSoonNotice";
+import { GuideOptInForm } from "@/components/GuideOptInForm";
 import { WaitlistForm } from "@/components/WaitlistForm";
 import { faqLd, siteGraphLd } from "@/lib/seo";
 import { H1, H2 } from "@/components/Heading";
@@ -43,8 +44,7 @@ export default function HomePage() {
         <H1>{homepage.hero.headline}</H1>
         <p className="lede">{homepage.hero.subheadline}</p>
         <p>{homepage.hero.positioning}</p>
-        <p className="price">Launch pricing: R{pricing.registration.totalZar} once-off</p>
-        <p className="note">Checkout opens soon.</p>
+        <p className="price">{shownZar(pricing.registration.totalZar)} once-off</p>
         <ComingSoonNotice />
         <div className="actions">
           <a className="btn btn-primary" href="/waitlist">Join the waitlist</a>
@@ -65,7 +65,6 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
-        <p className="muted">Timing depends on whether the application is complete and on CIPC. We do not guarantee a CIPC approval time. Any timing we mention is a target only.</p>
         <p><a className="btn btn-primary" href="/waitlist">Join the waitlist</a></p>
         <article className="card">
           <h3>{homepage.start.registrationTitle}</h3>
@@ -92,14 +91,14 @@ export default function HomePage() {
             <article className="card">
               <h3>{homepage.run.emailTitle}</h3>
               <p>{homepage.run.emailBody}</p>
-              <a className="btn btn-secondary" href="/waitlist">Join the waitlist for business email</a>
+              <a className="btn btn-secondary" href="/business-email">Learn about business email</a>
             </article>
           ) : null}
         </div>
         <div id="existing" className="panel">
           <h3>{homepage.existing.heading}</h3>
           <p>{homepage.existing.body}</p>
-          <a className="btn btn-secondary" href="/waitlist">Join the waitlist with my company</a>
+          <a className="btn btn-secondary" href="/pricing">Compare Propler compliance plans</a>
         </div>
       </section>
 
@@ -114,7 +113,7 @@ export default function HomePage() {
         <p><a className="btn btn-secondary" href="/credit-score/good-credit-score">Read the free credit score guide</a></p>
         <h3>{homepage.grow.optInHeading}</h3>
         <p>{homepage.grow.optInBody}</p>
-        <p><a className="btn btn-secondary" href="/waitlist">Join the waitlist</a></p>
+        <GuideOptInForm label={homepage.grow.optInLabel} consent={homepage.grow.consent} cta={homepage.grow.optInCta} />
         <p className="muted">{homepage.grow.disclosure}</p>
       </section>
 
@@ -126,12 +125,6 @@ export default function HomePage() {
           ))}
         </ul>
         <p>{homepage.trust.independence}</p>
-      </section>
-
-      <section id="waitlist">
-        <H2>{homepage.waitlist.heading}</H2>
-        <p>{homepage.waitlist.body}</p>
-        <WaitlistForm />
       </section>
 
       <section>
@@ -146,6 +139,12 @@ export default function HomePage() {
           <a className="btn btn-primary" href="/waitlist">Join the Propler waitlist</a>
           <a className="btn btn-secondary" href="/pricing">Compare Propler plans</a>
         </div>
+      </section>
+
+      <section id="waitlist">
+        <H2>{homepage.waitlist.heading}</H2>
+        <p>{homepage.waitlist.body}</p>
+        <WaitlistForm />
       </section>
 
       <nav aria-label="Site sections">

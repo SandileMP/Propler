@@ -18,7 +18,6 @@ export function SiteHeader() {
           <summary>Menu</summary>
           <nav className="nav" aria-label="Primary">
             {navigation.primary.map((item) => <a key={item.href} href={item.href} aria-label={item.ariaLabel}>{item.label}</a>)}
-            <a href={brand.whatsappUrl}>{brand.whatsappLabel}</a>
             <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
           </nav>
         </details>

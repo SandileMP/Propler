@@ -8,6 +8,7 @@ export function SiteFooter() {
         <p className="footer-brand">
           <img src={brand.logoPath} alt="Propler" width="148" height="14" />
         </p>
+        <p>PROPLER. · Start · Run · Grow · Stay compliant</p>
         <nav className="footer-links" aria-label="Footer">
           {navigation.footer.map((item, index) => (
             <span key={item.href}>
@@ -17,7 +18,7 @@ export function SiteFooter() {
           ))}
         </nav>
         <p className="footer-legal">
-          Operated by {brand.legalName}, Reg No {brand.registrationNumber} · VAT No {brand.vatNumber} · {brand.address} · {brand.phone}. Private service, not affiliated with CIPC, BizPortal, SARS or National Treasury.
+          Operated by {brand.legalName}, Reg No {brand.registrationNumber}. Private service, not affiliated with CIPC or SARS.
         </p>
       </div>
     </footer>
