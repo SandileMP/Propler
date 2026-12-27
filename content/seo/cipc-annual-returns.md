@@ -15,9 +15,10 @@ secondary_keywords:
   - "cipc annual returns submission"
   - "cipc annual returns deadline"
   - "cipc annual returns and beneficial ownership"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
   - "Article"
   - "Service"
@@ -35,7 +36,7 @@ cta:
 
 Every South African company must file CIPC annual returns each year, including dormant companies. The return is due on the registration anniversary, and filing within 30 business days avoids the higher late fee. For turnover under R1 million, CIPC charges R100 on time. Propler Base covers annual returns at a provisional launch price of R890/year.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
@@ -199,7 +200,17 @@ Official information checked on 27 December 2026. This page is general informati
         "https://annualreturns.cipc.co.za/docs/FAQ_Annual_Returns.pdf",
         "https://www.cipc.co.za/?page_id=16055",
         "https://www.bizportal.gov.za/"
-      ]
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "Service",

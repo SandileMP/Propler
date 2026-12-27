@@ -17,9 +17,10 @@ secondary_keywords:
   - "bee sworn affidavit"
   - "bee certificate cipc"
   - "b-bbee certificate"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
   - "Article"
   - "Service"
@@ -37,7 +38,7 @@ cta:
 
 In South Africa, an exempted micro enterprise with annual turnover of R10 million or less can prove its B-BBEE status with a free CIPC certificate or a sworn affidavit. Qualifying small enterprises that are at least 51% black owned can also use an affidavit. Other businesses generally need verification by an accredited professional.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
@@ -205,7 +206,17 @@ Official information checked on 27 December 2026. This page is general informati
         "https://www.thedtic.gov.za/wp-content/uploads/BEE_Affidavit-QSE-Gen.pdf",
         "https://www.health.gov.za/wp-content/uploads/2026/10/5.-HP08-2026SSP_01-Annexure_C_Guidance_QSE_EME_16-October-2026.pdf",
         "https://www.bizportal.gov.za/"
-      ]
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "Service",

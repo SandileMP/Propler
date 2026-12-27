@@ -15,10 +15,12 @@ secondary_keywords:
   - "domain and email"
   - "email hosting south africa"
   - "custom domain email"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
+  - "WebPage"
   - "Service"
   - "BreadcrumbList"
   - "FAQPage"
@@ -34,7 +36,7 @@ cta:
 
 Business email uses your own domain name, for example name@yourcompany.co.za, instead of a free personal email address. In South Africa, you need a domain and an email hosting service. Propler's provisional launch prices are R179/year for an optional .co.za domain and R179 per user/month for Google Workspace or Microsoft 365.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
@@ -187,6 +189,24 @@ Official information checked on 27 December 2026. This page is general informati
           "item": "https://propler.co.za/business-email"
         }
       ]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://propler.co.za/business-email",
+      "url": "https://propler.co.za/business-email",
+      "name": "Business email with your own domain",
+      "inLanguage": "en-ZA",
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "dateModified": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "Service",

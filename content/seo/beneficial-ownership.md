@@ -15,9 +15,10 @@ secondary_keywords:
   - "beneficial ownership filing"
   - "what is beneficial ownership"
   - "how to file beneficial ownership on cipc"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
   - "Article"
   - "Service"
@@ -35,7 +36,7 @@ cta:
 
 Beneficial ownership refers to the individuals who ultimately own or control a South African company. A new company must file this information with CIPC within 10 business days of incorporation, update it within 10 business days of any change, and file every year. Propler's registration price includes the initial filing.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
@@ -197,7 +198,17 @@ Official information checked on 27 December 2026. This page is general informati
         "https://www.cipc.co.za/?page_id=16055",
         "https://www.cipc.co.za/wp-content/uploads/2025/08/Final-Reminder-Beneficial-Ownership-Filing-17-Jul-25.pdf",
         "https://annualreturns.cipc.co.za/docs/FAQ_Annual_Returns.pdf"
-      ]
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "Service",

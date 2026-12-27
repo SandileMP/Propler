@@ -12,9 +12,10 @@ primary_keyword: "after registering a company what next"
 secondary_keywords:
   - "what to do after registering a company in south africa"
   - "steps after registering a company"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
   - "Article"
   - "BreadcrumbList"
@@ -31,7 +32,7 @@ cta:
 
 If you are asking what to do after registering a company in South Africa, save your CIPC documents and file your beneficial ownership information within 10 business days of incorporation. Then confirm your SARS tax number and arrange banking. Register for CSD, B-BBEE, VAT or as an employer only if those steps apply to your business.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
@@ -184,7 +185,17 @@ Official information checked on 27 December 2026. This page is general informati
         "https://www.sars.gov.za/types-of-tax/pay-as-you-earn/registering/",
         "https://www.cipc.co.za/?page_id=3612",
         "https://www.cipc.co.za/wp-content/uploads/2026/07/Company-and-Close-Corporation-Annual-Returns-Presentation.pdf"
-      ]
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "FAQPage",
