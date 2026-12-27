@@ -6,7 +6,7 @@ import { getViewer } from "@/lib/auth";
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const doc = await loadDocument(id);
-  if (!doc || doc.upload_status !== "ready") return new Response("Not found", { status: 404 });
+  if (!doc || doc.upload_status !== "ready" || doc.scan_status !== "clean") return new Response("Not found", { status: 404 });
   const viewer = await getViewer();
   const session = await requireCustomer();
   const staff = canOperate(roleFor(viewer));

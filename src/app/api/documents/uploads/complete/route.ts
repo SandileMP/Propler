@@ -1,6 +1,7 @@
 import { csrfFailure } from "@/lib/csrf";
 import { sql } from "@/lib/db";
 import { getDocumentStorage } from "@/lib/documents";
+import { scanDocument } from "@/lib/documents/scan";
 import { loadDocument } from "@/lib/documents/store";
 import { requireCustomer } from "@/lib/require-customer";
 
@@ -20,6 +21,10 @@ export async function POST(request: Request) {
   if (!head || head.contentLength !== doc.byte_size || head.contentType !== doc.mime) {
     return Response.json({ error: "Uploaded object does not match the declared file." }, { status: 409 });
   }
-  await sql("update documents set upload_status = 'ready' where id = $1 and customer_id = $2", [doc.id, session.customer.id]);
-  return Response.json({ documentId: doc.id, status: "ready" });
+  const scan = await scanDocument({ filename: doc.filename });
+  await sql(
+    "update documents set upload_status = 'ready', scan_status = $3, scan_detail = $4 where id = $1 and customer_id = $2",
+    [doc.id, session.customer.id, scan.status, scan.detail],
+  );
+  return Response.json({ documentId: doc.id, status: scan.status === "clean" ? "ready" : scan.status });
 }
