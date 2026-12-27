@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { checkoutTotal } from "@/config/pricing";
 import { site } from "@/config/site";
+import { decryptField, encryptField } from "./crypto-fields";
 import { sql, sqlOne } from "./db";
 import { getKycProvider } from "./kyc/sample";
 import { getPaymentProvider } from "./payments/sample";
@@ -52,16 +53,55 @@ function parseJson<T>(value: unknown, fallback: T): T {
   return fallback;
 }
 
+function looksEncrypted(value: string): boolean {
+  return value.split(".").length === 3;
+}
+
+async function revealDirectors(directors: Director[]): Promise<Director[]> {
+  const revealed: Director[] = [];
+  for (const director of directors) {
+    if (!director.idNumber || !looksEncrypted(director.idNumber)) {
+      revealed.push(director);
+      continue;
+    }
+    try {
+      revealed.push({ ...director, idNumber: await decryptField(director.idNumber) });
+    } catch {
+      revealed.push({ ...director, idNumber: "" });
+    }
+  }
+  return revealed;
+}
+
+async function protectDirectors(directors: Director[]): Promise<Director[]> {
+  const protectedDirectors: Director[] = [];
+  for (const director of directors) {
+    const idNumber = director.idNumber && !looksEncrypted(director.idNumber)
+      ? await encryptField(director.idNumber)
+      : director.idNumber;
+    protectedDirectors.push({ ...director, idNumber });
+  }
+  return protectedDirectors;
+}
+
 export async function getOrCreateDraft(customerId: string): Promise<Draft> {
   const existing = await sqlOne<Draft & { names: unknown; directors: unknown; shareholders: unknown }>(
     "select * from checkout_drafts where customer_id = $1 order by updated_at desc limit 1",
     [customerId],
   );
   if (existing) {
+    const stored = parseJson<Director[]>(existing.directors, []);
+    const directors = await revealDirectors(stored);
+    if (stored.some((director) => director.idNumber && !looksEncrypted(director.idNumber))) {
+      await sql("update checkout_drafts set directors = $2::jsonb, updated_at = now() where id = $1", [
+        existing.id,
+        JSON.stringify(await protectDirectors(directors)),
+      ]);
+    }
     return {
       ...existing,
       names: parseJson<string[]>(existing.names, []),
-      directors: parseJson<Director[]>(existing.directors, []),
+      directors,
       shareholders: parseJson<Shareholder[]>(existing.shareholders, []),
     };
   }
@@ -74,11 +114,16 @@ export async function saveDraft(id: string, patch: Record<string, unknown>): Pro
   const keys = Object.keys(patch);
   if (keys.length === 0) return;
   const sets = keys.map((key, index) => `${key} = $${index + 2}`);
-  const values = keys.map((key) => {
+  const values = [];
+  for (const key of keys) {
     const value = patch[key];
-    if (value !== null && typeof value === "object") return JSON.stringify(value);
-    return value;
-  });
+    if (key === "directors" && Array.isArray(value)) {
+      values.push(JSON.stringify(await protectDirectors(value as Director[])));
+      continue;
+    }
+    if (value !== null && typeof value === "object") values.push(JSON.stringify(value));
+    else values.push(value);
+  }
   await sql(
     `update checkout_drafts set ${sets.join(", ")}, updated_at = now() where id = $1`,
     [id, ...values],

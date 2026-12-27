@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   if (!invite || form.get("consent") !== "yes" || !isValidSaId(idNumber)) {
     return Response.redirect(new URL(`/invite/${token}?error=Check+the+synthetic+ID+and+consent.`, request.url), 303);
   }
-  if (!(file instanceof File) || file.size === 0 || file.size > site.maxUploadBytes) {
+  if (!(file instanceof File) || file.size === 0 || file.size > site.maxUploadBytes || !site.allowedUploadTypes.includes(file.type as typeof site.allowedUploadTypes[number])) {
     return Response.redirect(new URL(`/invite/${token}?error=Upload+a+PDF,+JPEG+or+PNG+under+2+MB.`, request.url), 303);
   }
   const person = await sqlOne<{ customer_id: string }>("select customer_id from people where id = $1", [invite.person_id]);
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   await sql(
     `insert into documents (id, customer_id, kind, filename, mime, byte_size, content, uploaded_by)
      values ($1,$2,'identity',$3,$4,$5,$6,$7)`,
-    [randomUUID(), person.customer_id, file.name.slice(0, 180), file.type || "application/octet-stream", file.size, bytes, "invitee"],
+    [randomUUID(), person.customer_id, file.name.slice(0, 180), file.type, file.size, bytes, "invitee"],
   );
   const result = await completeInviteKyc(token, idNumber, form.get("pep") === "yes");
   if (result !== "ok") {
