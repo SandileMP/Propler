@@ -124,7 +124,9 @@ a:hover { color: var(--primary-hover); }
 @media (max-width: 767px) {
   .nav-desktop { display: none; }
   .menu { display: block; }
+  .menu[open] { flex: 1 0 100%; width: 100%; }
   .menu[open] .nav { display: flex; flex-direction: column; align-items: stretch; padding-bottom: var(--space-4); }
+  .menu[open] .nav a.btn-primary { justify-content: center; }
   .brand img { width: 132px; }
 }
 h1, h2, h3 { font-weight: 700; letter-spacing: -0.03em; }
@@ -240,6 +242,11 @@ th { font-size: 14px; }
 .note { color: var(--text); }
 .ok { color: var(--text); }
 .error { color: var(--danger); }
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.seo-body h2, .seo-body h3 { margin-top: var(--space-6); }
+.seo-body ul, .seo-body ol { padding-left: 1.2rem; }
+.seo-body blockquote { margin: var(--space-4) 0; padding-left: var(--space-4); border-left: 3px solid var(--border); }
+.seo-body table { margin: var(--space-4) 0; }
 .crumbs { font-size: 14px; margin: var(--space-4) 0; }
 .crumbs ol { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
 .status {

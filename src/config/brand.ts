@@ -2,7 +2,7 @@
  * Brand, legal identity and visual tokens.
  * Change this file to rename the product, swap the domain, logo or colours.
  * Domain stays propler.co.za. SITE_ORIGIN overrides the canonical origin.
- * Address, support email and WhatsApp stay placeholders.
+ * Address, support email, phone and WhatsApp are the confirmed public contact details.
  */
 export const brand = {
   name: "Propler",
@@ -12,16 +12,22 @@ export const brand = {
   legalName: "Propler (Pty) Ltd",
   registrationNumber: "2017/182674/07",
   vatNumber: "4930308939",
-  address: "[PLACEHOLDER: physical address — Sandile to confirm]",
-  supportEmail: "[PLACEHOLDER: support email — Sandile to confirm]",
-  informationOfficer: "[PLACEHOLDER: Information Officer — Sandile to confirm]",
+  address: "733B Christiaan Street, Pretoria East, 0081, South Africa",
+  streetAddress: "733B Christiaan Street",
+  addressLocality: "Pretoria East",
+  postalCode: "0081",
+  addressCountry: "ZA",
+  supportEmail: "support@propler.co.za",
+  phone: "+27 65 815 2376",
+  phoneE164: "+27658152376",
+  informationOfficer: "",
   /**
-   * PLACEHOLDER WhatsApp link. Use a generic prefilled message and never put
+   * WhatsApp link. Use a generic prefilled message and never put
    * ID numbers or other personal data in the chat text.
    */
-  whatsappUrl: "https://wa.me/27000000000?text=Hello%2C%20I%20have%20a%20question.",
-  whatsappLabel: "WhatsApp support (placeholder number)",
-  supportHours: "[PLACEHOLDER: support hours — Sandile to confirm]",
+  whatsappUrl: "https://wa.me/27658152376?text=Hello%2C%20I%20have%20a%20question.",
+  whatsappLabel: "WhatsApp +27 65 815 2376",
+  supportHours: "",
   /**
    * PLACEHOLDER. Do not publish CIPC accreditation, agent status or any
    * partnership until Sandile confirms it with evidence.

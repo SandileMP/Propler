@@ -9,6 +9,7 @@ import { childPages } from "@/content/seo-pages";
 import { primaryCta } from "@/lib/cta";
 import { absoluteUrl, siteOrigin } from "@/config/origin";
 import { H1, H2 } from "@/components/Heading";
+import { launchSeo } from "@/lib/launch-seo";
 
 function graph(page: SeoPage) {
   const origin = siteOrigin();
@@ -30,6 +31,21 @@ function graph(page: SeoPage) {
         value: brand.registrationNumber,
       },
       areaServed: { "@type": "Country", name: "South Africa" },
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: brand.streetAddress,
+        addressLocality: brand.addressLocality,
+        postalCode: brand.postalCode,
+        addressCountry: brand.addressCountry,
+      },
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        telephone: brand.phoneE164,
+        email: brand.supportEmail,
+        areaServed: "ZA",
+        availableLanguage: "en",
+      },
     },
   ];
   if (page.kind === "service" || page.priceZar) {
@@ -68,10 +84,7 @@ function graph(page: SeoPage) {
       "@type": "Article",
       headline: page.h1,
       description: page.description,
-      datePublished: "2026-12-27",
-      dateModified: "2026-12-27",
       inLanguage: "en-ZA",
-      author: { "@id": orgId },
       publisher: { "@id": orgId },
       mainEntityOfPage: absoluteUrl(page.path),
       citation: page.sources.map((source) => source.href),
@@ -105,8 +118,10 @@ function graph(page: SeoPage) {
 }
 
 export function SeoArticle({ page }: { page: SeoPage }) {
+  const launch = launchSeo(page.path);
+  if (launch) return <LaunchArticle page={page} launch={launch} />;
   const cta = primaryCta();
-  const children = childPages(page.path);
+  const children = childPages(page.path).filter((child) => child.path !== "/guides/csd-registration");
   return (
     <article className="wrap">
       <JsonLd data={graph(page)} />
@@ -177,19 +192,47 @@ export function SeoArticle({ page }: { page: SeoPage }) {
   );
 }
 
+function LaunchArticle({ page, launch }: { page: SeoPage; launch: NonNullable<ReturnType<typeof launchSeo>> }) {
+  const cta = primaryCta();
+  const graphData = graph({ ...page, h1: launch.h1, faqs: launch.faqs });
+  return (
+    <article className="wrap">
+      <JsonLd data={graphData} />
+      <nav className="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Home</a></li>
+          {page.hub && page.hub !== "/guides/csd-registration" ? <li><a href={page.hub}>{page.hubLabel}</a></li> : null}
+          <li aria-current="page">{launch.h1}</li>
+        </ol>
+      </nav>
+      <H1>{launch.h1}</H1>
+      {page.path.startsWith("/credit-score") ? (
+        <p className="note">This article is general information only. It is not credit, financial or legal advice. {brand.name} does not provide loans, make credit decisions, repair credit or provide debt counselling.</p>
+      ) : null}
+      <div className="seo-body" dangerouslySetInnerHTML={{ __html: launch.html }} />
+      <p><a className="btn btn-primary" href={cta.href}>{cta.label}</a></p>
+      <ComingSoonNotice />
+    </article>
+  );
+}
+
 export function seoMetadata(page: SeoPage) {
-  const url = absoluteUrl(page.path);
+  const launch = launchSeo(page.path);
+  const url = launch?.canonical || absoluteUrl(page.path);
+  const title = launch?.title || `${page.title} | ${brand.name}`;
+  const description = launch?.description || page.description;
+  const index = page.path !== "/guides/csd-registration";
   return {
-    title: { absolute: `${page.title} | ${brand.name}` },
-    description: page.description,
+    title: { absolute: title },
+    description,
     alternates: {
       canonical: url,
       languages: { "en-ZA": url, "x-default": url },
     },
-    robots: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" as const },
+    robots: { index, follow: true, "max-snippet": -1, "max-image-preview": "large" as const },
     openGraph: {
-      title: `${page.title} | ${brand.name}`,
-      description: page.description,
+      title,
+      description,
       url,
       siteName: brand.name,
       type: "website" as const,

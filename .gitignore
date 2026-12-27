@@ -1,5 +1,7 @@
 node_modules/
 .next/
+.static-aside/
+propler-static.tar.gz
 .pglite/
 out/
 *.log

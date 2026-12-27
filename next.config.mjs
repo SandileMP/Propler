@@ -1,8 +1,12 @@
 /** @type {import('next').NextConfig} */
+const staticExport = process.env.STATIC_EXPORT === "1";
+
 const nextConfig = {
-  output: "standalone",
+  output: staticExport ? "export" : "standalone",
   poweredByHeader: false,
-  skipTrailingSlashRedirect: true,
+  trailingSlash: staticExport,
+  skipTrailingSlashRedirect: !staticExport,
+  images: staticExport ? { unoptimized: true } : undefined,
   serverExternalPackages: [
     "@electric-sql/pglite",
     "pg",

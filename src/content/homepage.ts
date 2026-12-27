@@ -13,14 +13,14 @@ export const homepage = {
   seoDescription: `Business setup in South Africa: register a company for ${rand(pricing.registration.totalZar)}, including the CIPC fee and first beneficial ownership filing, then run it, stay compliant and grow.`,
   hero: {
     headline: "Start your business. Run it, grow it and stay compliant.",
-    subheadline: `${brand.name} helps South African founders register a company, set up a business email address, keep up with compliance and prepare for new opportunities. The prep is automated and our team submits your filings after you approve them.`,
+    subheadline: `One place to start and manage your South African business. ${brand.name} handles company registration, business email and compliance. The prep is automated and our team submits your filings after you approve them.`,
     positioning: "Company registration costs less than most private agents, with your first beneficial ownership filing included.",
     microcopy: `The ${shownZar(pricing.registration.totalZar)} price includes the ${rand(pricing.registration.cipcNamedZar)} CIPC fee for a private company with a name and your initial beneficial ownership filing. All other services are optional.`,
     journey: "Start → Run and stay compliant → Grow",
   },
   start: {
-    heading: "Start your business",
-    intro: "Registering your company is the first step. We guide you from your details to a registered company.",
+    heading: "Start your business.",
+    intro: `Start with ${brand.name} company registration.`,
     steps: [
       {
         title: "Enter your details.",
@@ -43,8 +43,8 @@ export const homepage = {
     registrationBody: "Register a standard private company (Pty Ltd) with a name. It costs less than most private agents, with your first beneficial ownership filing included. Your price includes the CIPC registration and name reservation fees, your initial beneficial ownership filing for a company owned directly by individuals, and your registration documents, stored online.",
   },
   run: {
-    heading: "Run your business and stay compliant",
-    intro: "Set up a professional email address and choose an annual plan to keep your company filings on track. Both compliance plans are available to new and existing companies.",
+    heading: "Run your business and stay compliant.",
+    intro: "Get a business email address and choose the compliance plan that suits you. Both plans are open to new and existing companies.",
     baseTitle: `${pricing.tiers.base.name} — ${shownZar(pricing.tiers.base.annualZar, " per year")}`,
     baseBody: "Put your recurring company admin on a schedule. Base covers your annual return, annual beneficial ownership filing and updates when ownership changes, deadline reminders, and one B-BBEE affidavit or eligible free CIPC B-BBEE certificate each year. It includes one on-time R100 CIPC annual return fee for companies with turnover under R1 million. Higher government fees and any existing arrears are charged separately.",
     plusTitle: `${pricing.tiers.plus.name} — ${shownZar(pricing.tiers.plus.annualZar, " per year")}`,
@@ -57,10 +57,10 @@ export const homepage = {
     body: `You can use ${brand.name} even if you registered directly with CIPC, through a bank or through another agent. Choose ${pricing.tiers.base.name} for ${shownZar(pricing.tiers.base.annualZar, " a year")} or ${pricing.tiers.plus.name} for ${shownZar(pricing.tiers.plus.annualZar, " a year")}.`,
   },
   grow: {
-    heading: "Grow your business",
-    intro: "Understand your credit and get your company ready to apply for tenders and other supplier opportunities.",
+    heading: "Grow your business.",
+    intro: "Understand your credit. Prepare for tenders and new customers.",
     tenderHeading: "Prepare for tenders",
-    tenderBody: `Read our free guides to the Central Supplier Database (CSD), B-BBEE documents and the company records buyers commonly ask for. ${pricing.tiers.plus.name} helps you register on CSD and with SARS. You can also register on CSD yourself for free. Each tender sets its own requirements, and registering a company does not guarantee a contract.`,
+    tenderBody: `Read our free guides to B-BBEE documents and the company records buyers commonly ask for. ${pricing.tiers.plus.name} helps you register on CSD and with SARS. You can also register on CSD yourself. Each tender sets its own requirements, and registering a company does not guarantee a contract.`,
     creditHeading: "Understand your credit score",
     creditBody: "Read our free guide to credit scores in South Africa. Learn what a credit report shows, how to check your score for free with an established credit provider, and what to do if you find an error.",
     optInHeading: "Get free money and business guides by email",
@@ -69,7 +69,7 @@ export const homepage = {
     disclosure: `${brand.name} provides general information, not credit or financial advice. We do not ask for your ID number or credit report to read these guides. If we earn a commission from a provider we link to, we will say so next to the link.`,
   },
   trust: {
-    heading: "You stay in control of your company",
+    heading: "You stay in control.",
     points: [
       ["You approve every filing.", "We submit your application only after you have reviewed the details and authorised us to act for you."],
       ["You know what you are paying.", "Your checkout shows the CIPC fee and our service fee separately. Optional services are not added unless you choose them."],
@@ -79,17 +79,17 @@ export const homepage = {
     ],
     independence: `${brand.name} is a private business. It is not CIPC, SARS or a government service, and it is not affiliated with them. You can also register a company yourself on CIPC BizPortal for ${officialZar(pricing.registration.cipcUnnamedZar)} without a name or ${officialZar(pricing.registration.cipcNamedZar)} with a name.`,
   },
-  faqHeading: "Questions about starting, running and growing your business",
+  faqHeading: "Questions and answers.",
   closing: {
-    heading: "Start your business with support for what comes next",
-    body: `Register your private company for ${shownZar(pricing.registration.totalZar)}, including the CIPC fee and your first beneficial ownership filing. Add business email and annual compliance when you need them.`,
+    heading: `Start with ${brand.name}.`,
+    body: `Register your company for ${shownZar(pricing.registration.totalZar)}, including the CIPC fee and your first beneficial ownership filing. Add business email and compliance when you need them.`,
   },
 } as const;
 
 export const homepageFaqs = [
   {
     q: `What does ${brand.name} help with?`,
-    a: "We help you start your business by registering a company, run it with a domain and business email, and stay compliant with an annual plan. We also provide free guides to credit and tender preparation to help you grow. You can start with registration or join with a company you already have.",
+    a: `${brand.name} helps you start your business by registering a company, run it with a domain and business email, and stay compliant with an annual plan. Our free credit and tender guides help you prepare to grow. Start with a new company or bring a company you already have.`,
   },
   {
     q: `How much does it cost to register a company with ${brand.name}?`,
@@ -121,7 +121,7 @@ export const homepageFaqs = [
   },
   {
     q: "Which compliance plan includes CSD registration?",
-    a: `${pricing.tiers.plus.name} includes one assisted CSD registration. You create and control your own CSD account and enter your bank details and login information directly on CSD. ${pricing.tiers.base.name} does not include CSD assistance. You can also register on CSD yourself for free.`,
+    a: `${pricing.tiers.plus.name} includes one assisted CSD registration. You create and control your own CSD account and enter your bank details and login information directly on CSD. ${pricing.tiers.base.name} does not include CSD assistance. You can also register on CSD yourself.`,
   },
   {
     q: "Will I receive a B-BBEE affidavit automatically?",
@@ -132,7 +132,11 @@ export const homepageFaqs = [
     a: `No. CIPC registration automatically registers your company with SARS for income tax. ${pricing.tiers.plus.name} includes assistance with PAYE, UIF and SDL registration. VAT registration is quoted separately, and tax returns are not included.`,
   },
   {
+    q: `Who operates ${brand.name}?`,
+    a: `${brand.name} is operated by ${brand.legalName}, a South African private company.`,
+  },
+  {
     q: "Are you part of CIPC or SARS?",
-    a: `No. ${brand.name} is a private service and is not affiliated with CIPC, SARS or any other government body.`,
+    a: `No. ${brand.name} is a private service operated by ${brand.legalName}. It is not affiliated with CIPC, SARS or any other government body.`,
   },
 ];

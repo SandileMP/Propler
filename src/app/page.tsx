@@ -6,7 +6,6 @@ import { pricing, provisionalNote, shownZar } from "@/config/pricing";
 import { absoluteUrl } from "@/config/origin";
 import { FaqList } from "@/components/FaqList";
 import { JsonLd } from "@/components/JsonLd";
-import { DraftBanner, Placeholder } from "@/components/Placeholder";
 import { homepage, homepageFaqs } from "@/content/homepage";
 import { primaryCta } from "@/lib/cta";
 import { ComingSoonNotice } from "@/components/ComingSoonNotice";
@@ -35,7 +34,6 @@ export default function HomePage() {
       <JsonLd data={organizationLd()} />
       <JsonLd data={websiteLd()} />
       <JsonLd data={faqLd(homepageFaqs.map(({ q, a }) => ({ q, a })))} />
-      <DraftBanner>Homepage copy is a draft for Sandile&apos;s approval. It is not approved for public launch.</DraftBanner>
       {isPrelaunch() ? <p className="note">Pre-launch: the public site is collecting a waitlist and is not taking payments.</p> : null}
 
       <section className="hero">
@@ -49,7 +47,7 @@ export default function HomePage() {
         <ComingSoonNotice />
         <div className="actions">
           <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
-          <a className="btn btn-secondary" href="#start">See how it works</a>
+          <a className="btn btn-secondary" href="#start">See how Propler works</a>
         </div>
         <p className="muted">{homepage.hero.microcopy}</p>
         <p className="muted">{homepage.hero.journey}</p>
@@ -114,24 +112,13 @@ export default function HomePage() {
         <p>{homepage.grow.intro}</p>
         <h3>{homepage.grow.tenderHeading}</h3>
         <p>{homepage.grow.tenderBody}</p>
-        <p><a href="/guides/csd-registration">Read the tender preparation guide</a></p>
+        <p><a href="/guides/b-bbee-affidavit">Read the B-BBEE guide</a></p>
         <h3>{homepage.grow.creditHeading}</h3>
         <p>{homepage.grow.creditBody}</p>
         <p><a className="btn btn-secondary" href="/credit-score/good-credit-score">Read the free credit score guide</a></p>
         <h3>{homepage.grow.optInHeading}</h3>
         <p>{homepage.grow.optInBody}</p>
-        <form method="post" action="/api/credit-opt-in">
-          <div className="field">
-            <label htmlFor="credit-email">Email address</label>
-            <input id="credit-email" name="email" type="email" autoComplete="email" required />
-          </div>
-          <div className="check">
-            <input id="credit-consent" name="consent" type="checkbox" value="yes" required />
-            <label htmlFor="credit-consent">{homepage.grow.consent}</label>
-          </div>
-          <p className="hint">The box is unticked until you choose it. We store the consent wording with your address.</p>
-          <button className="primary" type="submit">Send me free guides</button>
-        </form>
+        <p><a className="btn btn-secondary" href="/waitlist">Join the waitlist for guides</a></p>
         <p className="muted">{homepage.grow.disclosure}</p>
       </section>
 
@@ -143,7 +130,6 @@ export default function HomePage() {
           ))}
         </ul>
         <p>{homepage.trust.independence}</p>
-        <Placeholder>{brand.accreditationPlaceholder}</Placeholder>
       </section>
 
       <section>
@@ -155,8 +141,8 @@ export default function HomePage() {
         <H2>{homepage.closing.heading}</H2>
         <p>{homepage.closing.body}</p>
         <div className="actions">
-          <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
-          <a className="btn btn-secondary" href="/pricing">Compare pricing</a>
+          <a className="btn btn-primary" href={cta.href}>{isPrelaunch() ? "Join the Propler waitlist" : cta.label}</a>
+          <a className="btn btn-secondary" href="/pricing">Compare Propler plans</a>
         </div>
         <ComingSoonNotice />
       </section>

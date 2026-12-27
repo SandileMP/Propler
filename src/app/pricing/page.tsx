@@ -6,7 +6,6 @@ import { primaryCta } from "@/lib/cta";
 import { FaqList } from "@/components/FaqList";
 import { FeeBreakdown } from "@/components/FeeBreakdown";
 import { JsonLd } from "@/components/JsonLd";
-import { Placeholder } from "@/components/Placeholder";
 import { ComingSoonNotice } from "@/components/ComingSoonNotice";
 import { homepageFaqs } from "@/content/homepage";
 import { breadcrumbLd, offerCatalogLd } from "@/lib/seo";
@@ -28,7 +27,7 @@ export default function PricingPage() {
       <p>Public checkout is closed. Join the waitlist until launch.</p>
       <ComingSoonNotice />
       {provisionalNote() ? <p className="note">{provisionalNote()}</p> : null}
-      <Placeholder>{pricing.vat.treatment}</Placeholder>
+      <p className="note">VAT treatment is still being confirmed. The prices below are provisional.</p>
       <div className="grid grid-3">
         <article className="card">
           <H2>Registration</H2>
@@ -65,7 +64,7 @@ export default function PricingPage() {
       <H2>Existing companies</H2>
       <p>Base or Plus can be offered on its own to a company that is already registered.</p>
       <H2>Payment and refunds</H2>
-      <p>Payment methods will be confirmed when a provider is connected. The refund policy is a draft until Sandile confirms the terms. <a href="/refunds">Read the draft refund policy</a>.</p>
+      <p>Checkout is closed, so no payment is taken on this website. Payment methods and refund terms will be published before orders open.</p>
       <H2>Pricing questions</H2>
       <FaqList items={homepageFaqs.filter((item) => /cost|compliance|CIPC for less|VAT|email|CSD/i.test(item.q))} />
       <p><a href="/credit-score/good-credit-score">Free credit score guide</a></p>

@@ -1,5 +1,4 @@
-import { officialZar, pricing, provisionalNote, registrationFees, shownZar } from "@/config/pricing";
-import { Placeholder } from "./Placeholder";
+import { officialZar, provisionalNote, registrationFees, shownZar } from "@/config/pricing";
 import { H2 } from "@/components/Heading";
 
 export function FeeBreakdown({ withName = true }: { withName?: boolean }) {
@@ -29,8 +28,7 @@ export function FeeBreakdown({ withName = true }: { withName?: boolean }) {
         </tbody>
       </table>
       {provisionalNote() ? <p className="note">{provisionalNote()}</p> : null}
-      <Placeholder>{pricing.registration.feeSplitNote}</Placeholder>
-      <Placeholder>{pricing.vat.treatment}</Placeholder>
+      <p className="note">The fee split and VAT treatment are provisional and will be confirmed before checkout opens.</p>
     </div>
   );
 }
