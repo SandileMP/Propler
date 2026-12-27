@@ -16,6 +16,7 @@ export default function ContactPage() {
       <p>Address: {brand.address}</p>
       <p>Support hours: {brand.supportHours}</p>
       <p><a href={brand.whatsappUrl}>{brand.whatsappLabel}</a></p>
+      <p>{brand.name} is a private service and is not affiliated with CIPC, BizPortal, SARS or National Treasury.</p>
       <p>Please upload identity documents in the account, not in a chat.</p>
     </div>
   );

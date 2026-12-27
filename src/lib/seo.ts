@@ -1,11 +1,11 @@
 import { brand } from "@/config/brand";
-import { isPrelaunch } from "@/config/launch";
+import { checkoutEnabled } from "@/config/launch";
 import { siteOrigin, absoluteUrl } from "@/config/origin";
 import { pricing } from "@/config/pricing";
 
 /** Offer schema stays off until FIC registration and live checkout. */
 export function offersAllowed(): boolean {
-  return !isPrelaunch() && !pricing.pricesProvisional;
+  return checkoutEnabled() && !pricing.pricesProvisional;
 }
 
 export function organizationLd() {
@@ -13,11 +13,26 @@ export function organizationLd() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": `${origin}/#organization`,
     name: brand.name,
+    alternateName: `${brand.name} South Africa`,
     url: `${origin}/`,
     logo: absoluteUrl(brand.logoPath),
     description: brand.tagline,
-    areaServed: "ZA",
+    areaServed: { "@type": "Country", name: "South Africa" },
+  };
+}
+
+export function websiteLd() {
+  const origin = siteOrigin();
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: brand.name,
+    alternateName: `${brand.name} South Africa`,
+    url: `${origin}/`,
+    inLanguage: "en-ZA",
+    publisher: { "@id": `${origin}/#organization` },
   };
 }
 
@@ -48,7 +63,7 @@ export function serviceLd(input: {
           "@type": "Offer",
           priceCurrency: "ZAR",
           price: input.priceZar,
-          availability: "https://schema.org/PreOrder",
+          availability: "https://schema.org/OnlineOnly",
           description: input.unit ?? "Company registration and compliance",
         };
   return {

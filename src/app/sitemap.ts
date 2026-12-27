@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { absoluteUrl } from "@/config/origin";
 import { seoPages } from "@/content/seo-pages";
 
-const extra = ["/", "/pricing", "/about", "/contact", "/editorial-policy", "/privacy", "/terms", "/refunds", "/paia", "/legal"];
+const extra = ["/", "/pricing", "/about", "/contact", "/editorial-policy", "/affiliate-disclosure"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [...extra, ...seoPages.map((page) => page.path)];

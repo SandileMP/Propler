@@ -1,12 +1,12 @@
 /**
  * Brand, legal identity and visual tokens.
  * Change this file to rename the product, swap the domain, logo or colours.
- * The current name and domain are placeholders until a name is chosen.
- * The placeholder domain is not a purchased host. SITE_ORIGIN overrides it.
+ * Name and domain are set here. SEO is still confirming the name with Sandile.
+ * The domain is not a purchased host yet. SITE_ORIGIN overrides the canonical origin.
  */
 export const brand = {
-  name: "[Brand]",
-  domain: "example.co.za",
+  name: "Propler",
+  domain: "propler.co.za",
   logoPath: "/logo.svg",
   legalName: "[PLACEHOLDER: legal entity name — Sandile to confirm]",
   registrationNumber: "[PLACEHOLDER: company registration number — Sandile to confirm]",

@@ -5,7 +5,7 @@
   "description": "South African business setup platform: company registration, compliance and business email.",
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/migrate.mjs",
+    "build": "node scripts/seo-check.mjs && next build && node scripts/migrate.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "next lint"

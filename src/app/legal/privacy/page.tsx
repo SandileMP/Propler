@@ -17,7 +17,7 @@ export default function PrivacyPage() {
       <DraftBanner>This POPIA notice is a draft. It is not legal advice and is not approved for launch.</DraftBanner>
       <p>Responsible party: {brand.legalName}. Information Officer: {brand.informationOfficer}.</p>
       <h2>What we collect</h2>
-      <p>Waitlist name, email and request. Registration details, director identity details, uploaded documents, and order status. Marketing email only if you opt in.</p>
+      <p>Waitlist email and optional service interest. Registration details, director identity details, uploaded documents, and order status. Marketing email only if you opt in, and that consent is separate from the waitlist.</p>
       <h2>Why</h2>
       <p>To prepare a registration, support compliance, respond to a waitlist request, and send marketing only with separate consent.</p>
       <h2>Who receives data</h2>

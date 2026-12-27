@@ -1,9 +1,12 @@
+import { publicCheckoutClosed } from "@/config/launch";
 import { createPaidOrder, getOrCreateDraft, saveDraft } from "@/lib/checkout";
 import { csrfFailure } from "@/lib/csrf";
 import { requireCustomer } from "@/lib/require-customer";
 import { cleanText } from "@/lib/validation";
 
 export async function POST(request: Request) {
+  const closed = publicCheckoutClosed();
+  if (closed) return closed;
   const blocked = csrfFailure(request);
   if (blocked) return blocked;
   const session = await requireCustomer();

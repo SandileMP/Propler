@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { checkoutEnabled } from "@/config/launch";
 import { pricing } from "@/config/pricing";
 import { site } from "@/config/site";
 import { SignInGate } from "@/components/SignInGate";
@@ -11,6 +13,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Review and pay", robots: { index: false, follow: false } };
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ error?: string; verified?: string }> }) {
+  if (!checkoutEnabled()) redirect("/waitlist");
   const session = await requireCustomer();
   if (!session) return <SignInGate />;
   const draft = await getOrCreateDraft(session.customer.id);

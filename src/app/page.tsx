@@ -9,7 +9,8 @@ import { JsonLd } from "@/components/JsonLd";
 import { DraftBanner, Placeholder } from "@/components/Placeholder";
 import { homepage, homepageFaqs } from "@/content/homepage";
 import { primaryCta } from "@/lib/cta";
-import { faqLd, organizationLd } from "@/lib/seo";
+import { ComingSoonNotice } from "@/components/ComingSoonNotice";
+import { faqLd, organizationLd, websiteLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: { absolute: homepage.seoTitle },
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
     title: homepage.seoTitle,
     description: homepage.seoDescription,
     url: absoluteUrl("/"),
+    siteName: brand.name,
     locale: "en_ZA",
     type: "website",
   },
@@ -30,7 +32,7 @@ export default function HomePage() {
   return (
     <div className="wrap">
       <JsonLd data={organizationLd()} />
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: brand.name, url: absoluteUrl("/") }} />
+      <JsonLd data={websiteLd()} />
       <JsonLd data={faqLd(homepageFaqs.map(({ q, a }) => ({ q, a })))} />
       <DraftBanner>Homepage copy is a draft for Sandile&apos;s approval. It is not approved for public launch.</DraftBanner>
       {isPrelaunch() ? <p className="note">Pre-launch: the public site is collecting a waitlist and is not taking payments.</p> : null}
@@ -42,6 +44,7 @@ export default function HomePage() {
         <p>{homepage.hero.positioning}</p>
         <p className="price">{shownZar(pricing.registration.totalZar)} once-off</p>
         {provisionalNote() ? <p className="note">{provisionalNote()}</p> : null}
+        <ComingSoonNotice />
         <div className="actions">
           <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
           <a className="btn btn-secondary" href="#start">See how it works</a>
@@ -63,10 +66,12 @@ export default function HomePage() {
         </ol>
         <p className="muted">Timing depends on whether the application is complete and on CIPC. We do not guarantee a CIPC approval time.</p>
         <p><a className="btn btn-primary" href={cta.href}>{isPrelaunch() ? "Join the waitlist" : "Start my registration"}</a></p>
+        <ComingSoonNotice />
         <article className="card">
           <h3>{homepage.start.registrationTitle}</h3>
           <p>{homepage.start.registrationBody}</p>
           <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
+          <ComingSoonNotice />
         </article>
       </section>
 
@@ -78,11 +83,13 @@ export default function HomePage() {
             <h3>{homepage.run.baseTitle}</h3>
             <p>{homepage.run.baseBody}</p>
             <a className="btn btn-secondary" href={isPrelaunch() ? "/waitlist" : "/compliance"}>{isPrelaunch() ? "Join the waitlist" : `Choose ${pricing.tiers.base.name}`}</a>
+            <ComingSoonNotice />
           </article>
           <article className="card">
             <h3>{homepage.run.plusTitle}</h3>
             <p>{homepage.run.plusBody}</p>
             <a className="btn btn-secondary" href={isPrelaunch() ? "/waitlist" : "/compliance"}>{isPrelaunch() ? "Join the waitlist" : `Choose ${pricing.tiers.plus.name}`}</a>
+            <ComingSoonNotice />
           </article>
           {emailAvailable ? (
             <article className="card">
@@ -96,6 +103,7 @@ export default function HomePage() {
           <h3>{homepage.existing.heading}</h3>
           <p>{homepage.existing.body}</p>
           <a className="btn btn-secondary" href="/pricing">Compare compliance plans</a>
+          <ComingSoonNotice />
         </div>
       </section>
 
@@ -148,7 +156,19 @@ export default function HomePage() {
           <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
           <a className="btn btn-secondary" href="/pricing">Compare pricing</a>
         </div>
+        <ComingSoonNotice />
       </section>
+
+      <nav aria-label="Site sections">
+        <ul>
+          <li><a href="/register-a-company">Register a company</a></li>
+          <li><a href="/after-registering-a-company">After registering a company</a></li>
+          <li><a href="/compliance">Business compliance</a></li>
+          <li><a href="/business-email">Business email</a></li>
+          <li><a href="/credit-score/good-credit-score">Credit score guide</a></li>
+          <li><a href="/pricing">Pricing</a></li>
+        </ul>
+      </nav>
     </div>
   );
 }

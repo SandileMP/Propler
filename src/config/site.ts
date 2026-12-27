@@ -36,6 +36,7 @@ export const publicRoutes = [
   "/terms",
   "/refunds",
   "/waitlist",
+  "/affiliate-disclosure",
 ] as const;
 
 export function pageTitle(title: string): string {

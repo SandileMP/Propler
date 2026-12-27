@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { checkoutEnabled } from "@/config/launch";
 import { SignInGate } from "@/components/SignInGate";
 import { getOrCreateDraft } from "@/lib/checkout";
 import { requireCustomer } from "@/lib/require-customer";
@@ -7,6 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Directors", robots: { index: false, follow: false } };
 
 export default async function DirectorsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  if (!checkoutEnabled()) redirect("/waitlist");
   const session = await requireCustomer();
   if (!session) return <SignInGate />;
   const draft = await getOrCreateDraft(session.customer.id);

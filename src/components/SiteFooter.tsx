@@ -6,7 +6,7 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="wrap footer-grid">
         <div>
-          <p>{brand.name} is operated by {brand.legalName}, {brand.address}, {brand.supportEmail}. Private service, not affiliated with CIPC or SARS.</p>
+          <p>{brand.name} is operated by {brand.legalName}, {brand.address}, {brand.supportEmail}. Private service, not affiliated with CIPC, BizPortal, SARS or National Treasury.</p>
           <p className="small">{brand.accreditationPlaceholder}</p>
         </div>
         <nav className="stack" aria-label="Footer">

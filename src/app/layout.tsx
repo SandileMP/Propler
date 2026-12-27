@@ -13,6 +13,8 @@ export const metadata: Metadata = {
   },
   description: brand.tagline,
   icons: { icon: brand.logoPath },
+  openGraph: { siteName: brand.name, locale: "en_ZA" },
+  robots: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { publicCheckoutClosed } from "@/config/launch";
 import { site } from "@/config/site";
 import { getOrCreateDraft, saveDraft } from "@/lib/checkout";
 import { csrfFailure } from "@/lib/csrf";
@@ -7,6 +8,8 @@ import { requireCustomer } from "@/lib/require-customer";
 import { cleanText, isEmail, isSaMobile, isValidSaId } from "@/lib/validation";
 
 export async function POST(request: Request) {
+  const closed = publicCheckoutClosed();
+  if (closed) return closed;
   const blocked = csrfFailure(request);
   if (blocked) return blocked;
   const session = await requireCustomer();

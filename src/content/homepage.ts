@@ -4,11 +4,11 @@ import { rand } from "@/lib/format";
 
 /**
  * Draft homepage copy. Marked draft until Sandile approves it.
- * [Brand] and prices come from config. The hero headline follows the latest copy.
+ * Brand and prices come from config. The hero headline follows the latest copy.
  */
 export const homepage = {
   draft: true,
-  // SEO spec primary keyword for / is "business setup south africa". The draft copy title is kept off the title tag.
+  // Clash resolution: title keeps the business-setup phrase. The hero H1 stays the specified headline.
   seoTitle: `Business setup in South Africa: start and grow | ${brand.name}`,
   seoDescription: `Business setup in South Africa: register a company for ${rand(pricing.registration.totalZar)}, including the CIPC fee and first beneficial ownership filing, then run it, stay compliant and grow.`,
   hero: {

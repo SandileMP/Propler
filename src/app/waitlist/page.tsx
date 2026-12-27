@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { brand } from "@/config/brand";
 import { isPrelaunch } from "@/config/launch";
 import { absoluteUrl } from "@/config/origin";
+import { ComingSoonNotice } from "@/components/ComingSoonNotice";
 
 export const metadata: Metadata = {
   title: "Join the waitlist",
@@ -18,22 +20,23 @@ export default async function WaitlistPage({
   return (
     <div className="wrap">
       <h1>Join the waitlist</h1>
-      <p>Tell us what you need. We will use these details only to contact you about this service.</p>
+      <ComingSoonNotice />
+      <p>Leave an email address. Service interest is optional. We will use these details only to contact you about this service.</p>
       {!isPrelaunch() ? <p className="note">Checkout is open. You can also <a href="/start">start a registration</a>.</p> : null}
       {params.saved ? <p className="ok" role="status">You are on the waitlist.</p> : null}
-      {params.error ? <p className="error" role="alert">Enter your name, a valid email address and what you need.</p> : null}
+      {params.error ? <p className="error" role="alert">Enter a valid email address.</p> : null}
       <form className="card" method="post" action="/api/waitlist">
-        <div className="field">
-          <label htmlFor="full_name">Name</label>
-          <input id="full_name" name="full_name" autoComplete="name" required />
-        </div>
         <div className="field">
           <label htmlFor="email">Email</label>
           <input id="email" name="email" type="email" autoComplete="email" required />
         </div>
         <div className="field">
-          <label htmlFor="need">What do you need?</label>
-          <textarea id="need" name="need" required placeholder="For example: register a new company, or compliance for a company I already have" />
+          <label htmlFor="need">Service interest (optional)</label>
+          <textarea id="need" name="need" placeholder="For example: register a new company, or compliance for a company I already have" />
+        </div>
+        <div className="check">
+          <input id="marketing" name="marketing" type="checkbox" value="yes" />
+          <label htmlFor="marketing">Yes, send me marketing emails from {brand.name}. I can unsubscribe at any time.</label>
         </div>
         <div className="field" hidden>
           <label htmlFor="company_website">Company website</label>

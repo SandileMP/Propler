@@ -36,7 +36,7 @@ export const seoPages: SeoPage[] = [
     description: `Register a private company in South Africa. Registration is ${shownZar(pricing.registration.totalZar)}, including the ${officialZar(pricing.registration.cipcNamedZar)} CIPC fee for a named company and the first beneficial ownership filing. Staff submit the filing.`,
     h1: "Register a company in South Africa",
     primaryKeyword: "register a company",
-    secondaryKeywords: ["company registration", "cipc company registration", "register a company in south africa", "register a company online", "business registration south africa", "register a small business"],
+    secondaryKeywords: [`${brand.name.toLowerCase()} company registration`, "company registration", "cipc company registration", "register a company in south africa", "register a company online", "business registration south africa", "register a small business"],
     kind: "service",
     priceZar: pricing.registration.totalZar,
     opening: `To register a company in South Africa, you can file yourself on CIPC BizPortal or use a private service. BizPortal lists ${officialZar(pricing.registration.cipcNamedZar)} for a company with a name. ${brand.name} registration is ${shownZar(pricing.registration.totalZar)}, with the CIPC fee and service fee shown separately, and includes the first beneficial ownership filing. ${filing}`,
@@ -62,6 +62,7 @@ export const seoPages: SeoPage[] = [
       { href: "/how-to-register-a-company", label: "How to register a company in South Africa" },
       { href: "/company-registration-cost", label: "Company registration costs" },
       { href: "/after-registering-a-company", label: "What to do after registering a company" },
+      { href: "/co-za-domain", label: "Register a .co.za domain for the company name" },
     ],
   }),
   page({
@@ -96,6 +97,7 @@ export const seoPages: SeoPage[] = [
       { href: "/register-a-company", label: "Register a company in South Africa" },
       { href: "/company-registration-cost", label: "Company registration costs" },
       { href: "/after-registering-a-company", label: "Steps after registering a company" },
+      { href: "/co-za-domain", label: "Choose a .co.za domain after the company name" },
     ],
     draft: true,
   }),
@@ -525,6 +527,7 @@ export const seoPages: SeoPage[] = [
     sections: [
       { heading: "Why are score bands not listed?", body: "[DRAFT: add confirmed score-range information only after a source is checked. Do not invent statistics or bureau claims.]" },
       { heading: "Is this credit advice?", body: "No. This is general information, not credit or financial advice." },
+      { heading: "Can I see my credit bureau file?", body: "Consumers may inspect their credit bureau file free once every twelve months under section 72 of the National Credit Act. This site does not run that check." },
     ],
     faqs: [
       { q: "Do you need my ID number?", a: "No." },
@@ -534,7 +537,6 @@ export const seoPages: SeoPage[] = [
     sources: [{ label: "National Credit Regulator", href: "https://www.ncr.org.za/" }],
     related: [
       { href: "/after-registering-a-company", label: "After registering a company" },
-      { href: "/compliance", label: "Business compliance in South Africa" },
     ],
     draft: true,
   }),
@@ -566,8 +568,15 @@ export function childPages(hub: string): SeoPage[] {
   return seoPages.filter((item) => item.hub === hub);
 }
 
-export const keywordMap = seoPages.map((item) => ({
-  url: item.path,
-  primary: item.primaryKeyword,
-  secondary: item.secondaryKeywords,
-}));
+export const keywordMap = [
+  {
+    url: "/",
+    primary: `${brand.name.toLowerCase()} south africa`,
+    secondary: [brand.name.toLowerCase(), brand.domain, "business setup south africa", "start a business in south africa"],
+  },
+  ...seoPages.map((item) => ({
+    url: item.path,
+    primary: item.primaryKeyword,
+    secondary: item.secondaryKeywords,
+  })),
+];

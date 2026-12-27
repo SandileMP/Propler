@@ -15,10 +15,7 @@ export default function Page() {
         <Suspense fallback={null}>
           <OptInStatus />
         </Suspense>
-        <aside className="affiliate">
-          <h2>Affiliate placeholder</h2>
-          <p className="draft">[PLACEHOLDER: no affiliate programme is confirmed. Disclose any future commission next to the link.]</p>
-        </aside>
+        <p>No paid affiliate links are published on this page. See the <a href="/affiliate-disclosure">affiliate disclosure</a>.</p>
         <h2>{homepage.grow.optInHeading}</h2>
         <form method="post" action="/api/credit-opt-in">
           <div className="field"><label htmlFor="email">Email address</label><input id="email" name="email" type="email" required /></div>

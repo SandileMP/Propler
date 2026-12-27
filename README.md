@@ -1,8 +1,10 @@
-# [Brand] (v1)
+# Propler (v1)
 
 Private service for starting, running and growing a South African business: company registration, compliance tracking, and domain or email requests. Staff submit government filings manually. The app does not automate or scrape CIPC, SARS or CSD.
 
-The brand name, domain, logo and colours live in `src/config/brand.ts`. The current name is the placeholder `[Brand]` and the current host is the placeholder `example.co.za`. Neither is a purchased brand or domain. `SITE_ORIGIN` overrides the canonical origin when the live host is known. Title tags, Organization JSON-LD, canonicals, the sitemap and `llms.txt` read those tokens.
+The brand name, domain, logo and colours live in `src/config/brand.ts`. The branch currently uses the name `Propler` and the host `propler.co.za`. SEO is still confirming the name with Sandile, and the domain is not purchased yet. `SITE_ORIGIN` overrides the canonical origin when the live host is known. Title tags, Organization JSON-LD, canonicals, the sitemap and `llms.txt` read those tokens.
+
+`src/config/seo.ts` has `failBuildOnBrandPlaceholders`. It is off for now. Turn it on only after the final name and domain are confirmed. Legal entity, address, support email and WhatsApp stay placeholders.
 
 ## Architecture
 
@@ -20,8 +22,8 @@ Public marketing URLs are the flat launch paths, including `/register-a-company`
 Catalogue defaults, all read from `src/config/pricing.ts`:
 
 - Registration R749, including the first beneficial ownership filing. An unnamed company is R699.
-- [Brand] Base R890/year.
-- [Brand] Plus R1,490/year. VAT registration is quoted separately.
+- Propler Base R890/year.
+- Propler Plus R1,490/year. VAT registration is quoted separately.
 - Domain R179/year. Email R179 per user per month.
 
 Official CIPC fees of R125 and R175 are government fees, not catalogue prices.

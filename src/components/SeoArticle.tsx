@@ -1,5 +1,6 @@
 import { brand } from "@/config/brand";
 import { isPrelaunch } from "@/config/launch";
+import { ComingSoonNotice } from "@/components/ComingSoonNotice";
 import { offersAllowed } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 import { DraftBanner, Placeholder } from "@/components/Placeholder";
@@ -16,6 +17,7 @@ function graph(page: SeoPage) {
       "@type": "Organization",
       "@id": orgId,
       name: brand.name,
+      alternateName: `${brand.name} South Africa`,
       url: `${origin}/`,
       logo: `${origin}/logo.svg`,
       description: brand.tagline,
@@ -38,7 +40,7 @@ function graph(page: SeoPage) {
             price: String(page.priceZar),
             priceCurrency: "ZAR",
             url: absoluteUrl("/pricing"),
-            availability: "https://schema.org/PreOrder",
+            availability: "https://schema.org/OnlineOnly",
             ...(page.recurring
               ? {
                   priceSpecification: {
@@ -109,8 +111,12 @@ export function SeoArticle({ page }: { page: SeoPage }) {
       </nav>
       <h1>{page.h1}</h1>
       {page.draft ? <DraftBanner>Draft copy. Unconfirmed facts are marked in the text.</DraftBanner> : null}
+      {page.path.startsWith("/credit-score") ? (
+        <p className="note">This article is general information only. It is not credit, financial or legal advice. {brand.name} does not provide loans, make credit decisions, repair credit or provide debt counselling.</p>
+      ) : null}
       <p className="lede">{page.opening}</p>
       <p className="small">Author: {brand.name}. Published 27 December 2026. Last substantive review 27 December 2026. Tax and legal pages still need a named reviewer.</p>
+      {page.priceZar || page.facts.some(([, value]) => /R\d/.test(value)) ? <ComingSoonNotice /> : null}
       <table>
         <caption>Key facts</caption>
         <tbody>
@@ -138,6 +144,7 @@ export function SeoArticle({ page }: { page: SeoPage }) {
       <p>{brand.name} is a private service and is not affiliated with CIPC, BizPortal, SARS or National Treasury.</p>
       <Placeholder>{brand.accreditationPlaceholder}</Placeholder>
       <p><a className="btn btn-primary" href={cta.href}>{cta.label}</a></p>
+      <ComingSoonNotice />
       {isPrelaunch() ? <p className="muted">Pre-launch: this button joins the waitlist. Public checkout is closed.</p> : null}
       <h2>Questions</h2>
       {page.faqs.map((faq) => (
@@ -171,11 +178,12 @@ export function seoMetadata(page: SeoPage) {
       canonical: url,
       languages: { "en-ZA": url, "x-default": url },
     },
-    robots: { index: true, follow: true },
+    robots: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" as const },
     openGraph: {
       title: `${page.title} | ${brand.name}`,
       description: page.description,
       url,
+      siteName: brand.name,
       type: "website" as const,
       locale: "en_ZA",
     },

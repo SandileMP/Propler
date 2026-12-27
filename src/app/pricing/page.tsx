@@ -7,11 +7,12 @@ import { FaqList } from "@/components/FaqList";
 import { FeeBreakdown } from "@/components/FeeBreakdown";
 import { JsonLd } from "@/components/JsonLd";
 import { Placeholder } from "@/components/Placeholder";
+import { ComingSoonNotice } from "@/components/ComingSoonNotice";
 import { homepageFaqs } from "@/content/homepage";
 import { breadcrumbLd, offerCatalogLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Pricing",
+  title: "Company registration packages",
   description: `Registration ${shownZar(pricing.registration.totalZar)}, ${pricing.tiers.base.name} ${shownZar(pricing.tiers.base.annualZar, "/year")}, ${pricing.tiers.plus.name} ${shownZar(pricing.tiers.plus.annualZar, "/year")}, and ${emailPriceLabel()}.`,
   alternates: { canonical: absoluteUrl("/pricing") },
 };
@@ -24,6 +25,7 @@ export default function PricingPage() {
       {offerCatalogLd() ? <JsonLd data={offerCatalogLd()} /> : null}
       <h1>Simple pricing for starting and running your company</h1>
       <p>Public checkout is closed. Join the waitlist until launch.</p>
+      <ComingSoonNotice />
       {provisionalNote() ? <p className="note">{provisionalNote()}</p> : null}
       <Placeholder>{pricing.vat.treatment}</Placeholder>
       <div className="grid grid-3">
@@ -32,24 +34,28 @@ export default function PricingPage() {
           <p className="price">{shownZar(pricing.registration.totalZar)} once-off</p>
           <p>Includes the CIPC fee and the first beneficial ownership filing.</p>
           <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
+          <ComingSoonNotice />
         </article>
         <article className="card">
           <h2>{pricing.tiers.base.name}</h2>
           <p className="price">{shownZar(pricing.tiers.base.annualZar, " per year")}</p>
           <p>{pricing.tiers.base.summary}</p>
           <a className="btn btn-secondary" href={isPrelaunch() ? cta.href : "/compliance"}>{isPrelaunch() ? cta.label : "See compliance"}</a>
+          <ComingSoonNotice />
         </article>
         <article className="card">
           <h2>{pricing.tiers.plus.name}</h2>
           <p className="price">{shownZar(pricing.tiers.plus.annualZar, " per year")}</p>
           <p>{pricing.tiers.plus.summary}</p>
           <a className="btn btn-secondary" href={isPrelaunch() ? cta.href : "/compliance"}>{isPrelaunch() ? cta.label : "See compliance"}</a>
+          <ComingSoonNotice />
         </article>
       </div>
       <article className="card">
         <h2>Domain and business email</h2>
         <p className="price">{shownZar(pricing.email.domainAnnualZar, " per year")} for the domain</p>
         <p className="price">{shownZar(pricing.email.perUserMonthlyZar, " per user per month")} for email</p>
+        <ComingSoonNotice />
         <a className="btn btn-secondary" href="/business-email">Business email</a>
       </article>
       <FeeBreakdown withName />
