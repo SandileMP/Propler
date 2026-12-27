@@ -3,6 +3,7 @@ import { SeoArticle, seoMetadata } from "@/components/SeoArticle";
 import { OptInStatus } from "@/components/OptInStatus";
 import { homepage } from "@/content/homepage";
 import { seoPage } from "@/content/seo-pages";
+import { H2 } from "@/components/Heading";
 
 const page = seoPage("/credit-score/good-credit-score")!;
 export const metadata = seoMetadata(page);
@@ -16,7 +17,7 @@ export default function Page() {
           <OptInStatus />
         </Suspense>
         <p>No paid affiliate links are published on this page. See the <a href="/affiliate-disclosure">affiliate disclosure</a>.</p>
-        <h2>{homepage.grow.optInHeading}</h2>
+        <H2>{homepage.grow.optInHeading}</H2>
         <form method="post" action="/api/credit-opt-in">
           <div className="field"><label htmlFor="email">Email address</label><input id="email" name="email" type="email" required /></div>
           <div className="check">

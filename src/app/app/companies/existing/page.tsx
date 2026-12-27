@@ -1,5 +1,6 @@
 import { SignInGate } from "@/components/SignInGate";
 import { requireCustomer } from "@/lib/require-customer";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ export default async function ExistingCompanyPage() {
   if (!session) return <SignInGate />;
   return (
     <div className="wrap">
-      <h1>Add an existing company</h1>
+      <H1>Add an existing company</H1>
       <p>Use synthetic details for this test. Staff check standing manually. This form does not contact CIPC.</p>
       <form className="card" method="post" action="/api/companies/existing">
         <div className="field"><label htmlFor="legal_name">Company name</label><input id="legal_name" name="legal_name" required defaultValue="Synthetic Existing (Pty) Ltd" /></div>

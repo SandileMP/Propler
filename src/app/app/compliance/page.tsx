@@ -2,6 +2,7 @@ import { SignInGate } from "@/components/SignInGate";
 import { sql } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { requireCustomer } from "@/lib/require-customer";
+import { H1, H2 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +23,9 @@ export default async function AppCompliancePage() {
   );
   return (
     <div className="wrap">
-      <h1>Compliance calendar</h1>
+      <H1>Compliance calendar</H1>
       <p>Dates marked draft must be confirmed against the current filing rules. Reminders do not file anything.</p>
-      <h2>Subscription status</h2>
+      <H2>Subscription status</H2>
       {subs.length === 0 ? <p>No subscription on this account.</p> : (
         <ul>
           {subs.map((sub) => (
@@ -36,7 +37,7 @@ export default async function AppCompliancePage() {
           ))}
         </ul>
       )}
-      <h2>Deadlines</h2>
+      <H2>Deadlines</H2>
       <ul>
         {rows.map((row) => (
           <li key={`${row.legal_name}-${row.title}`}>{row.legal_name}: {row.title} · {formatDate(row.due_on)} · {row.status}</li>

@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/admin";
 import { getViewer } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export default async function WaitlistAdminPage() {
   );
   return (
     <div className="wrap">
-      <h1>Waitlist</h1>
+      <H1>Waitlist</H1>
       <ul>{rows.map((row) => <li key={row.email + row.created_at}>{row.email} · {row.need || "No service interest"} · marketing {row.marketing_opt_in ? "yes" : "no"} · {formatDateTime(row.created_at)}</li>)}</ul>
     </div>
   );

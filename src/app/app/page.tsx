@@ -4,6 +4,7 @@ import { formatDate } from "@/lib/format";
 import { requireCustomer } from "@/lib/require-customer";
 import { roleFor } from "@/lib/roles";
 import { getViewer } from "@/lib/auth";
+import { H1, H2 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -21,14 +22,14 @@ export default async function AppHomePage() {
   const role = roleFor(await getViewer());
   return (
     <div className="wrap">
-      <h1>Your account</h1>
+      <H1>Your account</H1>
       <p>Signed in as {session.viewer.name || "account holder"}. Sample companies are labelled.</p>
       <div className="actions">
         <a className="btn btn-primary" href="/app/register/new">Start a registration</a>
         <a className="btn btn-secondary" href="/app/companies/existing">Add an existing company</a>
         {role === "admin" ? <a className="btn btn-secondary" href="/admin">Open back office</a> : null}
       </div>
-      <h2>Orders</h2>
+      <H2>Orders</H2>
       {orders.length === 0 ? <p>No orders yet.</p> : (
         <ul>
           {orders.map((order) => (
@@ -36,7 +37,7 @@ export default async function AppHomePage() {
           ))}
         </ul>
       )}
-      <h2>Companies</h2>
+      <H2>Companies</H2>
       <ul>
         {companies.map((company) => (
           <li key={company.id}>

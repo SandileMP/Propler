@@ -4,6 +4,7 @@ import { requireStaff } from "@/lib/admin";
 import { sql } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { getViewer } from "@/lib/auth";
+import { H1, H2 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export default async function AdminQueuePage({
   );
   return (
     <div className="wrap">
-      <h1>Filing queue</h1>
+      <H1>Filing queue</H1>
       <p>Staff submit government filings manually. This queue does not contact CIPC, SARS or CSD. Base customers complete CSD themselves. Plus includes assisted CSD registration. The customer creates and controls the CSD account and enters login details on CSD.</p>
       <p><a href="/admin/kyc">KYC</a> · <a href="/admin/customers">Customers</a> · <a href="/admin/payments">Payments</a> · <a href="/admin/settings">Settings</a> · <a href="/admin/audit">Audit</a> · <a href="/admin/waitlist">Waitlist</a></p>
       <form method="get">
@@ -37,7 +38,7 @@ export default async function AdminQueuePage({
         <div className="field"><label htmlFor="kind">Type</label><input id="kind" name="kind" defaultValue={params.kind ?? ""} /></div>
         <button className="primary" type="submit">Filter</button>
       </form>
-      <h2>Tasks</h2>
+      <H2>Tasks</H2>
       <table>
         <thead><tr><th>Company</th><th>Type</th><th>Status</th><th>Due</th><th>Assignee</th></tr></thead>
         <tbody>
@@ -52,7 +53,7 @@ export default async function AdminQueuePage({
           ))}
         </tbody>
       </table>
-      <h2>Registration orders</h2>
+      <H2>Registration orders</H2>
       <ul>
         {orders.map((order) => (
           <li key={order.id}><a href={`/admin/orders/${order.id}`}>{order.status}</a> · {formatDate(order.created_at)}</li>

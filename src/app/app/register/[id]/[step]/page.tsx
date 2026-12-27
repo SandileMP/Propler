@@ -8,6 +8,7 @@ import { listDirectors, getApplication } from "@/lib/registration";
 import { requireCustomer } from "@/lib/require-customer";
 import { sql } from "@/lib/db";
 import { syntheticSaId } from "@/lib/synthetic";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -23,12 +24,12 @@ export default async function RegisterStepPage({
   const { id, step } = await params;
   const query = await searchParams;
   const application = await getApplication(id, session.customer.id);
-  if (!application) return <div className="wrap"><h1>Application not found</h1></div>;
+  if (!application) return <div className="wrap"><H1>Application not found</H1></div>;
   const directors = await listDirectors(id);
 
   return (
     <div className="wrap">
-      <h1>Company registration</h1>
+      <H1>Company registration</H1>
       <p className="note">Use synthetic test data only. Do not enter a real ID number or a real person&apos;s details. Sample ID for testing: {syntheticSaId(1)}</p>
       <WizardNav id={id} current={step} />
       {query.error ? <p className="error" role="alert">{query.error}</p> : null}

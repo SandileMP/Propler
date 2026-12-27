@@ -1,5 +1,6 @@
 import { invitationByToken } from "@/lib/registration";
 import { syntheticSaId } from "@/lib/synthetic";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function InvitePage({
   const invite = await invitationByToken(token);
   return (
     <div className="wrap">
-      <h1>Director invitation</h1>
+      <H1>Director invitation</H1>
       {!invite ? <p className="error">This invitation is not valid.</p> : null}
       {query.done ? <p className="ok">Sample KYC and consent recorded for this director.</p> : null}
       {query.error ? <p className="error">{query.error}</p> : null}

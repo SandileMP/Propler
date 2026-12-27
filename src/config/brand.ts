@@ -1,15 +1,17 @@
 /**
  * Brand, legal identity and visual tokens.
  * Change this file to rename the product, swap the domain, logo or colours.
- * Name and domain are set here. SEO is still confirming the name with Sandile.
- * The domain is not a purchased host yet. SITE_ORIGIN overrides the canonical origin.
+ * Domain stays propler.co.za. SITE_ORIGIN overrides the canonical origin.
+ * Address, support email and WhatsApp stay placeholders.
  */
 export const brand = {
   name: "Propler",
   domain: "propler.co.za",
   logoPath: "/logo.svg",
-  legalName: "[PLACEHOLDER: legal entity name — Sandile to confirm]",
-  registrationNumber: "[PLACEHOLDER: company registration number — Sandile to confirm]",
+  iconPath: "/icon.svg",
+  legalName: "Propler (Pty) Ltd",
+  registrationNumber: "2017/182674/07",
+  vatNumber: "4930308939",
   address: "[PLACEHOLDER: physical address — Sandile to confirm]",
   supportEmail: "[PLACEHOLDER: support email — Sandile to confirm]",
   informationOfficer: "[PLACEHOLDER: Information Officer — Sandile to confirm]",
@@ -29,25 +31,25 @@ export const brand = {
     "[PLACEHOLDER: Sandile must confirm any CIPC filing authority, accreditation or partnership before this is published. Until then this site is an independent private service and is not CIPC, SARS, CSD or any government website.]",
   tagline: "Start, run and grow a South African business.",
   colours: {
-    text: "#17211e",
-    textMuted: "#46534e",
-    bg: "#f7f6f1",
-    surface: "#ffffff",
-    primary: "#0b5d4b",
-    primaryHover: "#084738",
-    onPrimary: "#ffffff",
-    accent: "#f2c14e",
-    successSubtle: "#e5f2ec",
-    border: "#d9ded8",
-    borderControl: "#6b7872",
-    focus: "#1d4ed8",
+    text: "#111111",
+    textMuted: "#6F6F6B",
+    bg: "#F4F3F1",
+    surface: "#F4F3F1",
+    primary: "#375AF6",
+    primaryHover: "#2C48D4",
+    onPrimary: "#FFFFFF",
+    accent: "#375AF6",
+    successSubtle: "#E7E6E2",
+    border: "#D9D8D3",
+    borderControl: "#6F6F6B",
+    focus: "#375AF6",
     danger: "#b42318",
     dangerSubtle: "#fdecec",
     warning: "#854d0e",
     warningSubtle: "#fef3c7",
-    info: "#1d4ed8",
-    infoSubtle: "#eff6ff",
-    inverse: "#102a23",
+    info: "#375AF6",
+    infoSubtle: "#E7E6E2",
+    inverse: "#111111",
   },
 } as const;
 
@@ -77,14 +79,6 @@ export function brandCssVariables(): string {
     `--info:${c.info}`,
     `--info-subtle:${c.infoSubtle}`,
     `--inverse:${c.inverse}`,
+    `--hairline:#E7E6E2`,
   ].join(";");
-}
-
-export function brandMarkSvg(): string {
-  const primary = brand.colours.primary;
-  const accent = brand.colours.accent;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="${brand.name}">
-  <rect width="64" height="64" rx="14" fill="${primary}"/>
-  <circle cx="32" cy="32" r="14" fill="none" stroke="${accent}" stroke-width="4"/>
-</svg>`;
 }

@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/admin";
 import { getViewer } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { canSeeFullId } from "@/lib/roles";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function AdminKycPage() {
   );
   return (
     <div className="wrap">
-      <h1>KYC review</h1>
+      <H1>KYC review</H1>
       <p>ID numbers are masked unless the viewer is an admin or compliance officer. Sample checks only.</p>
       <ul>{rows.map((row) => <li key={row.full_name + row.id_hint}>{row.full_name} · {canSeeFullId(staff.role) ? row.id_hint : "hidden"} · {row.status}</li>)}</ul>
     </div>

@@ -3,6 +3,7 @@ import { SignInGate } from "@/components/SignInGate";
 import { activeSubscription } from "@/lib/subscriptions";
 import { requireCustomer } from "@/lib/require-customer";
 import { sqlOne } from "@/lib/db";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -11,11 +12,11 @@ export default async function SubscribePage({ params }: { params: Promise<{ id: 
   if (!session) return <SignInGate />;
   const { id } = await params;
   const company = await sqlOne<{ id: string }>("select id from companies where id = $1 and customer_id = $2", [id, session.customer.id]);
-  if (!company) return <div className="wrap"><h1>Company not found</h1></div>;
+  if (!company) return <div className="wrap"><H1>Company not found</H1></div>;
   const current = await activeSubscription(id);
   return (
     <div className="wrap">
-      <h1>Compliance subscription</h1>
+      <H1>Compliance subscription</H1>
       {provisionalNote() ? <p className="note">{provisionalNote()}</p> : null}
       {current ? <p>Current tier: {current.tier === "plus" ? pricing.tiers.plus.name : pricing.tiers.base.name} · {current.status}</p> : null}
       <form className="card" method="post" action="/api/companies/subscribe">

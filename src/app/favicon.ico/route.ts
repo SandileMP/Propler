@@ -1,7 +1,9 @@
-import { brandMarkSvg } from "@/config/brand";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 
-export function GET() {
-  return new Response(brandMarkSvg(), {
+export async function GET() {
+  const svg = await readFile(join(process.cwd(), "public/icon.svg"), "utf8");
+  return new Response(svg, {
     headers: {
       "content-type": "image/svg+xml; charset=utf-8",
       "cache-control": "public, max-age=300",

@@ -1,11 +1,12 @@
 import { officialZar, pricing, provisionalNote, registrationFees, shownZar } from "@/config/pricing";
 import { Placeholder } from "./Placeholder";
+import { H2 } from "@/components/Heading";
 
 export function FeeBreakdown({ withName = true }: { withName?: boolean }) {
   const fees = registrationFees(withName);
   return (
     <div className="card">
-      <h2>Fee breakdown</h2>
+      <H2>Fee breakdown</H2>
       <table>
         <caption className="muted">CIPC fee and service fee shown separately</caption>
         <thead>

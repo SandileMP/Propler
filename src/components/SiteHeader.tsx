@@ -8,9 +8,8 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="wrap header-row">
-        <a className="brand" href="/">
-          <img src={brand.logoPath} alt="" width="32" height="32" />
-          <span className="wordmark">{brand.name}</span>
+        <a className="brand" href="/" aria-label="Propler home">
+          <img src={brand.logoPath} alt="Propler" width="148" height="14" />
         </a>
         <nav className="nav nav-desktop" aria-label="Primary">
           {navigation.primary.map((item) => <a key={item.href} href={item.href} aria-label={item.ariaLabel}>{item.label}</a>)}

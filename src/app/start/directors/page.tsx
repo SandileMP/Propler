@@ -4,6 +4,7 @@ import { checkoutEnabled } from "@/config/launch";
 import { SignInGate } from "@/components/SignInGate";
 import { getOrCreateDraft } from "@/lib/checkout";
 import { requireCustomer } from "@/lib/require-customer";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Directors", robots: { index: false, follow: false } };
@@ -17,7 +18,7 @@ export default async function DirectorsPage({ searchParams }: { searchParams: Pr
   const params = await searchParams;
   return (
     <div className="wrap">
-      <h1>Directors</h1>
+      <H1>Directors</H1>
       <ol className="steps">
         <li><a href="/start">1. Company name</a></li>
         <li className="current">2. Directors</li>

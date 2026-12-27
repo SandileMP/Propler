@@ -3,6 +3,7 @@ import { taskLabel } from "@/config/catalogue";
 import { requireStaff } from "@/lib/admin";
 import { getViewer } from "@/lib/auth";
 import { sql, sqlOne } from "@/lib/db";
+import { H1, H2 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function AdminTaskPage({ params }: { params: Promise<{ id: 
      from compliance_tasks t join companies c on c.id = t.company_id where t.id = $1`,
     [id],
   );
-  if (!task) return <div className="wrap"><h1>Task not found</h1></div>;
+  if (!task) return <div className="wrap"><H1>Task not found</H1></div>;
   const filings = await sql<{ method: string; portal: string; authority_reference: string; staff_minutes: number }>(
     "select method, portal, authority_reference, staff_minutes from filing_records where task_id = $1 order by created_at",
     [id],
@@ -32,10 +33,10 @@ export default async function AdminTaskPage({ params }: { params: Promise<{ id: 
   const plusCsd = csd && subscription?.tier === "plus";
   return (
     <div className="wrap">
-      <h1>{task.legal_name}: {taskLabel(task.kind)}</h1>
+      <H1>{task.legal_name}: {taskLabel(task.kind)}</H1>
       <p>Status: {task.status}</p>
       <section className="card">
-        <h2>Filing worksheet</h2>
+        <H2>Filing worksheet</H2>
         <p>Read-only summary for manual capture. Copy the fields into the official portal yourself. Do not paste customer passwords here.</p>
         <p>Company: {task.legal_name}</p>
         <p>Task: {taskLabel(task.kind)}</p>
@@ -74,7 +75,7 @@ export default async function AdminTaskPage({ params }: { params: Promise<{ id: 
           <button className="primary" type="submit">Save</button>
         </form>
       ) : null}
-      <h2>Filing records</h2>
+      <H2>Filing records</H2>
       <ul>{filings.map((filing) => <li key={filing.authority_reference + filing.method}>{filing.method} · {filing.portal} · {filing.authority_reference || "no reference"} · {filing.staff_minutes} min</li>)}</ul>
     </div>
   );

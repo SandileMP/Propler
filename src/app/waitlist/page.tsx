@@ -3,6 +3,7 @@ import { brand } from "@/config/brand";
 import { isPrelaunch } from "@/config/launch";
 import { absoluteUrl } from "@/config/origin";
 import { ComingSoonNotice } from "@/components/ComingSoonNotice";
+import { H1 } from "@/components/Heading";
 
 export const metadata: Metadata = {
   title: "Join the waitlist",
@@ -19,7 +20,7 @@ export default async function WaitlistPage({
   const params = await searchParams;
   return (
     <div className="wrap">
-      <h1>Join the waitlist</h1>
+      <H1>Join the waitlist</H1>
       <ComingSoonNotice />
       <p>Leave an email address. Service interest is optional. We will use these details only to contact you about this service.</p>
       {!isPrelaunch() ? <p className="note">Checkout is open. You can also <a href="/start">start a registration</a>.</p> : null}

@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/admin";
 import { getViewer } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export default async function AdminAuditPage() {
   );
   return (
     <div className="wrap">
-      <h1>Audit log</h1>
+      <H1>Audit log</H1>
       <ul>{rows.map((row) => <li key={row.created_at + row.action}>{formatDateTime(row.created_at)} · {row.action} · {row.detail}</li>)}</ul>
     </div>
   );

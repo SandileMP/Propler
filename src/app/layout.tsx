@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     template: `%s | ${brand.name}`,
   },
   description: brand.tagline,
-  icons: { icon: brand.logoPath },
+  icons: { icon: brand.iconPath, apple: "/apple-touch-icon.png" },
   openGraph: { siteName: brand.name, locale: "en_ZA" },
   robots: { index: true, follow: true, "max-snippet": -1, "max-image-preview": "large" },
 };
@@ -21,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-ZA">
       <head>
+        <link rel="preload" href="/fonts/inter-regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <style>{`:root{${brandCssVariables()}}`}</style>
       </head>
       <body>

@@ -7,6 +7,7 @@ import { ensurePaystackCheckout } from "@/lib/payments/checkout-session";
 import { paystackConfigured } from "@/lib/payments";
 import { isPaystackCheckoutUrl } from "@/lib/payments/origin";
 import { requireCustomer } from "@/lib/require-customer";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payment", robots: { index: false, follow: false } };
@@ -20,12 +21,12 @@ export default async function PayPage({ params }: { params: Promise<{ orderId: s
     [orderId],
   );
   if (!order || order.customer_id !== session.customer.id) {
-    return <div className="wrap"><h1>Order not found</h1></div>;
+    return <div className="wrap"><H1>Order not found</H1></div>;
   }
   if (order.status !== "awaiting_payment") {
     return (
       <div className="wrap">
-        <h1>Payment already recorded</h1>
+        <H1>Payment already recorded</H1>
         <p><a href={order.kind === "registration" ? `/app/orders/${order.id}` : "/app/billing"}>Continue</a></p>
       </div>
     );
@@ -33,7 +34,7 @@ export default async function PayPage({ params }: { params: Promise<{ orderId: s
   if (!paystackConfigured()) {
     return (
       <div className="wrap">
-        <h1>Sample payment</h1>
+        <H1>Sample payment</H1>
         <p>Paystack test keys are not set, so this local sample provider is used. No card, Instant EFT or bank login is requested.</p>
         <p>Amount due: <span className="price">{rand(order.amount_cents / 100)}</span></p>
         <p>Status: {order.status}</p>
@@ -54,7 +55,7 @@ export default async function PayPage({ params }: { params: Promise<{ orderId: s
   const redirectOk = checkout ? isPaystackCheckoutUrl(checkout.authorizationUrl) : false;
   return (
     <div className="wrap">
-      <h1>Pay with Paystack</h1>
+      <H1>Pay with Paystack</H1>
       <p>Test mode checkout. The server charges the catalogue amount in ZAR cents and verifies the payment before the order moves on.</p>
       <p>Amount due: <span className="price">{rand(order.amount_cents / 100)}</span></p>
       {error ? <p className="note">{error}</p> : null}

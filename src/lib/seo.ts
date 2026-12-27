@@ -15,10 +15,17 @@ export function organizationLd() {
     "@type": "Organization",
     "@id": `${origin}/#organization`,
     name: brand.name,
+    legalName: brand.legalName,
     alternateName: `${brand.name} South Africa`,
     url: `${origin}/`,
     logo: absoluteUrl(brand.logoPath),
     description: brand.tagline,
+    vatID: brand.vatNumber,
+    identifier: {
+      "@type": "PropertyValue",
+      name: "Company registration number",
+      value: brand.registrationNumber,
+    },
     areaServed: { "@type": "Country", name: "South Africa" },
   };
 }

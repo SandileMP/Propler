@@ -2,6 +2,7 @@ import { SignInGate } from "@/components/SignInGate";
 import { sql, sqlOne } from "@/lib/db";
 import { formatDateTime, rand } from "@/lib/format";
 import { requireCustomer } from "@/lib/require-customer";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -13,14 +14,14 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     "select id, status, amount_cents, exception_reason, customer_id from orders where id = $1",
     [id],
   );
-  if (!order || order.customer_id !== session.customer.id) return <div className="wrap"><h1>Order not found</h1></div>;
+  if (!order || order.customer_id !== session.customer.id) return <div className="wrap"><H1>Order not found</H1></div>;
   const events = await sql<{ status: string; label: string; created_at: string }>(
     "select status, label, created_at from order_events where order_id = $1 order by created_at",
     [id],
   );
   return (
     <div className="wrap">
-      <h1>Registration status</h1>
+      <H1>Registration status</H1>
       <p><span className="status">{order.status}</span> · {rand(order.amount_cents / 100)}</p>
       {order.status === "awaiting_payment" ? <p><a href={`/start/pay/${order.id}`}>Continue to payment</a></p> : null}
       {order.exception_reason ? <p className="note">{order.exception_reason}</p> : null}

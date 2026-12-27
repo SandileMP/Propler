@@ -4,6 +4,7 @@ import { getViewer } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { rand } from "@/lib/format";
 import { canApproveRefund } from "@/lib/roles";
+import { H1, H2 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export default async function AdminPaymentsPage() {
   );
   return (
     <div className="wrap">
-      <h1>Payments</h1>
+      <H1>Payments</H1>
       <ul>
         {rows.map((row) => (
           <li key={row.id}>
@@ -33,7 +34,7 @@ export default async function AdminPaymentsPage() {
           </li>
         ))}
       </ul>
-      <h2>Subscriptions</h2>
+      <H2>Subscriptions</H2>
       <ul>
         {subs.map((sub) => (
           <li key={sub.id}>

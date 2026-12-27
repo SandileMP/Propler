@@ -5,6 +5,7 @@ import { pricing } from "@/config/pricing";
 import { Forbidden, SignInGate } from "@/components/SignInGate";
 import { requireStaff } from "@/lib/admin";
 import { getViewer } from "@/lib/auth";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export default async function AdminSettingsPage() {
   if (!(await requireStaff())) return <Forbidden />;
   return (
     <div className="wrap">
-      <h1>Settings</h1>
+      <H1>Settings</H1>
       <p>Brand: {brand.name}</p>
       <p>Launch mode: {launchMode()}</p>
       <p>Initial beneficial ownership: included in every registration.</p>

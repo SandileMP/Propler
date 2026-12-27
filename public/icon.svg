@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Propler">
+  <rect width="64" height="64" fill="#F4F3F1"/>
+  <g transform="translate(2.00 46.00) scale(0.0675 -0.0523)">
+    <path fill="#111111" d="M74 0V688H627Q695 688 747.0 657.5Q799 627 828.0 572.5Q857 518 857 447Q857 374 827.5 319.0Q798 264 746.0 234.0Q694 204 627 204H321V0ZM321 375H558Q596 375 614.5 393.0Q633 411 633 446Q633 470 624.5 485.5Q616 501 599.5 509.0Q583 517 558 517H321Z"/>
+  </g>
+  <rect x="46" y="36" width="10" height="10" fill="#375AF6"/>
+</svg>

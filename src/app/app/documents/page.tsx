@@ -2,6 +2,7 @@ import { SignInGate } from "@/components/SignInGate";
 import { sql } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { requireCustomer } from "@/lib/require-customer";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export default async function DocumentsPage() {
   );
   return (
     <div className="wrap">
-      <h1>Documents</h1>
+      <H1>Documents</H1>
       <p>Downloads are available only to the account that owns the file.</p>
       <ul>
         {docs.map((doc) => (

@@ -2,6 +2,7 @@ import { emailPriceLabel, pricing, shownZar } from "@/config/pricing";
 import { SignInGate } from "@/components/SignInGate";
 import { sql } from "@/lib/db";
 import { requireCustomer } from "@/lib/require-customer";
+import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function DomainEmailPage({ params }: { params: Promise<{ id
   );
   return (
     <div className="wrap">
-      <h1>Domain and business email</h1>
+      <H1>Domain and business email</H1>
       <p>{emailPriceLabel()}. The customer remains the registrant. Public checkout stays closed until launch.</p>
       {domains.length > 0 ? (
         <ul>

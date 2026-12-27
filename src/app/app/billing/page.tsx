@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { formatDate, rand } from "@/lib/format";
 import { refreshPaystackSubscriptions } from "@/lib/payments/refresh";
 import { requireCustomer } from "@/lib/require-customer";
+import { H1, H2 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
@@ -22,14 +23,14 @@ export default async function BillingPage() {
   );
   return (
     <div className="wrap">
-      <h1>Billing</h1>
-      <h2>Payments</h2>
+      <H1>Billing</H1>
+      <H2>Payments</H2>
       <ul>
         {payments.map((payment) => (
           <li key={payment.provider_reference}>{payment.status} · {rand(payment.amount_cents / 100)} · {payment.provider} · {payment.provider_reference} · {formatDate(payment.created_at)}</li>
         ))}
       </ul>
-      <h2>Subscriptions</h2>
+      <H2>Subscriptions</H2>
       <ul>
         {subs.map((sub) => (
           <li key={`${sub.product_kind}-${sub.tier}-${sub.status}-${sub.quantity}`}>

@@ -8,6 +8,7 @@ import type { SeoPage } from "@/content/seo-pages";
 import { childPages } from "@/content/seo-pages";
 import { primaryCta } from "@/lib/cta";
 import { absoluteUrl, siteOrigin } from "@/config/origin";
+import { H1, H2 } from "@/components/Heading";
 
 function graph(page: SeoPage) {
   const origin = siteOrigin();
@@ -17,10 +18,17 @@ function graph(page: SeoPage) {
       "@type": "Organization",
       "@id": orgId,
       name: brand.name,
+      legalName: brand.legalName,
       alternateName: `${brand.name} South Africa`,
       url: `${origin}/`,
       logo: `${origin}/logo.svg`,
       description: brand.tagline,
+      vatID: brand.vatNumber,
+      identifier: {
+        "@type": "PropertyValue",
+        name: "Company registration number",
+        value: brand.registrationNumber,
+      },
       areaServed: { "@type": "Country", name: "South Africa" },
     },
   ];
@@ -109,7 +117,7 @@ export function SeoArticle({ page }: { page: SeoPage }) {
           <li aria-current="page">{page.h1}</li>
         </ol>
       </nav>
-      <h1>{page.h1}</h1>
+      <H1>{page.h1}</H1>
       {page.draft ? <DraftBanner>Draft copy. Unconfirmed facts are marked in the text.</DraftBanner> : null}
       {page.path.startsWith("/credit-score") ? (
         <p className="note">This article is general information only. It is not credit, financial or legal advice. {brand.name} does not provide loans, make credit decisions, repair credit or provide debt counselling.</p>
@@ -127,13 +135,13 @@ export function SeoArticle({ page }: { page: SeoPage }) {
       </table>
       {page.sections.map((section) => (
         <section key={section.heading}>
-          <h2>{section.heading}</h2>
+          <H2>{section.heading}</H2>
           <p>{section.body}</p>
         </section>
       ))}
       {children.length > 0 ? (
         <section>
-          <h2>Guides in this section</h2>
+          <H2>Guides in this section</H2>
           <ul>
             {children.map((child) => (
               <li key={child.path}><a href={child.path}>{child.h1}</a></li>
@@ -146,20 +154,20 @@ export function SeoArticle({ page }: { page: SeoPage }) {
       <p><a className="btn btn-primary" href={cta.href}>{cta.label}</a></p>
       <ComingSoonNotice />
       {isPrelaunch() ? <p className="muted">Pre-launch: this button joins the waitlist. Public checkout is closed.</p> : null}
-      <h2>Questions</h2>
+      <H2>Questions</H2>
       {page.faqs.map((faq) => (
         <details key={faq.q} className="card">
           <summary>{faq.q}</summary>
           <p>{faq.a}</p>
         </details>
       ))}
-      <h2>Official sources</h2>
+      <H2>Official sources</H2>
       <ul>
         {page.sources.map((source) => (
           <li key={source.href}><a href={source.href}>{source.label}</a></li>
         ))}
       </ul>
-      <h2>Related pages</h2>
+      <H2>Related pages</H2>
       <ul>
         {page.related.map((link) => (
           <li key={link.href}><a href={link.href}>{link.label}</a></li>

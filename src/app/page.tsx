@@ -11,6 +11,7 @@ import { homepage, homepageFaqs } from "@/content/homepage";
 import { primaryCta } from "@/lib/cta";
 import { ComingSoonNotice } from "@/components/ComingSoonNotice";
 import { faqLd, organizationLd, websiteLd } from "@/lib/seo";
+import { H1, H2 } from "@/components/Heading";
 
 export const metadata: Metadata = {
   title: { absolute: homepage.seoTitle },
@@ -38,7 +39,8 @@ export default function HomePage() {
       {isPrelaunch() ? <p className="note">Pre-launch: the public site is collecting a waitlist and is not taking payments.</p> : null}
 
       <section className="hero">
-        <h1>{homepage.hero.headline}</h1>
+        <p className="kicker">Business setup</p>
+        <H1>{homepage.hero.headline}</H1>
         <p className="lede">{homepage.hero.subheadline}</p>
         <p className="muted">Business setup in South Africa, from the first company filing through later compliance.</p>
         <p>{homepage.hero.positioning}</p>
@@ -54,7 +56,7 @@ export default function HomePage() {
       </section>
 
       <section id="start">
-        <h2>{homepage.start.heading}</h2>
+        <H2>{homepage.start.heading}</H2>
         <p>{homepage.start.intro}</p>
         <ol className="grid grid-2">
           {homepage.start.steps.map((step) => (
@@ -76,7 +78,7 @@ export default function HomePage() {
       </section>
 
       <section id="run">
-        <h2>{homepage.run.heading}</h2>
+        <H2>{homepage.run.heading}</H2>
         <p>{homepage.run.intro}</p>
         <div className="grid grid-2">
           <article className="card">
@@ -108,7 +110,7 @@ export default function HomePage() {
       </section>
 
       <section id="grow">
-        <h2>{homepage.grow.heading}</h2>
+        <H2>{homepage.grow.heading}</H2>
         <p>{homepage.grow.intro}</p>
         <h3>{homepage.grow.tenderHeading}</h3>
         <p>{homepage.grow.tenderBody}</p>
@@ -134,7 +136,7 @@ export default function HomePage() {
       </section>
 
       <section>
-        <h2>{homepage.trust.heading}</h2>
+        <H2>{homepage.trust.heading}</H2>
         <ul>
           {homepage.trust.points.map(([title, body]) => (
             <li key={title}><strong>{title}</strong> {body}</li>
@@ -145,12 +147,12 @@ export default function HomePage() {
       </section>
 
       <section>
-        <h2>{homepage.faqHeading}</h2>
+        <H2>{homepage.faqHeading}</H2>
         <FaqList items={[...homepageFaqs]} />
       </section>
 
       <section className="hero">
-        <h2>{homepage.closing.heading}</h2>
+        <H2>{homepage.closing.heading}</H2>
         <p>{homepage.closing.body}</p>
         <div className="actions">
           <a className="btn btn-primary" href={cta.href}>{cta.label}</a>

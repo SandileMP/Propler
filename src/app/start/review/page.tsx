@@ -8,6 +8,7 @@ import { Placeholder } from "@/components/Placeholder";
 import { draftTotal, getOrCreateDraft } from "@/lib/checkout";
 import { rand } from "@/lib/format";
 import { requireCustomer } from "@/lib/require-customer";
+import { H1, H2 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Review and pay", robots: { index: false, follow: false } };
@@ -22,7 +23,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const director = draft.directors[0];
   return (
     <div className="wrap">
-      <h1>Review and pay</h1>
+      <H1>Review and pay</H1>
       <ol className="steps">
         <li><a href="/start">1. Company name</a></li>
         <li><a href="/start/directors">2. Directors</a></li>
@@ -30,7 +31,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       </ol>
       {params.error ? <p className="error" role="alert">{params.error}</p> : null}
       <section className="card">
-        <h2>Summary</h2>
+        <H2>Summary</H2>
         <p>Names: {draft.with_name ? draft.names.join(", ") || "None" : "Register without a name"}</p>
         <p>Activity: {draft.business_activity}</p>
         <p>Director: {director?.fullName ?? "Missing"}</p>
@@ -38,7 +39,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         <p><a href="/start">Edit names</a> · <a href="/start/directors">Edit directors</a></p>
       </section>
       <section className="card">
-        <h2>Fees</h2>
+        <H2>Fees</H2>
         <table>
           <tbody>
             {totals.lines.map((line) => (
@@ -51,7 +52,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         <Placeholder>{pricing.vat.treatment}</Placeholder>
       </section>
       <form className="card" method="post" action="/api/checkout/verify-contact">
-        <h2>Contact verification</h2>
+        <H2>Contact verification</H2>
         <p>Sample one-time code. No SMS or email is sent. The sample code is {site.sampleOtp}.</p>
         <div className="field">
           <label htmlFor="contact_email">Contact email</label>
@@ -69,7 +70,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         {draft.contact_verified || params.verified ? <p className="ok">Contact verified with the sample code.</p> : null}
       </form>
       <form className="card" method="post" action="/api/checkout/pay">
-        <h2>Optional add-ons</h2>
+        <H2>Optional add-ons</H2>
         <div className="check">
           <input id="add_compliance" name="add_compliance" type="checkbox" value="yes" defaultChecked={draft.add_compliance} />
           <label htmlFor="add_compliance">Add {pricing.tiers.base.name} — R{pricing.tiers.base.annualZar}/year</label>
