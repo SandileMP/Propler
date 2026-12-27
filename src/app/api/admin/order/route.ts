@@ -1,6 +1,7 @@
 import { requireStaff } from "@/lib/admin";
 import { csrfFailure } from "@/lib/csrf";
 import { sql, sqlOne } from "@/lib/db";
+import { refreshCompanyCalendar } from "@/lib/compliance/sync";
 import { transitionOrder } from "@/lib/registration";
 import { cleanText } from "@/lib/validation";
 
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
         `update companies set legal_name = $2, registration_number = $3, incorporated_on = $4, status = 'registered' where id = $1`,
         [order.company_id, cleanText(form.get("company_name")) || "Registered company", cleanText(form.get("registration_number")), cleanText(form.get("registered_on"), 10) || null],
       );
+      await refreshCompanyCalendar(order.company_id);
     }
   }
   return Response.redirect(new URL(`/admin/orders/${orderId}`, request.url), 303);

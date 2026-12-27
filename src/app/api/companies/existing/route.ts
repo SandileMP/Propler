@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { csrfFailure } from "@/lib/csrf";
 import { sql } from "@/lib/db";
+import { refreshCompanyCalendar } from "@/lib/compliance/sync";
 import { requireCustomer } from "@/lib/require-customer";
 import { cleanText } from "@/lib/validation";
 
@@ -16,5 +17,6 @@ export async function POST(request: Request) {
      values ($1,$2,$3,$4,$5,'registered',true)`,
     [id, session.customer.id, cleanText(form.get("legal_name")), cleanText(form.get("registration_number")), cleanText(form.get("registered_on"), 10)],
   );
+  await refreshCompanyCalendar(id);
   return Response.redirect(new URL(`/app/companies/${id}`, request.url), 303);
 }

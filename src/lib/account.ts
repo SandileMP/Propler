@@ -41,20 +41,8 @@ async function seedSampleWorkspace(customerId: string): Promise<void> {
      values ($1, $2, $3, $4, $5, $6, true)`,
     [companyId, customerId, "Sample Trading (Pty) Ltd", "2024/123456/07", "2024-03-15", "registered"],
   );
-  const items: [string, string, string, string][] = [
-    ["annual_return", "CIPC annual return", "2027-03-15", "Deadline rule is a draft: confirm the filing window against current CIPC guidance."],
-    ["beneficial_ownership", "Beneficial ownership filing", "2027-03-15", "Draft date. Confirm the current beneficial ownership filing rule before relying on this reminder."],
-    ["bee", "B-BBEE affidavit or certificate renewal", "2027-03-15", "Draft reminder. An affidavit still needs a commissioner of oaths where that route is used."],
-    ["sars", "SARS income tax number on file", "2027-01-31", "Draft check. Income tax registration follows CIPC registration; confirm the number is on the company record."],
-    ["csd", "CSD details review", "2027-06-15", "Only relevant if the company supplies an organ of state. Draft date."],
-  ];
-  for (const [kind, title, due, notes] of items) {
-    await sql(
-      `insert into compliance_items (id, company_id, kind, title, due_on, status, notes, sample)
-       values ($1, $2, $3, $4, $5, $6, $7, true)`,
-      [randomUUID(), companyId, kind, title, due, "upcoming", notes],
-    );
-  }
+  const { refreshCompanyCalendar } = await import("./compliance/sync");
+  await refreshCompanyCalendar(companyId);
   await sql(
     `insert into reminder_preferences (customer_id, email_reminders, whatsapp_reminders) values ($1, true, false)`,
     [customerId],

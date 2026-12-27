@@ -5,6 +5,7 @@ import { addEvent, audit } from "@/lib/checkout";
 import { sql, sqlOne } from "@/lib/db";
 import { markPaidAndQueue } from "@/lib/registration";
 import { entitlementsFor } from "@/lib/subscriptions";
+import { notifyCustomer } from "@/lib/email/send";
 import { getPaymentProvider, paystackConfigured } from "./index";
 import {
   createPaystackSubscription,
@@ -41,6 +42,8 @@ export async function fulfillPaidOrder(orderId: string, customerId: string): Pro
     if (ok) {
       await recordRegistrationAddons(orderId);
       await startDeferredSubscriptions(orderId);
+      await notifyCustomer(customerId, { kind: "order_confirmation", orderId, amountLabel: `R${(order.amount_cents / 100).toFixed(2)}` });
+      await notifyCustomer(customerId, { kind: "receipt", reference: orderId.slice(0, 8), amountLabel: `R${(order.amount_cents / 100).toFixed(2)}` });
     }
     return ok;
   }
@@ -67,6 +70,8 @@ export async function fulfillPaidOrder(orderId: string, customerId: string): Pro
   await audit(orderId, "system", "payment_verified", verified.reference);
   await applyPaidOrder(order);
   await startDeferredSubscriptions(orderId);
+  await notifyCustomer(customerId, { kind: "order_confirmation", orderId, amountLabel: `R${(order.amount_cents / 100).toFixed(2)}` });
+  await notifyCustomer(customerId, { kind: "receipt", reference: payment.provider_reference, amountLabel: `R${(order.amount_cents / 100).toFixed(2)}` });
   return true;
 }
 

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { sql, sqlOne } from "@/lib/db";
+import { notifyCustomer } from "@/lib/email/send";
 import { applyLifecycle, paystackEventKey } from "./idempotency";
 import { fulfillPaidOrder } from "./fulfill";
 import { paystackConfigured, PaystackPaymentProvider, paystackSecret } from "./paystack";
@@ -167,14 +168,17 @@ async function applySubscriptionLifecycle(event: string, data: Record<string, un
   const subscription = nested(data, "subscription");
   const code = text(data.subscription_code) || text(subscription.subscription_code);
   if (!code) return;
-  const local = await sqlOne<{ id: string; status: string }>(
-    "select id, status from subscriptions where paystack_subscription_code = $1",
+  const local = await sqlOne<{ id: string; status: string; customer_id: string; tier: string }>(
+    "select id, status, customer_id, tier from subscriptions where paystack_subscription_code = $1",
     [code],
   );
   if (!local) return;
   if (event === "invoice.update" && text(data.status) !== "success" && data.paid !== true) return;
   const next = applyLifecycle(local.status, event === "invoice.update" ? "charge.success" : event);
   await sql("update subscriptions set status = $2 where id = $1", [local.id, next]);
+  if (next === "past_due") {
+    await notifyCustomer(local.customer_id, { kind: "dunning", subscription: local.tier === "plus" ? "Plus" : "Base" });
+  }
   await sql(
     "update paystack_subscription_state set status = $2, updated_at = now() where subscription_code = $1",
     [code, next],
