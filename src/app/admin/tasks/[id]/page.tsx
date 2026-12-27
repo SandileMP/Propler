@@ -12,8 +12,8 @@ export default async function AdminTaskPage({ params }: { params: Promise<{ id: 
   if (!viewer.verified) return <SignInGate />;
   if (!(await requireStaff())) return <Forbidden />;
   const { id } = await params;
-  const task = await sqlOne<{ id: string; kind: string; status: string; internal_note: string; legal_name: string; assignee_sub: string | null }>(
-    `select t.id, t.kind, t.status, t.internal_note, t.assignee_sub, c.legal_name
+  const task = await sqlOne<{ id: string; kind: string; status: string; internal_note: string; legal_name: string; assignee_sub: string | null; sla_due_at: string | null }>(
+    `select t.id, t.kind, t.status, t.internal_note, t.assignee_sub, t.sla_due_at, c.legal_name
      from compliance_tasks t join companies c on c.id = t.company_id where t.id = $1`,
     [id],
   );
@@ -34,7 +34,7 @@ export default async function AdminTaskPage({ params }: { params: Promise<{ id: 
   return (
     <div className="wrap">
       <H1>{task.legal_name}: {taskLabel(task.kind)}</H1>
-      <p>Status: {task.status}</p>
+      <p>Status: {task.status}. Assignee: {task.assignee_sub || "unclaimed"}. SLA: {task.sla_due_at || "not set"}.</p>
       <section className="card">
         <H2>Filing worksheet</H2>
         <p>Read-only summary for manual capture. Copy the fields into the official portal yourself. Do not paste customer passwords here.</p>

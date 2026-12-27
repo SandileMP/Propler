@@ -1,15 +1,17 @@
+import { operatorEmails } from "@/config/staff";
 import type { Viewer } from "./auth";
 
 export type AppRole = "customer" | "operator" | "compliance_officer" | "admin";
 
 /**
- * Grok Bot team admins act as admin for v1 testing.
- * Team members are customers. A later release can map a separate compliance officer.
+ * Private-app owners and team admins are admins.
+ * Named operator emails can work the queue without refund approval.
  */
 export function roleFor(viewer: Viewer): AppRole | null {
   if (!viewer.verified || viewer.kind !== "person") return null;
   if (viewer.appVisibility === "private") return "admin";
   if (viewer.appVisibility === "team" && viewer.teamRole === "admin") return "admin";
+  if (operatorEmails().includes(viewer.email.trim().toLowerCase())) return "operator";
   return "customer";
 }
 
@@ -22,5 +24,9 @@ export function canSeeFullId(role: AppRole | null): boolean {
 }
 
 export function canApproveRefund(role: AppRole | null): boolean {
+  return role === "admin";
+}
+
+export function canDeletePersonalData(role: AppRole | null): boolean {
   return role === "admin";
 }

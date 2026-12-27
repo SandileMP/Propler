@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { requireStaff } from "@/lib/admin";
+import { writeAudit } from "@/lib/audit";
 import { csrfFailure } from "@/lib/csrf";
 import { sql, sqlOne } from "@/lib/db";
+import { canTransitionFiling, filingStatuses } from "@/lib/status";
 import { cleanText } from "@/lib/validation";
 
 export async function POST(request: Request) {
@@ -29,18 +31,29 @@ export async function POST(request: Request) {
   const action = String(form.get("action") ?? "");
   if (action === "claim") {
     if (task.assignee_sub && task.assignee_sub !== staff.sub) return new Response("Already claimed", { status: 409 });
-    await sql("update compliance_tasks set assignee_sub = $2, status = 'in_progress', lock_token = $3, updated_at = now() where id = $1", [
-      taskId,
-      staff.sub,
-      randomUUID(),
-    ]);
+    const next = task.status === "ready" ? "in_progress" : task.status;
+    await sql(
+      "update compliance_tasks set assignee_sub = $2, assigned_at = now(), status = $3, lock_token = $4, sla_due_at = coalesce(sla_due_at, now() + interval '2 days'), updated_at = now() where id = $1",
+      [taskId, staff.sub, next, randomUUID()],
+    );
+    await writeAudit({
+      actor: staff.sub,
+      action: "task_claim",
+      orderId: task.order_id,
+      entityType: "compliance_task",
+      entityId: taskId,
+      before: { status: task.status, assignee: task.assignee_sub },
+      after: { status: next, assignee: staff.sub },
+    });
   } else {
     const reference = cleanText(form.get("reference"), 80);
     if (action === "accepted" && reference.length < 2) return new Response("Authority reference required", { status: 400 });
-    const next = ["in_progress", "submitted", "accepted", "blocked"].includes(action) ? action : task.status;
+    const known = (filingStatuses as readonly string[]).includes(task.status);
+    if (known && !canTransitionFiling(task.status, action)) return new Response("That status change is not allowed", { status: 409 });
+    if (!known && !(filingStatuses as readonly string[]).includes(action)) return new Response("Unknown status", { status: 400 });
     await sql("update compliance_tasks set status = $2, internal_note = $3, updated_at = now() where id = $1", [
       taskId,
-      next,
+      action,
       cleanText(form.get("note"), 1000),
     ]);
     if (action === "submitted" || action === "accepted") {
@@ -50,12 +63,26 @@ export async function POST(request: Request) {
         [randomUUID(), taskId, cleanText(form.get("method"), 40), cleanText(form.get("portal"), 40), reference, Number(form.get("minutes") ?? 0), staff.sub],
       );
     }
-  }
-  if (task.order_id) {
-    await sql(
-      "insert into audit_events (id, order_id, actor_sub, action, detail) values ($1,$2,$3,$4,$5)",
-      [randomUUID(), task.order_id, staff.sub, "task_update", `${task.kind} ${action}`],
-    );
+    if (action === "awaiting_customer_data") {
+      const owner = await sqlOne<{ customer_id: string }>(
+        "select c.customer_id from compliance_tasks t join companies c on c.id = t.company_id where t.id = $1",
+        [taskId],
+      );
+      if (owner) {
+        const { notifyCustomer } = await import("@/lib/email/send");
+        await notifyCustomer(owner.customer_id, { kind: "document_request", item: task.kind });
+      }
+    }
+    await writeAudit({
+      actor: staff.sub,
+      action: "task_update",
+      orderId: task.order_id,
+      entityType: "compliance_task",
+      entityId: taskId,
+      before: { status: task.status },
+      after: { status: action },
+      detail: `${task.kind} ${action}`,
+    });
   }
   return Response.redirect(new URL(`/admin/tasks/${taskId}`, request.url), 303);
 }

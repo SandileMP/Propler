@@ -27,7 +27,7 @@ export default async function AppHomePage() {
       <div className="actions">
         <a className="btn btn-primary" href="/app/register/new">Start a registration</a>
         <a className="btn btn-secondary" href="/app/companies/existing">Add an existing company</a>
-        {role === "admin" ? <a className="btn btn-secondary" href="/admin">Open back office</a> : null}
+        {role === "admin" || role === "operator" ? <a className="btn btn-secondary" href="/admin">Open back office</a> : null}
       </div>
       <H2>Orders</H2>
       {orders.length === 0 ? <p>No orders yet.</p> : (
@@ -51,6 +51,7 @@ export default async function AppHomePage() {
         <a href="/app/documents">Documents</a>
         <a href="/app/compliance">Compliance</a>
         <a href="/app/billing">Billing</a>
+        <a href="/app/privacy-requests">Privacy requests</a>
       </nav>
     </div>
   );

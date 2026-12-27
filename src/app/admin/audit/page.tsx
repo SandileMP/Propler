@@ -10,13 +10,14 @@ export const dynamic = "force-dynamic";
 export default async function AdminAuditPage() {
   if (!(await getViewer()).verified) return <SignInGate />;
   if (!(await requireStaff())) return <Forbidden />;
-  const rows = await sql<{ actor_sub: string; action: string; detail: string; created_at: string }>(
-    "select actor_sub, action, detail, created_at from audit_events order by created_at desc limit 200",
+  const rows = await sql<{ actor_sub: string; action: string; detail: string; created_at: string; entity_type: string; entity_id: string; before_json: unknown; after_json: unknown }>(
+    "select actor_sub, action, detail, created_at, entity_type, entity_id, before_json, after_json from audit_events order by created_at desc limit 200",
   );
   return (
     <div className="wrap">
       <H1>Audit log</H1>
-      <ul>{rows.map((row) => <li key={row.created_at + row.action}>{formatDateTime(row.created_at)} · {row.action} · {row.detail}</li>)}</ul>
+      <p>Append-only. Each row records who, what, when, and the before and after values.</p>
+      <ul>{rows.map((row) => <li key={row.created_at + row.action + row.entity_id}>{formatDateTime(row.created_at)} · {row.actor_sub} · {row.action} · {row.entity_type} {row.entity_id} · {row.detail}<br /><span className="small">before {JSON.stringify(row.before_json)} · after {JSON.stringify(row.after_json)}</span></li>)}</ul>
     </div>
   );
 }

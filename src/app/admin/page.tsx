@@ -18,11 +18,11 @@ export default async function AdminQueuePage({
   const staff = await requireStaff();
   if (!staff) return <Forbidden />;
   const params = await searchParams;
-  const tasks = await sql<{ id: string; kind: string; status: string; due_on: string | null; assignee_sub: string | null; legal_name: string }>(
-    `select t.id, t.kind, t.status, t.due_on, t.assignee_sub, c.legal_name
+  const tasks = await sql<{ id: string; kind: string; status: string; due_on: string | null; assignee_sub: string | null; legal_name: string; sla_due_at: string | null }>(
+    `select t.id, t.kind, t.status, t.due_on, t.assignee_sub, t.sla_due_at, c.legal_name
      from compliance_tasks t join companies c on c.id = t.company_id
      where ($1 = '' or t.status = $1) and ($2 = '' or t.kind = $2)
-     order by case when t.kind = 'initial_beneficial_ownership' then 0 else 1 end, t.due_on nulls last`,
+     order by case when t.kind = 'initial_beneficial_ownership' then 0 else 1 end, t.sla_due_at nulls last, t.due_on nulls last`,
     [params.status ?? "", params.kind ?? ""],
   );
   const orders = await sql<{ id: string; status: string; created_at: string }>(
@@ -32,7 +32,7 @@ export default async function AdminQueuePage({
     <div className="wrap">
       <H1>Filing queue</H1>
       <p>Staff submit government filings manually. This queue does not contact CIPC, SARS or CSD. Base customers complete CSD themselves. Plus includes assisted CSD registration. The customer creates and controls the CSD account and enters login details on CSD.</p>
-      <p><a href="/admin/kyc">KYC</a> · <a href="/admin/customers">Customers</a> · <a href="/admin/payments">Payments</a> · <a href="/admin/settings">Settings</a> · <a href="/admin/audit">Audit</a> · <a href="/admin/waitlist">Waitlist</a></p>
+      <p><a href="/admin/kyc">KYC</a> · <a href="/admin/customers">Customers</a> · <a href="/admin/payments">Payments</a> · <a href="/admin/domains">Domains</a> · <a href="/admin/privacy">Privacy requests</a> · <a href="/admin/retention">Retention</a> · <a href="/admin/settings">Settings</a> · <a href="/admin/audit">Audit</a> · <a href="/admin/waitlist">Waitlist</a></p>
       <form method="get">
         <div className="field"><label htmlFor="status">Status</label><input id="status" name="status" defaultValue={params.status ?? ""} /></div>
         <div className="field"><label htmlFor="kind">Type</label><input id="kind" name="kind" defaultValue={params.kind ?? ""} /></div>
@@ -40,7 +40,7 @@ export default async function AdminQueuePage({
       </form>
       <H2>Tasks</H2>
       <table>
-        <thead><tr><th>Company</th><th>Type</th><th>Status</th><th>Due</th><th>Assignee</th></tr></thead>
+        <thead><tr><th>Company</th><th>Type</th><th>Status</th><th>Due</th><th>SLA</th><th>Assignee</th></tr></thead>
         <tbody>
           {tasks.map((task) => (
             <tr key={task.id}>
@@ -48,6 +48,7 @@ export default async function AdminQueuePage({
               <td>{taskLabel(task.kind)}</td>
               <td>{task.status}</td>
               <td>{task.due_on ? formatDate(task.due_on) : "—"}</td>
+              <td>{task.sla_due_at ? formatDate(task.sla_due_at) : "—"}</td>
               <td>{task.assignee_sub ? "Claimed" : "Unclaimed"}</td>
             </tr>
           ))}
