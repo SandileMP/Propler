@@ -30,6 +30,12 @@ variable "hosted_zone_lookup" {
   default     = false
 }
 
+variable "enable_guardduty_malware" {
+  type        = bool
+  description = "Create GuardDuty Malware Protection for the documents bucket. Leave false until Sandile accepts the extra cost."
+  default     = false
+}
+
 variable "hosted_zone_id" {
   type        = string
   description = "Optional override. When empty and hosted_zone_lookup or dns_enabled is true, the zone is read by domain name. This stack never creates or buys the domain."

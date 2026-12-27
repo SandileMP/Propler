@@ -68,7 +68,7 @@ export function launchSeo(path: string): LaunchSeoDoc | null {
   const match = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!match) return null;
   const front = match[1];
-  let body = launchCopy(match[2]
+  const body = launchCopy(match[2]
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")
     .replace(/^\[Home\]\(\/\) > .*$/m, "")
     .replace(/^# .*$/m, "")

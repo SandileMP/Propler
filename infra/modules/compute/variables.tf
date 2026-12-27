@@ -60,6 +60,15 @@ variable "field_encryption_secret_arn" {
   type = string
 }
 
+variable "jobs_secret_arn" {
+  type = string
+}
+
+variable "malware_scan" {
+  type    = string
+  default = "stub"
+}
+
 variable "documents_bucket_arn" {
   type = string
 }

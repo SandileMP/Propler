@@ -4,6 +4,7 @@ environment                 = "prod"
 domain_name                 = "propler.co.za"
 dns_enabled                 = false
 hosted_zone_lookup          = false
+enable_guardduty_malware    = false
 hosted_zone_id              = ""
 alarm_email                 = "ops-alerts@example.com"
 monthly_budget_usd          = 150

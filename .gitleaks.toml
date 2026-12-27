@@ -1,0 +1,6 @@
+title = "propler"
+
+[allowlist]
+paths = [
+  '''package-lock.json''',
+]

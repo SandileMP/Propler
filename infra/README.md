@@ -2,7 +2,9 @@
 
 Terraform for Sandile Phensulo's AWS account `564663679712`. Nothing in this directory has been applied.
 
-The application, database and uploaded documents stay in `af-south-1` (Cape Town). The stack does not register `propler.co.za` and does not create the hosted zone.
+The application, database and uploaded documents stay in `af-south-1` (Cape Town). The stack does not register `propler.co.za` and does not create the hosted zone. The hosted zone is read by name only when `hosted_zone_lookup` or `dns_enabled` is true. Leave lookup off while Route 53 registration is still processing.
+
+EventBridge Scheduler posts the daily reminder job to `/api/internal/reminders`. GuardDuty Malware Protection stays off until `enable_guardduty_malware` is set. The task sends OpenTelemetry traces to an ADOT sidecar, which exports to X-Ray. Nothing in this directory has been applied.
 
 ## Layout
 

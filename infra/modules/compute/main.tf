@@ -118,6 +118,7 @@ data "aws_iam_policy_document" "execution" {
       var.db_secret_arn,
       var.paystack_secret_arn,
       var.field_encryption_secret_arn,
+      var.jobs_secret_arn,
     ]
   }
 
@@ -170,6 +171,17 @@ data "aws_iam_policy_document" "task" {
     ]
     resources = [var.ses_identity_arn]
   }
+
+  statement {
+    sid = "TraceExport"
+    actions = [
+      "xray:PutTraceSegments",
+      "xray:PutTelemetryRecords",
+      "xray:GetSamplingRules",
+      "xray:GetSamplingTargets",
+    ]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_role_policy" "task" {
@@ -193,9 +205,27 @@ resource "aws_ecs_task_definition" "app" {
   }
 
   container_definitions = jsonencode([{
+    name      = "otel"
+    image     = "public.ecr.aws/aws-observability/aws-otel-collector:v0.43.3"
+    essential = true
+    command   = ["--config=/etc/ecs/ecs-default-config.yaml"]
+    portMappings = [{
+      containerPort = 4318
+      protocol      = "tcp"
+    }]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.app.name
+        awslogs-region        = var.region
+        awslogs-stream-prefix = "otel"
+      }
+    }
+  }, {
     name      = "app"
     image     = "${aws_ecr_repository.app.repository_url}:${var.image_tag}"
     essential = true
+    dependsOn = [{ containerName = "otel", condition = "START" }]
     portMappings = [{
       containerPort = 3000
       protocol      = "tcp"
@@ -215,6 +245,12 @@ resource "aws_ecs_task_definition" "app" {
       { name = "SES_CONFIGURATION_SET", value = var.ses_configuration_set },
       { name = "SITE_ORIGIN", value = var.site_origin },
       { name = "PAYMENT_PROVIDER", value = "paystack" },
+      { name = "KYC_PROVIDER", value = "sample" },
+      { name = "MALWARE_SCAN", value = var.malware_scan },
+      { name = "OTEL_ENABLED", value = "1" },
+      { name = "OTEL_SERVICE_NAME", value = var.name },
+      { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = "http://127.0.0.1:4318" },
+      { name = "ERROR_CAPTURE", value = "0" },
     ]
     secrets = [
       { name = "DB_USER", valueFrom = "${var.db_secret_arn}:username::" },
@@ -222,6 +258,8 @@ resource "aws_ecs_task_definition" "app" {
       { name = "PAYSTACK_SECRET_KEY", valueFrom = "${var.paystack_secret_arn}:PAYSTACK_SECRET_KEY::" },
       { name = "PAYSTACK_PUBLIC_KEY", valueFrom = "${var.paystack_secret_arn}:PAYSTACK_PUBLIC_KEY::" },
       { name = "FIELD_ENCRYPTION_KEY", valueFrom = var.field_encryption_secret_arn },
+      { name = "REMINDER_JOB_SECRET", valueFrom = "${var.jobs_secret_arn}:REMINDER_JOB_SECRET::" },
+      { name = "SCAN_JOB_SECRET", valueFrom = "${var.jobs_secret_arn}:SCAN_JOB_SECRET::" },
     ]
     logConfiguration = {
       logDriver = "awslogs"

@@ -112,6 +112,8 @@ module "compute" {
   field_encryption_secret_arn = module.secrets.field_encryption_secret_arn
   documents_bucket_arn        = module.documents.bucket_arn
   documents_bucket_name       = module.documents.bucket_name
+  jobs_secret_arn             = module.secrets.jobs_secret_arn
+  malware_scan                = var.enable_guardduty_malware ? "guardduty" : "stub"
   kms_key_arn                 = module.kms.key_arn
   ses_identity_arn            = module.email.identity_arn
   ses_from_address            = module.email.from_address
@@ -132,6 +134,57 @@ module "observability" {
   db_instance_id          = module.database.instance_id
   monthly_budget_usd      = var.monthly_budget_usd
   tags                    = local.tags
+}
+
+module "jobs" {
+  source          = "../../modules/jobs"
+  name            = local.name
+  site_origin     = local.site_origin
+  reminder_secret = module.secrets.reminder_job_secret
+  tags            = local.tags
+}
+
+resource "aws_guardduty_detector" "this" {
+  count  = var.enable_guardduty_malware ? 1 : 0
+  enable = true
+  tags   = local.tags
+}
+
+resource "aws_guardduty_malware_protection_plan" "documents" {
+  count = var.enable_guardduty_malware ? 1 : 0
+  role  = aws_iam_role.guardduty_malware[0].arn
+
+  protected_resource {
+    s3_bucket {
+      bucket_name = module.documents.bucket_name
+    }
+  }
+
+  actions {
+    tagging {
+      status = "ENABLED"
+    }
+  }
+
+  tags = local.tags
+}
+
+data "aws_iam_policy_document" "guardduty_malware_assume" {
+  count = var.enable_guardduty_malware ? 1 : 0
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["malware-protection-plan.guardduty.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "guardduty_malware" {
+  count              = var.enable_guardduty_malware ? 1 : 0
+  name               = "${local.name}-guardduty-malware"
+  assume_role_policy = data.aws_iam_policy_document.guardduty_malware_assume[0].json
+  tags               = local.tags
 }
 
 module "cicd" {
