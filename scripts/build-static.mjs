@@ -135,6 +135,34 @@ writeFileSync(
 
 writeFileSync(join(out, "robots.txt"), readFileSync(join(root, "public", "robots.txt")));
 
+const launchCanonicals = {
+  "register-a-company/index.html": "https://propler.co.za/register-a-company",
+  "how-to-register-a-company/index.html": "https://propler.co.za/how-to-register-a-company",
+  "cipc-annual-returns/index.html": "https://propler.co.za/cipc-annual-returns",
+  "compliance/index.html": "https://propler.co.za/compliance",
+  "after-registering-a-company/index.html": "https://propler.co.za/after-registering-a-company",
+  "guides/csd-registration/index.html": "https://propler.co.za/guides/csd-registration",
+  "guides/b-bbee-affidavit/index.html": "https://propler.co.za/guides/b-bbee-affidavit",
+  "beneficial-ownership/index.html": "https://propler.co.za/beneficial-ownership",
+  "company-registration-cost/index.html": "https://propler.co.za/company-registration-cost",
+  "sars-company-registration/index.html": "https://propler.co.za/sars-company-registration",
+  "business-email/index.html": "https://propler.co.za/business-email",
+  "uif-coida-registration/index.html": "https://propler.co.za/uif-coida-registration",
+  "vat-registration/index.html": "https://propler.co.za/vat-registration",
+  "co-za-domain/index.html": "https://propler.co.za/co-za-domain",
+  "credit-score/good-credit-score/index.html": "https://propler.co.za/credit-score/good-credit-score",
+};
+
+for (const [file, canonical] of Object.entries(launchCanonicals)) {
+  const path = join(out, file);
+  let html = readFileSync(path, "utf8");
+  html = html.replace(/rel="canonical" href="[^"]+"/, `rel="canonical" href="${canonical}"`);
+  html = html.replace(/property="og:url" content="[^"]+"/, `property="og:url" content="${canonical}"`);
+  html = html.replace(/hrefLang="en-ZA" href="[^"]+"/, `hrefLang="en-ZA" href="${canonical}"`);
+  html = html.replace(/hrefLang="x-default" href="[^"]+"/, `hrefLang="x-default" href="${canonical}"`);
+  writeFileSync(path, html);
+}
+
 const required = [
   "index.html",
   "404.html",
@@ -260,6 +288,9 @@ if (!credit.includes("This article is general information only")) {
 const register = readFileSync(join(out, "register-a-company/index.html"), "utf8");
 if (!register.includes("<title>Propler Company Registration in South Africa | Pty Ltd</title>") && !register.includes("Propler Company Registration in South Africa | Pty Ltd")) {
   failures.push("register page title does not match the SEO spec");
+}
+if (!register.includes('rel="canonical" href="https://propler.co.za/register-a-company"')) {
+  failures.push("register page canonical does not match the SEO spec");
 }
 if (!register.includes("Register a company in South Africa")) failures.push("register page H1 does not match the SEO spec");
 if (!register.includes("Written by Sandile Phensulo") || !register.includes("Reviewed by Sandile Phensulo")) {

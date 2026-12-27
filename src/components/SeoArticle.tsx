@@ -187,9 +187,7 @@ function LaunchArticle({ launch }: { launch: NonNullable<ReturnType<typeof launc
       </nav>
       <H1>{launch.h1}</H1>
       {launch.draft ? <DraftBanner>Draft. This guide is not published while a fact is still marked for checking.</DraftBanner> : null}
-      <p className="small">
-        Written by {launch.author} | Reviewed by {launch.reviewer} | Published: {formatReviewed(launch.datePublished)} | Last reviewed: {formatReviewed(launch.lastReviewed)}
-      </p>
+      <p className="small">{`Written by ${launch.author} | Reviewed by ${launch.reviewer} | Published: ${formatReviewed(launch.datePublished)} | Last reviewed: ${formatReviewed(launch.lastReviewed)}`}</p>
       <div className="seo-body" dangerouslySetInnerHTML={{ __html: launch.html }} />
       <ComingSoonNotice />
     </article>
