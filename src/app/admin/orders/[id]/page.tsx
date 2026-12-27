@@ -34,6 +34,15 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         <div className="field"><label htmlFor="registered_on">Registration date</label><input id="registered_on" name="registered_on" type="date" /></div>
         <button className="primary" type="submit">Update status</button>
       </form>
+      <form className="card" method="post" action="/api/admin/cor" encType="multipart/form-data">
+        <input type="hidden" name="order_id" value={order.id} />
+        <div className="field">
+          <label htmlFor="certificate">CoR 14.3</label>
+          <input id="certificate" name="certificate" type="file" accept="application/pdf,image/jpeg,image/png" required />
+        </div>
+        <p>Upload the registration certificate before marking the company registered. Filing stays manual.</p>
+        <button className="primary" type="submit">Upload CoR 14.3</button>
+      </form>
       <H2>Audit trail</H2>
       <ul>{events.map((event) => <li key={event.created_at + event.action}>{event.action}: {event.detail}</li>)}</ul>
     </div>

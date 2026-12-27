@@ -13,6 +13,14 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!staff && (!session || session.customer.id !== doc.customer_id)) {
     return new Response("Not found", { status: 404 });
   }
+  const { writeAudit } = await import("@/lib/audit");
+  await writeAudit({
+    actor: viewer.verified ? viewer.sub : session?.customer.id || "unknown",
+    action: "document_download",
+    entityType: "document",
+    entityId: doc.id,
+    after: { filename: doc.filename },
+  });
   const bytes = await readDocumentBytes(doc);
   return new Response(new Uint8Array(bytes), {
     headers: {

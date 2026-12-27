@@ -6,6 +6,37 @@ import { sql, sqlOne } from "@/lib/db";
 import { canTransitionFiling, filingStatuses } from "@/lib/status";
 import { cleanText } from "@/lib/validation";
 
+async function filingBlocker(orderId: string | null): Promise<string | null> {
+  if (!orderId) return null;
+  const order = await sqlOne<{ status: string; application_id: string | null }>(
+    "select status, application_id from orders where id = $1",
+    [orderId],
+  );
+  if (!order) return "Order not found";
+  const payment = await sqlOne<{ status: string }>(
+    "select status from payments where order_id = $1 order by created_at desc limit 1",
+    [orderId],
+  );
+  if (payment?.status !== "paid") return "Payment must be verified before filing.";
+  if (!order.application_id) return null;
+  const pendingKyc = await sqlOne<{ count: string }>(
+    `select count(*)::text as count
+     from application_people ap
+     join person_kyc k on k.person_id = ap.person_id
+     where ap.application_id = $1 and ap.role = 'director' and k.status <> 'verified'`,
+    [order.application_id],
+  );
+  if (Number(pendingKyc?.count ?? 0) > 0) return "Each director must be verified before filing.";
+  const mandate = await sqlOne<{ id: string }>("select id from mandates where application_id = $1", [order.application_id]);
+  if (!mandate) return "The filing mandate is missing.";
+  const owner = await sqlOne<{ id: string }>(
+    "select id from beneficial_owners where application_id = $1 and length(trim(full_name)) > 1",
+    [order.application_id],
+  );
+  if (!owner) return "Beneficial ownership details are missing.";
+  return null;
+}
+
 export async function POST(request: Request) {
   const blocked = csrfFailure(request);
   if (blocked) return blocked;
@@ -30,12 +61,14 @@ export async function POST(request: Request) {
   }
   const action = String(form.get("action") ?? "");
   if (action === "claim") {
-    if (task.assignee_sub && task.assignee_sub !== staff.sub) return new Response("Already claimed", { status: 409 });
     const next = task.status === "ready" ? "in_progress" : task.status;
-    await sql(
-      "update compliance_tasks set assignee_sub = $2, assigned_at = now(), status = $3, lock_token = $4, sla_due_at = coalesce(sla_due_at, now() + interval '2 days'), updated_at = now() where id = $1",
+    const claimed = await sqlOne<{ id: string }>(
+      `update compliance_tasks set assignee_sub = $2, assigned_at = now(), status = $3, lock_token = $4, sla_due_at = coalesce(sla_due_at, now() + interval '2 days'), updated_at = now()
+       where id = $1 and (assignee_sub is null or assignee_sub = $2)
+       returning id`,
       [taskId, staff.sub, next, randomUUID()],
     );
+    if (!claimed) return new Response("Already claimed", { status: 409 });
     await writeAudit({
       actor: staff.sub,
       action: "task_claim",
@@ -46,6 +79,11 @@ export async function POST(request: Request) {
       after: { status: next, assignee: staff.sub },
     });
   } else {
+    if (task.assignee_sub !== staff.sub) return new Response("Claim this task before filing it.", { status: 409 });
+    if (action === "submitted" || action === "accepted") {
+      const blocker = await filingBlocker(task.order_id);
+      if (blocker) return new Response(blocker, { status: 409 });
+    }
     const reference = cleanText(form.get("reference"), 80);
     if (action === "accepted" && reference.length < 2) return new Response("Authority reference required", { status: 400 });
     const known = (filingStatuses as readonly string[]).includes(task.status);

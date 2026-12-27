@@ -64,6 +64,9 @@ export class SampleKycProvider implements KycProvider {
 
 export function getKycProvider(): KycProvider {
   const selected = process.env.KYC_PROVIDER?.trim() || "sample";
+  if (process.env.LAUNCH_MODE === "live" && selected === "sample") {
+    throw new Error("The sample KYC adapter cannot run when launch mode is live.");
+  }
   if (selected !== "sample") {
     throw new Error(`KYC provider "${selected}" is not wired yet. Set KYC_PROVIDER=sample or add an adapter.`);
   }

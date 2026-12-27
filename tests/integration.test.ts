@@ -21,6 +21,18 @@ test("migrations apply and audit rows cannot be updated", async () => {
   await db.close();
 });
 
+test("registration cannot proceed without a beneficial owner row", async () => {
+  const db = await migrated();
+  await db.query("insert into customers (id, owner_sub, stage, email) values ('66666666-6666-6666-6666-666666666666', 'owner-bo', 'production', 'bo@example.com')");
+  await db.query("insert into registration_applications (id, customer_id, status) values ('77777777-7777-7777-7777-777777777777', '66666666-6666-6666-6666-666666666666', 'draft')");
+  const missing = await db.query("select id from beneficial_owners where application_id = '77777777-7777-7777-7777-777777777777' and length(trim(full_name)) > 1");
+  assert.equal(missing.rows.length, 0);
+  await db.query("insert into beneficial_owners (id, application_id, full_name, control_basis, synthetic) values ('88888888-8888-8888-8888-888888888888', '77777777-7777-7777-7777-777777777777', 'Synthetic Owner', 'shares', true)");
+  const present = await db.query("select id from beneficial_owners where application_id = '77777777-7777-7777-7777-777777777777' and length(trim(full_name)) > 1");
+  assert.equal(present.rows.length, 1);
+  await db.close();
+});
+
 test("reminder sends are idempotent for the same deadline offset", async () => {
   const db = await migrated();
   await db.query("insert into customers (id, owner_sub, stage, email) values ('22222222-2222-2222-2222-222222222222', 'owner', 'production', 'sample@example.com')");

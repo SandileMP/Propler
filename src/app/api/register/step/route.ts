@@ -81,16 +81,20 @@ export async function POST(request: Request) {
 
   if (step === "company") {
     const shares = Number(form.get("shares") ?? 0);
+    const holder = cleanText(form.get("holder"), 160);
+    const beneficialOwner = cleanText(form.get("bo"), 160);
     if (!Number.isInteger(shares) || shares <= 0) return back("Issued shares must be a positive whole number.");
+    if (holder.length < 2) return back("Enter the shareholder name.");
+    if (beneficialOwner.length < 2) return back("Enter the beneficial owner name.");
     await sql("delete from shareholdings where application_id = $1", [id]);
     await sql(
       "insert into shareholdings (id, application_id, holder_name, share_count, synthetic) values ($1,$2,$3,$4,true)",
-      [randomUUID(), id, cleanText(form.get("holder")), shares],
+      [randomUUID(), id, holder, shares],
     );
     await sql("delete from beneficial_owners where application_id = $1", [id]);
     await sql(
       "insert into beneficial_owners (id, application_id, full_name, control_basis, synthetic) values ($1,$2,$3,'shares',true)",
-      [randomUUID(), id, cleanText(form.get("bo"))],
+      [randomUUID(), id, beneficialOwner],
     );
     await updateApplication(id, session.customer.id, {
       company_details: {

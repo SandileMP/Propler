@@ -27,6 +27,8 @@ export async function saveUploadedDocument(input: {
   mime: string;
   bytes: Buffer;
   uploadedBy: string;
+  orderId?: string | null;
+  companyId?: string | null;
 }): Promise<string> {
   const id = randomUUID();
   const storage = getDocumentStorage();
@@ -40,12 +42,13 @@ export async function saveUploadedDocument(input: {
        values ($1,$2,$3,$4,$5,$6,null,$7,'s3',$8,'ready',$9,$10)`,
       [id, input.customerId, input.kind, filename, input.mime, input.bytes.length, input.uploadedBy, key, scan.status, scan.detail],
     );
+    await sql("update documents set order_id = $2, company_id = $3 where id = $1", [id, input.orderId ?? null, input.companyId ?? null]);
     return id;
   }
   await sql(
-    `insert into documents (id, customer_id, kind, filename, mime, byte_size, content, uploaded_by, storage_provider, upload_status, scan_status, scan_detail)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,'database','ready',$9,$10)`,
-    [id, input.customerId, input.kind, filename, input.mime, input.bytes.length, input.bytes, input.uploadedBy, scan.status, scan.detail],
+    `insert into documents (id, customer_id, order_id, company_id, kind, filename, mime, byte_size, content, uploaded_by, storage_provider, upload_status, scan_status, scan_detail)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'database','ready',$11,$12)`,
+    [id, input.customerId, input.orderId ?? null, input.companyId ?? null, input.kind, filename, input.mime, input.bytes.length, input.bytes, input.uploadedBy, scan.status, scan.detail],
   );
   return id;
 }

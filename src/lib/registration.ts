@@ -191,6 +191,16 @@ export async function checkoutBlocker(applicationId: string): Promise<string | n
   }
   const mandate = await sqlOne<{ id: string }>("select id from mandates where application_id = $1", [applicationId]);
   if (!mandate) return "Record the filing mandate before payment.";
+  const holding = await sqlOne<{ id: string }>(
+    "select id from shareholdings where application_id = $1 and length(trim(holder_name)) > 1",
+    [applicationId],
+  );
+  if (!holding) return "Record the shareholder before payment.";
+  const owner = await sqlOne<{ id: string }>(
+    "select id from beneficial_owners where application_id = $1 and length(trim(full_name)) > 1",
+    [applicationId],
+  );
+  if (!owner) return "Record the beneficial owner before payment.";
   return null;
 }
 

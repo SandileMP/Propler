@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SampleKycProvider } from "../src/lib/kyc/sample.ts";
+import { getKycProvider, SampleKycProvider } from "../src/lib/kyc/sample.ts";
 import { isValidSaId } from "../src/lib/validation.ts";
 
 test("accepts a synthetic SA ID with a valid checksum and rejects a bad one", () => {
@@ -16,4 +16,15 @@ test("sandbox KYC fails a bad checksum and sends a passing check to liveness rev
   assert.equal(passed.status, "passed");
   const liveness = await provider.startLiveness({ fullName: "Sample Director", idKind: "sa_id", idNumber: "8001015009087" });
   assert.equal(liveness.status, "review");
+});
+
+test("live launch mode refuses the sample KYC adapter", () => {
+  const previous = process.env.LAUNCH_MODE;
+  process.env.LAUNCH_MODE = "live";
+  try {
+    assert.throws(() => getKycProvider(), /sample KYC adapter cannot run/);
+  } finally {
+    if (previous === undefined) delete process.env.LAUNCH_MODE;
+    else process.env.LAUNCH_MODE = previous;
+  }
 });

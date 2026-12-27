@@ -19,11 +19,12 @@ export async function POST(request: Request) {
   );
   if (!task || supplier.length < 3) return new Response("Not found", { status: 404 });
   const plus = await companyHasEntitlement(task.company_id, "csd");
+  if (!plus) {
+    return new Response("Base does not include assisted CSD registration. Upgrade to Plus to request that help.", { status: 403 });
+  }
   await sql(
     "update compliance_tasks set status = 'accepted', customer_note = $2, updated_at = now() where id = $1",
-    [taskId, plus
-      ? `Supplier number ${supplier} recorded for a Plus subscription. No CSD password or OTP was stored.`
-      : `Customer recorded supplier number ${supplier}. Base subscriptions stay customer-led for CSD.`],
+    [taskId, `Supplier number ${supplier} recorded for a Plus subscription. No CSD password or OTP was stored.`],
   );
   return Response.redirect(new URL(`/app/companies/${task.company_id}/tasks/${taskId}`, request.url), 303);
 }
