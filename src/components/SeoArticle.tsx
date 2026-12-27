@@ -9,7 +9,7 @@ import { childPages } from "@/content/seo-pages";
 import { primaryCta } from "@/lib/cta";
 import { absoluteUrl, siteOrigin } from "@/config/origin";
 import { H1, H2 } from "@/components/Heading";
-import { launchSeo } from "@/lib/launch-seo";
+import { formatReviewed, launchSeo } from "@/lib/launch-seo";
 
 function graph(page: SeoPage) {
   const origin = siteOrigin();
@@ -96,7 +96,7 @@ function graph(page: SeoPage) {
 
 export function SeoArticle({ page }: { page: SeoPage }) {
   const launch = launchSeo(page.path);
-  if (launch) return <LaunchArticle page={page} launch={launch} />;
+  if (launch) return <LaunchArticle launch={launch} />;
   const cta = primaryCta();
   const children = childPages(page.path).filter((child) => child.path !== "/guides/csd-registration");
   return (
@@ -168,26 +168,27 @@ export function SeoArticle({ page }: { page: SeoPage }) {
   );
 }
 
-function LaunchArticle({ page, launch }: { page: SeoPage; launch: NonNullable<ReturnType<typeof launchSeo>> }) {
-  const cta = primaryCta();
-  const graphData = graph({ ...page, h1: launch.h1, faqs: launch.faqs });
+function LaunchArticle({ launch }: { launch: NonNullable<ReturnType<typeof launchSeo>> }) {
   return (
     <article className="wrap">
-      <JsonLd data={graphData} />
+      <JsonLd data={launch.jsonLd} />
       <nav className="crumbs" aria-label="Breadcrumb">
         <ol>
-          <li><a href="/">Home</a></li>
-          {page.hub ? <li><a href={page.hub}>{page.hubLabel}</a></li> : null}
-          <li aria-current="page">{launch.h1}</li>
+          {launch.breadcrumb.map((crumb, index) => {
+            const last = index === launch.breadcrumb.length - 1;
+            const href = crumb.url.replace("https://propler.co.za", "") || "/";
+            return (
+              <li key={crumb.url} aria-current={last ? "page" : undefined}>
+                {last ? crumb.name : <a href={href}>{crumb.name}</a>}
+              </li>
+            );
+          })}
         </ol>
       </nav>
       <H1>{launch.h1}</H1>
-      <p className="small">Written by Sandile Phensulo. Reviewed by Sandile Phensulo. Last reviewed: 27 December 2026.</p>
-      {page.path.startsWith("/credit-score") ? (
-        <p className="note">This article is general information only. It is not credit, financial or legal advice. {brand.name} is not a credit provider or a credit bureau. {brand.name} does not provide loans, make credit decisions, repair credit or provide debt counselling.</p>
-      ) : null}
+      {launch.draft ? <DraftBanner>Draft. This guide is not published while a fact is still marked for checking.</DraftBanner> : null}
+      <p className="small">Last reviewed: {formatReviewed(launch.lastReviewed)}.</p>
       <div className="seo-body" dangerouslySetInnerHTML={{ __html: launch.html }} />
-      <p><a className="btn btn-primary" href={cta.href}>{cta.label}</a></p>
       <ComingSoonNotice />
     </article>
   );
@@ -198,7 +199,7 @@ export function seoMetadata(page: SeoPage) {
   const url = launch?.canonical || absoluteUrl(page.path);
   const title = launch?.title || `${page.title} | ${brand.name}`;
   const description = launch?.description || page.description;
-  const index = true;
+  const index = launch?.index ?? true;
   return {
     title: { absolute: title },
     description,
@@ -206,7 +207,7 @@ export function seoMetadata(page: SeoPage) {
       canonical: url,
       languages: { "en-ZA": url, "x-default": url },
     },
-    robots: { index, follow: true, "max-snippet": -1, "max-image-preview": "large" as const },
+    robots: { index, follow: index, "max-snippet": -1, "max-image-preview": "large" as const },
     openGraph: {
       title,
       description,

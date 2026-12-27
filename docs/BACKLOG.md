@@ -28,4 +28,4 @@ A later run asked for `docs/LAUNCH_STATUS.md` covering the PRD P0, P1 and P2 ite
 
 ## CSD guide
 
-`/guides/csd-registration` is published for the waitlist launch. The CSD claim is verified. Final go-live SEO copy is still queued and will replace the current markdown when it arrives.
+`/guides/csd-registration` stays a draft and is excluded from published builds until the [VERIFY] claim that direct CSD registration is free is confirmed or removed.

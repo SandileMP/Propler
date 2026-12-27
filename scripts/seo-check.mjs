@@ -90,7 +90,6 @@ const launchPaths = [
   "/cipc-annual-returns",
   "/compliance",
   "/after-registering-a-company",
-  "/guides/csd-registration",
   "/guides/b-bbee-affidavit",
   "/beneficial-ownership",
   "/company-registration-cost",
@@ -124,6 +123,12 @@ for (const page of pages) {
 }
 for (const path of launchPaths) {
   if (!linked.has(path)) failures.push(`Launch path is not linked from home, nav, footer or related pages: ${path}`);
+}
+if (!navSource.includes('"/credit-score/good-credit-score"')) {
+  failures.push("Footer or navigation does not link to /credit-score/good-credit-score");
+}
+if (homeSource.includes("/guides/csd-registration") || navSource.includes("/guides/csd-registration")) {
+  failures.push("Published navigation still links to the draft CSD guide");
 }
 for (const hub of ["/register-a-company", "/after-registering-a-company", "/compliance", "/business-email", "/pricing"]) {
   if (!homeSource.includes(`href="${hub}"`) && !navSource.includes(`"${hub}"`)) {

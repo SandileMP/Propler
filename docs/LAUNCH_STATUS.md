@@ -58,6 +58,18 @@ Checked 27 December 2026. The status file was first written at commit `c912091`.
 | P2-03 | not started | No CIPC API client exists. |
 | P2-04 | not started | No conversion, handling-time or renewal report exists. |
 
+## Editorial placeholders pending Sandile
+
+These values stay in `src/config/editorial.ts` and in the SEO front matter. They are omitted from public pages and from JSON-LD until Sandile confirms them.
+
+| Item | Config value | Public output |
+| --- | --- | --- |
+| Author | `[AUTHOR]` | Omitted. No visible byline and no Article `author`. |
+| Reviewer | `[REVIEWER]` | Omitted. No visible reviewer line. |
+| Publication date | `[PUBLISHED DATE]` | Omitted. No `datePublished`. Pages may show the front-matter last-reviewed date. |
+
+`/guides/csd-registration` is a draft. Direct CSD registration is still marked `[VERIFY]` as free. The route is excluded from the published static build, sitemap and `llms.txt`, and published pages do not link to it. The placeholder check fails if `[VERIFY]` appears in published output.
+
 ## Launch checklist
 
 Every checklist item remains unconfirmed for launch. The items above are the current evidence. Paid launch stays no-go while FIC, live Paystack keys, the PAIA manual, approved legal terms and Sandile's AWS approval are outstanding.

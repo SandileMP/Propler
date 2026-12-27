@@ -13,6 +13,8 @@ const patterns = [
   { name: "[PLACEHOLDER", files: /\.(html|txt|xml|js|json|css)$/, test: (text) => text.includes("[PLACEHOLDER") },
   { name: "[AUTHOR]", files: /\.(html|txt|xml|json)$/, test: (text) => text.includes("[AUTHOR]") },
   { name: "[REVIEWER]", files: /\.(html|txt|xml|json)$/, test: (text) => text.includes("[REVIEWER]") },
+  { name: "[VERIFY]", files: /\.(html|txt|xml|js|json)$/, test: (text) => text.includes("[VERIFY]") },
+  { name: "CSD guide link", files: /\.(html|txt|xml)$/, test: (text) => text.includes("/guides/csd-registration") },
   { name: "social placeholder", files: /\.(html|txt|xml|json)$/, test: (text) => /\[(LINKEDIN|TWITTER|FACEBOOK|INSTAGRAM|SOCIAL)[^\]]*\]/i.test(text) },
   { name: "RegNest", files: /\.(html|txt|xml|js|json|css)$/, test: (text) => /regnest/i.test(text) },
   { name: "sameAs", files: /\.(html|txt|xml|json)$/, test: (text) => text.includes("sameAs") },
@@ -92,6 +94,9 @@ export function validateJsonLd(dir) {
         }
         if ((node["@type"] === "Article" || node["@type"] === "WebPage") && node.publisher?.["@id"] !== "https://propler.co.za/#organization") {
           failures.push(`${relative(dir, file)} publisher is not the Propler organization`);
+        }
+        if (node["@type"] === "Article" && (node.author || node.datePublished)) {
+          failures.push(`${relative(dir, file)} Article still publishes an unconfirmed author or publication date`);
         }
         if (node["@type"] === "BreadcrumbList") {
           for (const item of node.itemListElement ?? []) {

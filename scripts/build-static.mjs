@@ -19,6 +19,7 @@ const excluded = [
   "src/app/editorial-policy",
   "src/app/affiliate-disclosure",
   "src/app/legal",
+  "src/app/guides/csd-registration",
   "src/app/favicon.ico",
   "src/app/logo.svg",
 ];
@@ -106,7 +107,6 @@ const sitemapPaths = [
   "/cipc-annual-returns",
   "/compliance",
   "/after-registering-a-company",
-  "/guides/csd-registration",
   "/guides/b-bbee-affidavit",
   "/beneficial-ownership",
   "/company-registration-cost",
@@ -151,7 +151,6 @@ const required = [
   "cipc-annual-returns/index.html",
   "compliance/index.html",
   "after-registering-a-company/index.html",
-  "guides/csd-registration/index.html",
   "guides/b-bbee-affidavit/index.html",
   "beneficial-ownership/index.html",
   "company-registration-cost/index.html",
@@ -172,7 +171,7 @@ if (missing.length) {
   process.exit(1);
 }
 
-const forbiddenPaths = ["app", "admin", "api", "start", "login", "legal"];
+const forbiddenPaths = ["app", "admin", "api", "start", "login", "legal", "guides/csd-registration"];
 for (const relativePath of forbiddenPaths) {
   if (existsSync(join(out, relativePath))) {
     console.error(`Static export still contains ${relativePath}`);
@@ -215,7 +214,12 @@ for (const file of walkFiles(out)) {
 }
 
 const sitemap = readFileSync(join(out, "sitemap.xml"), "utf8");
-if (!sitemap.includes("https://propler.co.za/guides/csd-registration")) failures.push("sitemap.xml is missing the CSD guide");
+if (sitemap.includes("/guides/csd-registration")) failures.push("sitemap.xml still lists the draft CSD guide");
+if (llmsIncludesCsd()) failures.push("llms.txt still lists the draft CSD guide");
+
+function llmsIncludesCsd() {
+  return readFileSync(join(out, "llms.txt"), "utf8").includes("/guides/csd-registration");
+}
 if (sitemap.includes("/app") || sitemap.includes("/admin")) failures.push("sitemap.xml includes a private route");
 
 const robots = readFileSync(join(out, "robots.txt"), "utf8");
@@ -250,12 +254,20 @@ for (const page of ["contact", "privacy", "terms", "paia", "ecta", "refunds"]) {
 const llms = readFileSync(join(out, "llms.txt"), "utf8");
 requireNap("llms.txt", llms);
 
-const csd = readFileSync(join(out, "guides/csd-registration/index.html"), "utf8");
-if (/noindex/i.test(csd)) failures.push("CSD guide is still noindex");
-
 const credit = readFileSync(join(out, "credit-score/good-credit-score/index.html"), "utf8");
-if (!credit.includes("not a credit provider or a credit bureau")) {
-  failures.push("credit score page is missing the credit-provider disclaimer");
+if (!credit.includes("This article is general information only")) {
+  failures.push("credit score page is missing the credit disclaimer");
+}
+const register = readFileSync(join(out, "register-a-company/index.html"), "utf8");
+if (!register.includes("<title>Propler Company Registration in South Africa | Pty Ltd</title>") && !register.includes("Propler Company Registration in South Africa | Pty Ltd")) {
+  failures.push("register page title does not match the SEO spec");
+}
+if (!register.includes("Register a company in South Africa")) failures.push("register page H1 does not match the SEO spec");
+if (register.includes("Written by") || register.includes("datePublished")) failures.push("register page publishes an unconfirmed byline or publication date");
+if (!register.includes("launch pricing") && !register.includes("Launch pricing")) failures.push("register page prices are not labelled as launch pricing");
+const compliance = readFileSync(join(out, "compliance/index.html"), "utf8");
+if (!compliance.includes('href="/credit-score/good-credit-score"')) {
+  failures.push("a page other than the homepage is missing the credit score link");
 }
 
 const jsHas = (needle) => walkFiles(join(out, "_next")).some((file) => file.endsWith(".js") && readFileSync(file, "utf8").includes(needle));

@@ -82,7 +82,7 @@ export function WaitlistForm() {
   if (status === "saved") {
     return (
       <p className="ok" role="status" ref={confirmation} tabIndex={-1}>
-        You&apos;re on the Propler waitlist. We&apos;ll let you know when we open. In the meantime, read our free <a href="/credit-score/good-credit-score">credit score</a> and <a href="/guides/csd-registration">tender preparation</a> guides.
+        You&apos;re on the Propler waitlist. We&apos;ll let you know when we open. In the meantime, read our free <a href="/credit-score/good-credit-score">credit score guide</a>.
       </p>
     );
   }

@@ -29,6 +29,14 @@ test("placeholder check fails when a public file contains an injected placeholde
   assert.match(result.stderr, /\{BRAND\}/);
 });
 
+test("placeholder check fails when published output contains [VERIFY]", () => {
+  const dir = mkdtempSync(join(tmpdir(), "placeholder-verify-"));
+  writePublicFiles(dir, "<html><body>Direct registration is free [VERIFY].</body></html>");
+  const result = runCheck(dir);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /\[VERIFY\]/);
+});
+
 test("placeholder check passes a clean public file", () => {
   const dir = mkdtempSync(join(tmpdir(), "placeholder-clean-"));
   writePublicFiles(

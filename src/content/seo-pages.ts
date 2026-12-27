@@ -196,7 +196,6 @@ export const seoPages: SeoPage[] = [
     ],
     sources: [{ label: "CIPC BizPortal", href: "https://www.bizportal.gov.za/" }],
     related: [
-      { href: "/guides/csd-registration", label: "CSD registration" },
       { href: "/sars-company-registration", label: "SARS income tax for companies" },
       { href: "/compliance", label: "Ongoing business compliance" },
     ],
@@ -268,7 +267,6 @@ export const seoPages: SeoPage[] = [
       { label: "B-BBEE Commission FAQ", href: "https://www.bbbeecommission.co.za/frequently-asked-questions/how-can-a-measured-entity-obtain-a-b-bbee-certificate/" },
     ],
     related: [
-      { href: "/guides/csd-registration", label: "CSD registration requirements" },
       { href: "/after-registering-a-company", label: "Steps after company registration" },
     ],
   }),
