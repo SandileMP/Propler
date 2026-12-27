@@ -20,8 +20,8 @@ export default async function BillingPage() {
      where o.customer_id = $1 order by p.created_at desc`,
     [session.customer.id],
   );
-  const subs = await sql<{ id: string; status: string; price_cents: number; tier: string; product_kind: string; quantity: number; paystack_subscription_code: string; current_period_end: string | null }>(
-    "select id, status, price_cents, tier, product_kind, quantity, paystack_subscription_code, current_period_end from subscriptions where customer_id = $1 order by created_at desc",
+  const subs = await sql<{ id: string; company_id: string; status: string; price_cents: number; tier: string; product_kind: string; quantity: number; paystack_subscription_code: string; current_period_end: string | null }>(
+    "select id, company_id, status, price_cents, tier, product_kind, quantity, paystack_subscription_code, current_period_end from subscriptions where customer_id = $1 order by created_at desc",
     [session.customer.id],
   );
   const manageLinks = new Map<string, string>();
@@ -60,6 +60,9 @@ export default async function BillingPage() {
               </p>
               {notice ? <p className="note">{notice}</p> : null}
               {manage ? <p><a href={manage}>Update card on Paystack</a></p> : null}
+              {sub.product_kind === "compliance" && sub.tier === "base" && (sub.status === "active" || sub.status === "past_due") ? (
+                <p><a href={`/app/companies/${sub.company_id}/subscribe`}>Change Base or Plus</a></p>
+              ) : null}
               {sub.status === "active" || sub.status === "past_due" ? (
                 <form method="post" action="/api/subscription/cancel">
                   <input type="hidden" name="subscription_id" value={sub.id} />
