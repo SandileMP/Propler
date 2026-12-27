@@ -1,6 +1,7 @@
 import { brand } from "@/config/brand";
 import { H1, H2 } from "@/components/Heading";
 import { SiteJsonLd } from "@/components/SiteJsonLd";
+import { Nap } from "@/components/Nap";
 import { pageMetadata } from "@/lib/page-meta";
 
 export const metadata = {
@@ -26,7 +27,8 @@ export default function TermsPage() {
       <H2>Information</H2>
       <p>Guides are general information, not legal, tax or credit advice. CIPC, SARS and other authorities decide official filings. We do not guarantee an approval time. Any timing we mention is a target only.</p>
       <H2>Contact</H2>
-      <p>Questions about these terms can be sent through the <a href="/contact">contact form</a>.</p>
+      <Nap />
+      <p>Questions about these terms can be sent to {brand.supportEmail}, on {brand.phone}, or through the <a href="/contact">contact form</a>.</p>
       <p>These terms are governed by the law of South Africa.</p>
     </div>
   );

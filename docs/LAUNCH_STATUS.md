@@ -29,25 +29,25 @@ Checked 27 December 2026. The status file was first written at commit `c912091`.
 | P0-10 | partial | Terraform, security headers, structured logs and append-only audit exist. Staff MFA is not implemented. No secret values were found in the tracked tree during the earlier gitleaks scan. AWS has not been applied. Backup restore is untested. |
 | P0-11 | partial | Consent events store purpose, time and version `2026-12`. Marketing checkboxes are unticked by default. Privacy requests have a 30-day queue. Retention deletion currently covers waitlist and contact rows only. FICA hold and full expiry deletion are not implemented. `tests/integration.test.ts` covers the 30-day due date and admin-only deletion. |
 | P0-12 | blocked on Sandile | Information Officer in config is Sandile Phensulo. Registration with the Information Regulator, operator agreements and the breach runbook are not recorded. |
-| P0-13 | partial | `/privacy`, `/terms`, `/refunds` and `/paia` load from the footer. Terms, privacy and refunds are marked draft. The PAIA manual is unpublished. Public pages currently omit address, phone and email. No ECTA section 43 page was found. VAT wording is still unconfirmed in `src/config/pricing.ts`. |
+| P0-13 | partial | `/privacy`, `/terms`, `/refunds`, `/paia` and `/ecta` load from the footer. Terms, privacy and refunds are marked draft. The PAIA manual is unpublished. Public pages read the confirmed address, phone, WhatsApp and support email from `src/config/brand.ts`. The support mailbox is not receiving mail yet. VAT wording is still unconfirmed in `src/config/pricing.ts`. |
 | P0-14 | blocked on Sandile | No named filing operator, CIPC customer code or delegated SARS access is recorded. |
 | P0-15 | blocked on Sandile | `docs/KYC_VENDORS.md` lists Smile ID, VerifyNow and Onfido. No vendor has been contracted. |
 | P0-16 | blocked on Sandile | Paystack business verification and live keys are not recorded. |
 | P0-17 | partial | Local lint, typecheck, unit tests, static build and placeholder proof passed earlier on this branch. `SECURITY_REVIEW.md` is written. No CI run link exists for `bc75289`. Open items include staff MFA, production rejection of the mock KYC adapter, and the in-memory rate limiter. |
-| P0-18 | blocked on Sandile | Address and phone are stored in `src/config/brand.ts` and are currently left off public pages. Support email stays unpublished. Written approval of terms, refunds and VAT wording is not in the repo. |
+| P0-18 | blocked on Sandile | Sandile confirmed the public address, phone, WhatsApp and support email, and those values are published from brand config. Written approval of terms, refunds and VAT wording is not in the repo. |
 | P0-19 | partial | `src/lib/compliance/calendar.ts` derives annual-return, beneficial-ownership, B-BBEE and tax reminders. `tests/calendar.test.ts` and the idempotent reminder test passed. Public holidays are seeded for 2026 and 2027. A reported ownership change does not yet create a beneficial-ownership task due in 10 business days. |
 
 ## P1
 
 | ID | Status | Evidence |
 | --- | --- | --- |
-| P1-01 | not started | Read-only DNS lookup on 27 December 2026: `propler.co.za` A `198.18.128.27`, `www.propler.co.za` A `198.18.128.28`. No MX, TXT, NS, SOA or DMARC answers were returned. No DNS switch has been made. |
+| P1-01 | not started | Read-only public DNS lookup on 27 December 2026: Route 53 nameservers, apex and `www` A records `3.162.112.28`, `3.162.112.46`, `3.162.112.96` and `3.162.112.124`. No MX, SPF, DKIM or DMARC answers. No DNS switch has been made. |
 | P1-02 | stubbed | Domain search is a placeholder. Operators update domain and mailbox status by hand. The add-on is not connected to a registrar. |
 | P1-03 | not started | Cookie consent exists. Funnel analytics do not. |
 | P1-04 | partial | The 15 launch pages, sitemap, robots.txt and placeholder check are in the static export. Search Console is not connected. `propler.co.za` is not serving this site. |
 | P1-05 | partial | The credit page is educational and says no paid affiliate links are published. A recorded National Credit Act review is missing. |
 | P1-06 | blocked on Sandile | No trademark or CIPC class check is recorded. |
-| P1-07 | blocked on Sandile | The support mailbox is not live. Homepage copy in `bc75289` is still a draft pending Sandile. |
+| P1-07 | blocked on Sandile | The support address is published. The mailbox is not live. Terraform plans SES receiving in `af-south-1`, encrypted 7-day storage and a forward to `sandilephensulo@gmail.com`. MX stays unpublished. Nothing has been applied. |
 
 ## P2
 

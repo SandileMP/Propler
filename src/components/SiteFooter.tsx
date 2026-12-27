@@ -1,5 +1,6 @@
 import { brand } from "@/config/brand";
 import { navigation } from "@/config/navigation";
+import { Nap } from "@/components/Nap";
 
 export function SiteFooter() {
   return (
@@ -17,6 +18,7 @@ export function SiteFooter() {
             </span>
           ))}
         </nav>
+        <Nap />
         <p className="footer-legal">
           Operated by {brand.legalName}, Reg No {brand.registrationNumber}. Private service, not affiliated with CIPC or SARS.
         </p>

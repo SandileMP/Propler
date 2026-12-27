@@ -1,3 +1,5 @@
+import { brand } from "@/config/brand";
+
 export const dynamic = "force-static";
 
 const body = `# Propler
@@ -65,6 +67,15 @@ All prices below are launch pricing. Services are launching soon and cannot yet 
 - [Terms and conditions](https://propler.co.za/terms)
 - [Refund and cancellation policy](https://propler.co.za/refunds)
 - [PAIA manual](https://propler.co.za/paia)
+- [ECTA disclosures](https://propler.co.za/ecta)
+
+## Contact
+
+- ${brand.legalName}
+- ${brand.address}
+- Phone: ${brand.phone}
+- WhatsApp: ${brand.whatsappUrl}
+- Email: ${brand.supportEmail}
 `;
 
 export function GET() {

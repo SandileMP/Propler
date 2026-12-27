@@ -2,8 +2,9 @@
  * Brand, legal identity and visual tokens.
  * Change this file to rename the product, swap the domain, logo or colours.
  * Domain stays propler.co.za. SITE_ORIGIN overrides the canonical origin.
- * Address, phone and WhatsApp stay in config. This draft leaves them off public pages.
- * The support mailbox is not live yet, so public pages must not show the email.
+ * Public pages read address, phone, WhatsApp and the support email from this file.
+ * Do not hard-code those values in templates. The support mailbox is not live until
+ * the inbound mail route is approved and applied.
  */
 export const brand = {
   name: "Propler",

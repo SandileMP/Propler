@@ -1,6 +1,7 @@
 import { brand } from "@/config/brand";
 import { H1, H2 } from "@/components/Heading";
 import { SiteJsonLd } from "@/components/SiteJsonLd";
+import { Nap } from "@/components/Nap";
 import { pageMetadata } from "@/lib/page-meta";
 
 export const metadata = {
@@ -19,6 +20,7 @@ export default function RefundsPage() {
       <H1>Refund and cancellation policy</H1>
       <p className="note">Effective on launch — draft, subject to review.</p>
       <p>{brand.legalName}, Reg No {brand.registrationNumber}, VAT No {brand.vatNumber}.</p>
+      <Nap />
       <H2>No payments yet</H2>
       <p>Propler is launching soon. No payments are taken on this website, and joining the waitlist does not create a charge.</p>
       <H2>When checkout opens</H2>

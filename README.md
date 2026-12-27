@@ -4,7 +4,7 @@ Private service for starting, running and growing a South African business: comp
 
 The brand name, domain, logo and colours live in `src/config/brand.ts`. The branch currently uses the name `Propler` and the host `propler.co.za`. SEO is still confirming the name with Sandile, and the domain is not purchased yet. `SITE_ORIGIN` overrides the canonical origin when the live host is known. Title tags, Organization JSON-LD, canonicals, the sitemap and `llms.txt` read those tokens.
 
-`src/config/seo.ts` has `failBuildOnBrandPlaceholders` on. The legal entity is Propler (Pty) Ltd, Reg No 2017/182674/07, VAT No 4930308939. The confirmed address, phone and WhatsApp are public. The support mailbox is not live, so public pages omit the email.
+`src/config/seo.ts` has `failBuildOnBrandPlaceholders` on. The legal entity is Propler (Pty) Ltd, Reg No 2017/182674/07, VAT No 4930308939. The confirmed address, phone, WhatsApp and support email are public and come from brand config. The support mailbox is not receiving mail yet.
 
 ## Architecture
 

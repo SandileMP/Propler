@@ -20,7 +20,7 @@ Paystack test-mode checkout, verified webhooks and subscription lifecycle stay b
 
 Cape Town Terraform for account 564663679712 is in `infra/` and has not been applied. A later plan may cover the unapplied stack. Do not apply without approval.
 
-Inbound mail for `support@propler.co.za` was also queued: SES receiving, encrypted short-retention storage, forwarding, and an MX record, after a read-only DNS inventory. SES receiving may be unavailable in af-south-1. That work is not part of the static launch.
+Inbound mail for `support@propler.co.za` is planned in `infra/modules/inbound-mail` and has not been applied. AWS lists SES receiving in `af-south-1`. The Gmail forward is a POPIA cross-border copy and still needs Sandile's decision. MX stays unpublished.
 
 ## PRD launch status
 

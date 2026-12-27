@@ -109,6 +109,7 @@ const published = new Set([
   "/terms",
   "/refunds",
   "/paia",
+  "/ecta",
   "/waitlist",
   ...launchPaths,
 ]);

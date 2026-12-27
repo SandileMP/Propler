@@ -50,6 +50,14 @@ output "ses_dkim_tokens" {
   value = module.email.dkim_tokens
 }
 
+output "inbound_mx_record" {
+  value = module.inbound_mail.inbound_mx_record
+}
+
+output "inbound_mx_published" {
+  value = module.inbound_mail.mx_published
+}
+
 output "hosted_zone_id" {
   value = local.hosted_zone_id
 }

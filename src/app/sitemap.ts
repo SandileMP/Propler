@@ -27,6 +27,7 @@ const launchPages = [
   "/terms",
   "/refunds",
   "/paia",
+  "/ecta",
   ...launchSeoPaths(),
 ];
 

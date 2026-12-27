@@ -316,6 +316,8 @@ th { font-size: 14px; }
 .footer-links > span { display: inline-flex; align-items: baseline; }
 .footer-links > span > span { padding: 0 8px; color: var(--text-muted); }
 .footer-legal { color: var(--text-muted); font-size: 14px; max-width: 46rem; }
+.nap { font-style: normal; margin: 1rem 0; }
+.nap p { margin: 0.2rem 0; }
 footer .wrap { padding: var(--space-6) 0; }
 .stack { display: grid; gap: var(--space-3); }
 @media (prefers-reduced-motion: reduce) {

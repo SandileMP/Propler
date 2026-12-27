@@ -23,4 +23,5 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
+infra/modules/inbound-mail/lambda/forward.zip
 

@@ -76,6 +76,20 @@ module "email" {
   tags           = local.tags
 }
 
+module "inbound_mail" {
+  source             = "../../modules/inbound-mail"
+  name               = local.name
+  account_id         = var.account_id
+  region             = var.region
+  domain_name        = var.domain_name
+  support_address    = "support@${var.domain_name}"
+  forward_to         = var.support_forward_to
+  dns_enabled        = var.dns_enabled
+  inbound_mx_enabled = var.inbound_mx_enabled
+  hosted_zone_id     = local.hosted_zone_id
+  tags               = local.tags
+}
+
 module "secrets" {
   source      = "../../modules/secrets"
   name        = local.name

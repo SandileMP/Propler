@@ -24,6 +24,18 @@ variable "dns_enabled" {
   default     = false
 }
 
+variable "inbound_mx_enabled" {
+  type        = bool
+  description = "Publish the apex MX record for SES receiving. Leave false until MX, SPF, DKIM and DMARC have been re-inventoried and Sandile approves the record. This flag never overwrites an existing MX record."
+  default     = false
+}
+
+variable "support_forward_to" {
+  type        = string
+  description = "Inbox that receives forwarded support mail. SES sandbox delivery requires this address to be verified until production access is granted."
+  default     = "sandilephensulo@gmail.com"
+}
+
 variable "hosted_zone_lookup" {
   type        = bool
   description = "Read the public hosted zone by domain name. Leave false while Route 53 registration is still processing. This stack never creates or buys the domain or the zone."

@@ -16,8 +16,14 @@ const patterns = [
   { name: "social placeholder", files: /\.(html|txt|xml|json)$/, test: (text) => /\[(LINKEDIN|TWITTER|FACEBOOK|INSTAGRAM|SOCIAL)[^\]]*\]/i.test(text) },
   { name: "RegNest", files: /\.(html|txt|xml|js|json|css)$/, test: (text) => /regnest/i.test(text) },
   { name: "sameAs", files: /\.(html|txt|xml|json)$/, test: (text) => text.includes("sameAs") },
-  { name: "support email", files: /\.(html|txt|xml|json)$/, test: (text) => text.includes("support@propler.co.za") },
 ];
+
+const nap = {
+  address: "733B Christiaan Street, Pretoria East, 0081, South Africa",
+  phone: "+27 65 815 2376",
+  email: "support@propler.co.za",
+  whatsapp: "https://wa.me/27658152376",
+};
 
 function walk(dir, files = []) {
   for (const name of readdirSync(dir)) {
@@ -60,9 +66,6 @@ export function validateJsonLd(dir) {
         failures.push(`${relative(dir, file)} JSON-LD contains Offer schema`);
       }
       if (serialized.includes("sameAs")) failures.push(`${relative(dir, file)} JSON-LD contains sameAs`);
-      if (serialized.includes("support@propler.co.za") || /"email"\s*:/.test(serialized)) {
-        failures.push(`${relative(dir, file)} JSON-LD publishes an email address`);
-      }
       const nodes = data["@graph"] ?? [data];
       for (const node of nodes) {
         if (node["@type"] === "Organization" && node.name === "Propler") {
@@ -71,6 +74,18 @@ export function validateJsonLd(dir) {
           if (node.subOrganization?.name !== "Probility") failures.push(`${relative(dir, file)} Organization is missing the Probility subsidiary`);
           if (node.vatID !== "4930308939") failures.push(`${relative(dir, file)} Organization is missing the VAT number`);
           if (node.identifier?.value !== "2017/182674/07") failures.push(`${relative(dir, file)} Organization is missing the registration number`);
+          if (node.address?.["@type"] !== "PostalAddress") failures.push(`${relative(dir, file)} Organization is missing a PostalAddress`);
+          if (node.address?.streetAddress !== "733B Christiaan Street") failures.push(`${relative(dir, file)} Organization street address is wrong`);
+          if (node.address?.addressLocality !== "Pretoria East") failures.push(`${relative(dir, file)} Organization locality is wrong`);
+          if (node.address?.postalCode !== "0081") failures.push(`${relative(dir, file)} Organization postal code is wrong`);
+          if (node.address?.addressCountry !== "ZA") failures.push(`${relative(dir, file)} Organization country is wrong`);
+          if (node.contactPoint?.["@type"] !== "ContactPoint") failures.push(`${relative(dir, file)} Organization is missing a ContactPoint`);
+          if (node.contactPoint?.contactType !== "customer support") failures.push(`${relative(dir, file)} ContactPoint type is wrong`);
+          if (node.contactPoint?.telephone !== "+27658152376") failures.push(`${relative(dir, file)} ContactPoint telephone is wrong`);
+          if (node.contactPoint?.email !== nap.email) failures.push(`${relative(dir, file)} ContactPoint email is wrong`);
+          if (node.contactPoint?.areaServed !== "ZA") failures.push(`${relative(dir, file)} ContactPoint areaServed is wrong`);
+          if (node.contactPoint?.availableLanguage !== "en") failures.push(`${relative(dir, file)} ContactPoint language is wrong`);
+          if (node.sameAs) failures.push(`${relative(dir, file)} Organization contains sameAs`);
         }
         if (node["@type"] === "Service" && node.provider?.["@id"] !== "https://propler.co.za/#organization") {
           failures.push(`${relative(dir, file)} Service provider is not the Propler organization`);
@@ -121,7 +136,7 @@ export function validatePublicFiles(dir) {
   }
   if (failures.length) return failures;
   const llms = readFileSync(join(dir, "llms.txt"), "utf8");
-  for (const needle of ["Propler", "Propler Consulting", "Probility", "Coming soon", "https://propler.co.za"]) {
+  for (const needle of ["Propler", "Propler Consulting", "Probility", "Coming soon", "https://propler.co.za", nap.address, nap.phone, nap.email, nap.whatsapp]) {
     if (!llms.includes(needle)) failures.push(`llms.txt is missing ${needle}`);
   }
   const robots = readFileSync(join(dir, "robots.txt"), "utf8");

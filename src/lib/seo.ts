@@ -27,6 +27,23 @@ export function organizationLd() {
       value: brand.registrationNumber,
     },
     areaServed: { "@type": "Country", name: "South Africa" },
+    email: brand.supportEmail,
+    telephone: brand.phoneE164,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: brand.streetAddress,
+      addressLocality: brand.addressLocality,
+      postalCode: brand.postalCode,
+      addressCountry: brand.addressCountry,
+    },
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      telephone: brand.phoneE164,
+      email: brand.supportEmail,
+      areaServed: "ZA",
+      availableLanguage: "en",
+    },
     brand: {
       "@type": "Brand",
       name: "Propler Consulting",

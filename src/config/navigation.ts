@@ -22,6 +22,7 @@ export const navigation = {
     { href: "/terms", label: "Terms and conditions" },
     { href: "/refunds", label: "Refund and cancellation policy" },
     { href: "/paia", label: "PAIA" },
+    { href: "/ecta", label: "ECTA disclosures" },
     { href: "/guides/csd-registration", label: "CSD registration" },
     { href: "/how-to-register-a-company", label: "How to register a company" },
     { href: "/company-registration-cost", label: "Company registration cost" },

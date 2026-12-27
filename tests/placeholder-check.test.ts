@@ -15,7 +15,7 @@ function writePublicFiles(dir: string, indexHtml: string) {
   writeFileSync(join(dir, "index.html"), indexHtml);
   writeFileSync(
     join(dir, "llms.txt"),
-    "# Propler\n\nComing soon.\n\n- Propler Consulting\n- Probility\n- https://propler.co.za/\n",
+    "# Propler\n\nComing soon.\n\n- Propler Consulting\n- Probility\n- https://propler.co.za/\n- 733B Christiaan Street, Pretoria East, 0081, South Africa\n- +27 65 815 2376\n- https://wa.me/27658152376\n- support@propler.co.za\n",
   );
   writeFileSync(join(dir, "robots.txt"), "Sitemap: https://propler.co.za/sitemap.xml\n");
   writeFileSync(join(dir, "sitemap.xml"), "<urlset><url><loc>https://propler.co.za/</loc></url></urlset>\n");
@@ -37,7 +37,7 @@ test("placeholder check passes a clean public file", () => {
       <link rel="canonical" href="https://propler.co.za/"/>
       <meta property="og:url" content="https://propler.co.za/"/>
       <meta property="og:site_name" content="Propler"/>
-      <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Propler","legalName":"Propler (Pty) Ltd","vatID":"4930308939","identifier":{"@type":"PropertyValue","name":"Company registration number","value":"2017/182674/07"},"brand":{"@type":"Brand","name":"Propler Consulting"},"subOrganization":{"@type":"Organization","name":"Probility"}},{"@type":"WebSite","name":"Propler"}]}</script>
+      <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Propler","legalName":"Propler (Pty) Ltd","vatID":"4930308939","identifier":{"@type":"PropertyValue","name":"Company registration number","value":"2017/182674/07"},"address":{"@type":"PostalAddress","streetAddress":"733B Christiaan Street","addressLocality":"Pretoria East","postalCode":"0081","addressCountry":"ZA"},"contactPoint":{"@type":"ContactPoint","contactType":"customer support","telephone":"+27658152376","email":"support@propler.co.za","areaServed":"ZA","availableLanguage":"en"},"brand":{"@type":"Brand","name":"Propler Consulting"},"subOrganization":{"@type":"Organization","name":"Probility"}},{"@type":"WebSite","name":"Propler"}]}</script>
     </head><body>Propler</body></html>`,
   );
   const result = runCheck(dir);

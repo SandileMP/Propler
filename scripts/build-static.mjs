@@ -123,6 +123,7 @@ const sitemapPaths = [
   "/terms",
   "/refunds",
   "/paia",
+  "/ecta",
 ];
 
 writeFileSync(
@@ -144,6 +145,7 @@ const required = [
   "terms/index.html",
   "refunds/index.html",
   "paia/index.html",
+  "ecta/index.html",
   "register-a-company/index.html",
   "how-to-register-a-company/index.html",
   "cipc-annual-returns/index.html",
@@ -187,7 +189,6 @@ const banned = [
   "regnest",
   "{BRAND}",
   "{domain}",
-  "support@propler.co.za",
   "fully automated end to end",
   "gtag(",
   "googletagmanager",
@@ -222,23 +223,32 @@ if (!robots.includes("Disallow: /api/") || !robots.includes("Sitemap: https://pr
   failures.push("robots.txt does not match the launch rules");
 }
 
+const napNeedles = [
+  "733B Christiaan Street, Pretoria East, 0081, South Africa",
+  "+27 65 815 2376",
+  "wa.me/27658152376",
+  "support@propler.co.za",
+];
+
+function requireNap(label, html) {
+  for (const needle of napNeedles) {
+    if (!html.includes(needle)) failures.push(`${label} is missing ${needle}`);
+  }
+}
+
 const home = readFileSync(join(out, "index.html"), "utf8");
-if (home.includes("733B Christiaan Street") || home.includes("+27658152376") || home.includes("wa.me/27658152376")) {
-  failures.push("homepage publishes an address, phone or WhatsApp link");
-}
-if (home.includes("support@propler.co.za") || /"email"\s*:/.test(home)) {
-  failures.push("homepage publishes an email address");
-}
+requireNap("homepage", home);
 if (!home.includes("Join the waitlist")) failures.push("homepage is missing the waitlist CTA");
 if (/href="\/start"|href="\/app\/|href="\/app"|Pay now|Register my company/.test(home)) {
   failures.push("homepage still exposes checkout or registration");
 }
 
-const contact = readFileSync(join(out, "contact/index.html"), "utf8");
-if (contact.includes("733B Christiaan Street") || contact.includes("wa.me/27658152376") || contact.includes("+27 65 815 2376")) {
-  failures.push("contact page publishes an address, phone or WhatsApp link");
+for (const page of ["contact", "privacy", "terms", "paia", "ecta", "refunds"]) {
+  requireNap(page, readFileSync(join(out, `${page}/index.html`), "utf8"));
 }
-if (contact.includes("support@propler.co.za")) failures.push("contact page publishes the support mailbox");
+
+const llms = readFileSync(join(out, "llms.txt"), "utf8");
+requireNap("llms.txt", llms);
 
 const csd = readFileSync(join(out, "guides/csd-registration/index.html"), "utf8");
 if (/noindex/i.test(csd)) failures.push("CSD guide is still noindex");
