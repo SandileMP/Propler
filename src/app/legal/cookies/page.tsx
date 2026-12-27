@@ -17,6 +17,7 @@ export default function CookiesPage() {
       <DraftBanner>Cookie notice draft.</DraftBanner>
       <p>{brand.legalName}, Reg No {brand.registrationNumber}, VAT No {brand.vatNumber}.</p>
       <p>This site does not load advertising cookies or a third-party chat widget. Sign-in for the account area is handled by the hosting platform.</p>
+      <p>The cookie banner records an essential-only choice or an analytics choice. Analytics scripts stay off unless that choice is analytics and analytics is enabled in configuration.</p>
     </div>
   );
 }

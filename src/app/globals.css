@@ -281,7 +281,7 @@ th { font-size: 14px; }
   position: sticky;
   bottom: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: var(--bg);
   border-top: 1px solid var(--border);
 }
@@ -294,6 +294,13 @@ th { font-size: 14px; }
   padding: var(--space-4);
   margin: var(--space-5) 0;
   background: transparent;
+}
+.cookie-banner {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding: 12px var(--gutter);
 }
 .footer-brand { margin: 0 0 var(--space-3); }
 .footer-brand img { width: 148px; height: auto; display: block; }

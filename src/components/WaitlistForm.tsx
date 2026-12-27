@@ -30,6 +30,7 @@ export function WaitlistForm() {
     const phone = String(data.get("phone") ?? "").trim();
     const website = String(data.get("website") ?? "").trim();
     const consent = data.get("consent") === "yes";
+    const marketing = data.get("marketing") === "yes";
     const selected = interests.map((item) => item.value).filter((value) => data.get(`interest-${value}`) === "yes");
 
     if (!name) {
@@ -60,6 +61,7 @@ export function WaitlistForm() {
           phone,
           interests: selected,
           consent: true,
+          marketing,
           website,
           source: window.location.pathname,
         }),

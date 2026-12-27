@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { brand, brandCssVariables } from "@/config/brand";
 import { siteOrigin } from "@/config/origin";
+import { ClientErrors } from "@/components/ClientErrors";
+import { CookieConsent } from "@/components/CookieConsent";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
@@ -30,6 +32,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />
+        <CookieConsent />
+        <ClientErrors />
       </body>
     </html>
   );

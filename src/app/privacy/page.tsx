@@ -23,13 +23,17 @@ export default function PrivacyPage() {
       <p>Phone: <a href={`tel:${brand.phoneE164}`}>{brand.phone}</a></p>
       <p>Information Officer: {brand.informationOfficer}, {brand.informationOfficerRole}. Contact the Information Officer through the <a href="/contact">contact form</a>.</p>
       <H2>Purpose</H2>
-      <p>The purpose of the waitlist is launch updates only. Contact-form details are used to reply to your message and to handle an opt-out or deletion request. Personal data is never sold.</p>
+      <p>Waitlist details are used for launch updates. Contact-form details are used to reply. Account, order, document and billing records are used to deliver the service after launch. Personal data is never sold.</p>
       <H2>What we collect</H2>
-      <p>Name, email address, optional phone number, optional service interests, your consent, and the page you used. The contact form also collects your message.</p>
+      <p>Name, email address, optional phone number, optional service interests, consent choices, and the page you used. The contact form also collects your message. Signed-in testers may store company details, masked identity references, uploaded documents and payment references. Real identity documents wait until FIC registration is settled.</p>
+      <H2>Consent</H2>
+      <p>Waitlist, contact, marketing and cookie choices are logged separately. Analytics stay off unless you allow them in the cookie banner.</p>
       <H2>Where data is stored</H2>
-      <p>Waitlist and contact details are stored in AWS Cape Town (af-south-1).</p>
+      <p>Application data is stored in AWS Cape Town (af-south-1) when that environment is applied. The current private preview uses the hosting database.</p>
+      <H2>Retention</H2>
+      <p>Waitlist and contact records are kept for 730 days. Documents, audit records and privacy requests are kept for 1825 days, unless a deletion request is completed sooner.</p>
       <H2>Your choices</H2>
-      <p>You may opt out of launch updates or ask us to delete your details through the <a href="/contact">contact form</a>. You may also ask to access or correct personal information, and you may complain to the Information Regulator.</p>
+      <p>You may opt out of launch updates or ask us to delete your details through the <a href="/contact">contact form</a>. Signed-in customers can also open a privacy request for access, correction, deletion or objection. The operator queue aims to finish within 30 days. You may complain to the Information Regulator.</p>
     </div>
   );
 }
