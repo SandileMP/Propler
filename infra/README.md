@@ -63,7 +63,7 @@ Until `dns_enabled` is true, the load balancer listens on HTTP only and the cert
 
 ## DNS
 
-`dns_enabled` defaults to false. When it is true, the stack reads the public hosted zone for `domain_name`, unless `hosted_zone_id` is set. It never calls RegisterDomain and never creates a hosted zone.
+`propler.co.za` was reported registered in the AWS account through Route 53, and that registration may still be processing. `hosted_zone_lookup` defaults to false until the public hosted zone exists. When lookup or `dns_enabled` is true, the stack reads the zone by `domain_name`, unless `hosted_zone_id` is set. It never calls RegisterDomain and never creates a hosted zone.
 
 DNS writes, once enabled:
 

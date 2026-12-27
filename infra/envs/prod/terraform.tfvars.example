@@ -3,6 +3,7 @@ account_id                  = "564663679712"
 environment                 = "prod"
 domain_name                 = "propler.co.za"
 dns_enabled                 = false
+hosted_zone_lookup          = false
 hosted_zone_id              = ""
 alarm_email                 = "ops-alerts@example.com"
 monthly_budget_usd          = 150

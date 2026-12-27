@@ -20,13 +20,19 @@ variable "domain_name" {
 
 variable "dns_enabled" {
   type        = bool
-  description = "Look up the existing public hosted zone and publish ACM, SES and alias records. Leave false until the zone exists and current DNS has been inventoried."
+  description = "Publish ACM, SES and alias records into the existing hosted zone. Leave false until the zone exists and current DNS has been inventoried."
+  default     = false
+}
+
+variable "hosted_zone_lookup" {
+  type        = bool
+  description = "Read the public hosted zone by domain name. Leave false while Route 53 registration is still processing. This stack never creates or buys the domain or the zone."
   default     = false
 }
 
 variable "hosted_zone_id" {
   type        = string
-  description = "Optional override. When empty and dns_enabled is true, the zone is read by domain name. This stack never creates or buys the domain."
+  description = "Optional override. When empty and hosted_zone_lookup or dns_enabled is true, the zone is read by domain name. This stack never creates or buys the domain."
   default     = ""
 }
 

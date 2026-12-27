@@ -1,7 +1,7 @@
 data "aws_caller_identity" "current" {}
 
 data "aws_route53_zone" "primary" {
-  count        = var.dns_enabled && var.hosted_zone_id == "" ? 1 : 0
+  count        = (var.hosted_zone_lookup || var.dns_enabled) && var.hosted_zone_id == "" ? 1 : 0
   name         = var.domain_name
   private_zone = false
 }
@@ -27,6 +27,10 @@ resource "terraform_data" "account_guard" {
     precondition {
       condition     = data.aws_caller_identity.current.account_id == var.account_id
       error_message = "This stack is pinned to AWS account ${var.account_id}."
+    }
+    precondition {
+      condition     = !var.dns_enabled || local.hosted_zone_id != ""
+      error_message = "dns_enabled needs an existing hosted zone. Set hosted_zone_lookup after registration finishes, or pass hosted_zone_id."
     }
   }
 }
