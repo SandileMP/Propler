@@ -29,7 +29,7 @@ export default async function SubscribePage({ params }: { params: Promise<{ id: 
         </fieldset>
         {current?.tier === "base" ? <p>Upgrading from Base to Plus charges the price difference before Plus is enabled.</p> : null}
         <label className="check"><input type="checkbox" name="renewal" value="yes" required /> I agree to annual renewal until I cancel</label>
-        <button className="primary" type="submit">Start sample subscription payment</button>
+        <button className="primary" type="submit">Continue to subscription payment</button>
       </form>
     </div>
   );

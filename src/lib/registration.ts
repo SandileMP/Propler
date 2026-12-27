@@ -7,7 +7,7 @@ import { audit, addEvent } from "./checkout";
 import { encryptField, contentHash } from "./crypto-fields";
 import { sql, sqlOne } from "./db";
 import { getKycProvider } from "./kyc/sample";
-import { getPaymentProvider } from "./payments/sample";
+import { getPaymentProvider } from "./payments";
 import { canTransitionRegistration } from "./status";
 import { maskId } from "./synthetic";
 
@@ -237,15 +237,22 @@ export async function checkoutApplication(
     );
   }
   const provider = getPaymentProvider();
-  const checkout = await provider.createCheckout({
-    orderId,
-    amountCents: totals.totalZar * 100,
-    currency: "ZAR",
-    returnPath: `/app/orders/${orderId}`,
-  });
+  const customer = await sqlOne<{ email: string }>("select email from customers where id = $1", [customerId]);
+  const reference = provider.name === "paystack"
+    ? `ord${orderId.replace(/-/g, "")}`
+    : `SAMPLE-${orderId.replace(/-/g, "").slice(0, 12).toUpperCase()}`;
+  const checkout = provider.name === "paystack"
+    ? { reference, redirectPath: `/start/pay/${orderId}`, authorizationUrl: "", accessCode: "" }
+    : await provider.createCheckout({
+        orderId,
+        amountCents: totals.totalZar * 100,
+        currency: "ZAR",
+        returnPath: `/app/orders/${orderId}`,
+        reference,
+      });
   await sql(
-    `insert into payments (id, order_id, provider, provider_reference, status, amount_cents) values ($1,$2,$3,$4,'pending',$5)`,
-    [randomUUID(), orderId, provider.name, checkout.reference, totals.totalZar * 100],
+    `insert into payments (id, order_id, provider, provider_reference, status, amount_cents, customer_email) values ($1,$2,$3,$4,'pending',$5,$6)`,
+    [randomUUID(), orderId, provider.name, checkout.reference, totals.totalZar * 100, customer?.email ?? ""],
   );
   await sql("update registration_applications set status = 'awaiting_payment', updated_at = now() where id = $1", [application.id]);
   await addEvent(orderId, "awaiting_payment", "Checkout created. Payment is not verified yet.");
@@ -264,18 +271,22 @@ export async function markPaidAndQueue(orderId: string, customerId: string): Pro
     [orderId],
   );
   if (!payment) return false;
-  if (payment.status === "paid") return true;
+  if (payment.status === "paid" || order.status !== "awaiting_payment") {
+    return payment.status === "paid" || order.status !== "awaiting_payment";
+  }
   const verified = await getPaymentProvider().verify(payment.provider_reference, order.amount_cents);
   if (verified.status !== "paid") return false;
-  await sql(
-    `update payments set status = 'paid', raw_event_key = $2, updated_at = now() where id = $1 and status = 'pending'`,
-    [payment.id, verified.eventKey],
+  const claimed = await sqlOne<{ id: string }>(
+    `update payments set status = 'paid', raw_event_key = $2, authorization_code = $3, customer_email = coalesce(nullif($4, ''), customer_email), updated_at = now()
+     where id = $1 and status = 'pending' returning id`,
+    [payment.id, verified.eventKey, verified.authorizationCode ?? "", verified.customerEmail ?? ""],
   );
-  await sql("update orders set status = 'kyc_review', updated_at = now() where id = $1", [orderId]);
+  if (!claimed) return true;
+  await sql("update orders set status = 'kyc_review', updated_at = now() where id = $1 and status = 'awaiting_payment'", [orderId]);
   if (order.application_id) {
     await sql("update registration_applications set status = 'kyc_review', updated_at = now() where id = $1", [order.application_id]);
   }
-  await addEvent(orderId, "paid", "Sample payment verified");
+  await addEvent(orderId, "paid", "Payment verified");
   await addEvent(orderId, "kyc_review", "Waiting for KYC review before filing");
   await audit(orderId, "system", "payment_verified", verified.reference);
 

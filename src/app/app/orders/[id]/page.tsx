@@ -22,6 +22,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     <div className="wrap">
       <h1>Registration status</h1>
       <p><span className="status">{order.status}</span> · {rand(order.amount_cents / 100)}</p>
+      {order.status === "awaiting_payment" ? <p><a href={`/start/pay/${order.id}`}>Continue to payment</a></p> : null}
       {order.exception_reason ? <p className="note">{order.exception_reason}</p> : null}
       <p>Registered is shown only after staff record the outcome. This timeline does not mean a government portal was contacted automatically.</p>
       <ol className="timeline">

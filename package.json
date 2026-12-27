@@ -8,6 +8,7 @@
     "build": "node scripts/seo-check.mjs && next build && node scripts/migrate.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/paystack.test.ts",
     "lint": "next lint"
   },
   "dependencies": {

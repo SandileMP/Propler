@@ -32,7 +32,7 @@ Official CIPC fees of R125 and R175 are government fees, not catalogue prices.
 
 ## Launch mode
 
-`src/config/launch.ts` defaults to `prelaunch`. Public calls to action join the waitlist, and the public site does not take payments. Signed-in testers can still open `/app/register/new`. Keep checkout closed until FIC registration and the payment provider are ready. Set `LAUNCH_MODE=live` only after that.
+`src/config/launch.ts` defaults to `prelaunch`. Public calls to action join the waitlist, and the public site does not take payments. Public checkout endpoints return 403. Signed-in testers can still open `/app/register/new` and pay with Paystack test checkout when the test keys are set. Keep public checkout closed until Sandile confirms the FIC/FICA position. Set `LAUNCH_MODE=live` only after that.
 
 ## Data model
 
@@ -46,7 +46,8 @@ Official CIPC fees of R125 and R175 are government fees, not catalogue prices.
 | consents, mandates | Signer, version and content hash |
 | orders, order_lines, payments, refunds | Price snapshot in cents, payment separate from filing status |
 | companies, company_members, compliance_tasks, filing_records | Company record and manual filing queue |
-| subscriptions | Tier `base` or `plus`, product code, entitlements and status |
+| subscriptions | Tier `base` or `plus`, product code, entitlements, status, Paystack codes and seat quantity |
+| paystack_plans, paystack_events | Synced plan codes and webhook event keys |
 | domains, mailboxes | Add-on requests |
 | documents | Uploaded files |
 | public_holidays | Business-day deadline calendar |
@@ -59,11 +60,33 @@ Registration statuses follow the PRD: `draft` → `awaiting_consents` → `await
 
 Interfaces:
 
-- `src/lib/payments/provider.ts` with sample implementation in `src/lib/payments/sample.ts`
+- `src/lib/payments/provider.ts` with Paystack in `src/lib/payments/paystack.ts` and the sample implementation in `src/lib/payments/sample.ts`
 - `src/lib/kyc/provider.ts` with sample implementation in `src/lib/kyc/sample.ts`
 - `src/lib/domains/provider.ts` with sample implementation in `src/lib/domains/sample.ts`
 
-To swap a provider, add an adapter and select it with `PAYMENT_PROVIDER`, `KYC_PROVIDER` or `DOMAIN_PROVIDER`. Payment adapters must verify the provider reference, amount and currency, and treat webhook event keys as unique. Identity adapters must not be described as Home Affairs checks unless that is true. Domain adapters must recheck availability after payment.
+Paystack is used only when both `PAYSTACK_SECRET_KEY` and `PAYSTACK_PUBLIC_KEY` are test keys (`sk_test_` and `pk_test_`). If either key is absent, the sample provider stays in place and does not collect card details. `PAYMENT_PROVIDER=sample` forces the sample provider. KYC and domain adapters are still selected with `KYC_PROVIDER` or `DOMAIN_PROVIDER`. Payment adapters must verify the provider reference, amount and currency, and treat webhook event keys as unique. Identity adapters must not be described as Home Affairs checks unless that is true. Domain adapters must recheck availability after payment.
+
+## Paystack test mode
+
+Amounts come from `src/config/pricing.ts` and are sent to Paystack in ZAR cents:
+
+- Registration R749 once-off, or R699 without a reserved name.
+- Base R890/year and Plus R1,490/year, stored as Paystack plans `base` and `plus`.
+- Domain R179/year and email R179 per user per month. Email subscriptions store the seat quantity.
+
+A mixed first invoice is charged as one Paystack transaction, because a plan code would override the amount. After the server verifies that charge, it creates the matching subscriptions with a start date one period later so the first period is not charged twice. A subscription-only checkout initializes with the stored plan code.
+
+The server initializes the transaction, then the tester can continue to Paystack hosted checkout or pay inline. The callback page is not proof of payment. Fulfillment requires a server-side verify of status, amount, currency and reference. The sample confirm button is refused while Paystack test keys are set.
+
+Configure this webhook URL in the Paystack dashboard, on the test webhook setting:
+
+`https://business-setup.apps.grok.bot/api/paystack/webhook`
+
+The handler checks `x-paystack-signature` as HMAC SHA512 of the raw body keyed with `PAYSTACK_SECRET_KEY`, then verifies the transaction with Paystack. Event keys are unique, and a pending payment is marked paid only once, so retries and out-of-order events do not fulfil an order twice. Subscription create, renewal success, renewal failure and disable update billing, the compliance dashboard and the back office.
+
+The published app is private, so Paystack cannot sign in to deliver webhooks until a reachable webhook path exists. A signed-in tester can still complete checkout, and the callback verifies that first payment. Opening billing also refreshes subscription status from Paystack.
+
+Set the test secret and public keys on the app Secrets card. Do not put them in the repository.
 
 Identity numbers are encrypted with AES-GCM. If `FIELD_ENCRYPTION_KEY` is unset on the published app, the server creates a key and stores it in the database. Local development uses a labelled non-production fallback. Use synthetic data only until the FIC and privacy launch gates are complete.
 
@@ -83,5 +106,6 @@ The local viewer is the simulated team admin in `cursor/identity.dev.js`.
 ## Build
 
 ```bash
+npm test
 npm run build
 ```

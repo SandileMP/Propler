@@ -28,7 +28,9 @@ export default async function DomainEmailPage({ params }: { params: Promise<{ id
         <input type="hidden" name="company_id" value={id} />
         <div className="field"><label htmlFor="domain">Desired .co.za domain</label><input id="domain" name="domain" required defaultValue="synthetic-karoo.co.za" /></div>
         <div className="field"><label htmlFor="mailbox">Mailbox name</label><input id="mailbox" name="mailbox" required defaultValue="hello" /></div>
-        <button className="primary" type="submit">Check sample availability and request setup</button>
+        <div className="field"><label htmlFor="email_users">Email seats</label><input id="email_users" name="email_users" type="number" min={0} max={20} defaultValue={1} /></div>
+        <p>Domain {shownZar(pricing.email.domainAnnualZar, "/year")}. Email {shownZar(pricing.email.perUserMonthlyZar, " per user per month")}.</p>
+        <button className="primary" type="submit">Check availability and continue</button>
       </form>
     </div>
   );

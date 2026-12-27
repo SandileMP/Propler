@@ -1,15 +1,14 @@
-import type { PaymentIntent, PaymentProvider, PaymentResult } from "./provider";
+import type { CheckoutSession, PaymentIntent, PaymentProvider, PaymentResult } from "./provider";
 
 /**
- * Sample payment provider. No card or bank details are collected.
- * Replace getPaymentProvider() with PayFast, Yoco or Ozow adapters later.
- * Those adapters must verify signatures, merchant id, reference, currency and amount.
+ * Sample payment provider. Used only when Paystack keys are absent.
+ * It does not collect card or bank details.
  */
 export class SamplePaymentProvider implements PaymentProvider {
   readonly name = "sample";
 
-  async createCheckout(intent: PaymentIntent): Promise<{ redirectPath: string; reference: string }> {
-    const reference = `SAMPLE-${intent.orderId.slice(0, 8).toUpperCase()}`;
+  async createCheckout(intent: PaymentIntent): Promise<CheckoutSession> {
+    const reference = intent.reference || `SAMPLE-${intent.orderId.replace(/-/g, "").slice(0, 12).toUpperCase()}`;
     return {
       reference,
       redirectPath: `/start/pay/${intent.orderId}?ref=${encodeURIComponent(reference)}`,
@@ -32,14 +31,4 @@ export class SamplePaymentProvider implements PaymentProvider {
       eventKey: `sample-paid-${reference}-${expectedAmountCents}`,
     };
   }
-}
-
-export function getPaymentProvider(): PaymentProvider {
-  const selected = process.env.PAYMENT_PROVIDER?.trim() || "sample";
-  if (selected !== "sample") {
-    throw new Error(
-      `Payment provider "${selected}" is not wired yet. Set PAYMENT_PROVIDER=sample or add an adapter.`,
-    );
-  }
-  return new SamplePaymentProvider();
 }

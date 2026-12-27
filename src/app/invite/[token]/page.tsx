@@ -20,7 +20,7 @@ export default async function InvitePage({
       {query.done ? <p className="ok">Sample KYC and consent recorded for this director.</p> : null}
       {query.error ? <p className="error">{query.error}</p> : null}
       {invite && !query.done ? (
-        <form className="card" method="post" action="/api/invite">
+        <form className="card" method="post" action="/api/invite" encType="multipart/form-data">
           <input type="hidden" name="token" value={token} />
           <p>Complete this check yourself. Use synthetic test data only. Sample ID: {syntheticSaId(1)}</p>
           <div className="field"><label htmlFor="id_number">Synthetic ID number</label><input id="id_number" name="id_number" required defaultValue={syntheticSaId(1)} /></div>

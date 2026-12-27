@@ -4,7 +4,7 @@ import { site } from "@/config/site";
 import { decryptField, encryptField } from "./crypto-fields";
 import { sql, sqlOne } from "./db";
 import { getKycProvider } from "./kyc/sample";
-import { getPaymentProvider } from "./payments/sample";
+import { getPaymentProvider } from "./payments";
 
 export type Director = {
   fullName: string;
@@ -255,7 +255,7 @@ export async function verifySamplePayment(orderId: string, customerId: string): 
   }
 
   await sql("update orders set status = 'queued', updated_at = now() where id = $1 and status = 'awaiting_payment'", [orderId]);
-  await addEvent(orderId, "paid", "Sample payment verified by the server");
+  await addEvent(orderId, "paid", "Payment verified by the server");
   await addEvent(orderId, "queued", "Queued for manual filing. No government portal is contacted automatically.");
   await audit(orderId, "system", "payment_verified", `Sample provider reference ${result.reference}`);
 

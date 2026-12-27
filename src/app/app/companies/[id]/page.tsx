@@ -23,11 +23,22 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
     "select title, due_on, status, notes from compliance_items where company_id = $1 order by due_on",
     [id],
   );
+  const subs = await sql<{ tier: string; status: string; product_kind: string; quantity: number }>(
+    "select tier, status, product_kind, quantity from subscriptions where company_id = $1 and customer_id = $2 order by created_at desc",
+    [id, session.customer.id],
+  );
   return (
     <div className="wrap">
       <h1>{company.legal_name}</h1>
       {company.sample ? <p className="note">Sample company. Not a real registration.</p> : null}
       <p>{company.registration_number ?? "Registration number pending"} · {company.status}</p>
+      {subs.length > 0 ? (
+        <ul>
+          {subs.map((sub) => (
+            <li key={`${sub.product_kind}-${sub.tier}-${sub.status}`}>{sub.product_kind} · {sub.tier} · {sub.status}{sub.quantity > 1 ? ` · ${sub.quantity} seats` : ""}</li>
+          ))}
+        </ul>
+      ) : null}
       <div className="actions">
         <a className="btn btn-secondary" href={`/app/companies/${id}/subscribe`}>Subscribe</a>
         <a className="btn btn-secondary" href={`/app/companies/${id}/domain-email`}>Domain and email</a>

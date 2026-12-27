@@ -142,7 +142,7 @@ export default async function RegisterStepPage({
           <label className="check"><input type="checkbox" name="email" value="yes" /> Add one business email user — {shownZar(pricing.email.perUserMonthlyZar, " for the first month")}</label>
           <p>{emailPriceLabel()}.</p>
           <label className="check"><input type="checkbox" name="terms" value="yes" required /> I accept the <a href="/terms">terms</a>, <a href="/refunds">refund policy</a> and renewal terms</label>
-          <button className="primary" type="submit">Continue to sample payment</button>
+          <button className="primary" type="submit">Continue to payment</button>
         </form>
       ) : null}
 

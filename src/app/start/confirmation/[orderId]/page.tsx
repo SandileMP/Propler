@@ -21,8 +21,8 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ o
   return (
     <div className="wrap">
       <h1>{paid ? "Payment verified" : "Payment pending"}</h1>
-      <p>{paid ? "The server has verified the sample payment. The order is in the filing queue." : "The payment is not verified yet."}</p>
-      {paid ? <p><a className="btn btn-primary" href={`/app/registrations/${order.id}`}>Track this registration</a></p> : <p><a href={`/start/pay/${order.id}`}>Return to sample payment</a></p>}
+      <p>{paid ? "The server has verified the payment. The order is in the filing queue." : "The payment is not verified yet."}</p>
+      {paid ? <p><a className="btn btn-primary" href={`/app/orders/${order.id}`}>Track this registration</a></p> : <p><a href={`/start/pay/${order.id}`}>Return to payment</a></p>}
     </div>
   );
 }
