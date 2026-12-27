@@ -14,9 +14,10 @@ primary_keyword: "company registration sars"
 secondary_keywords:
   - "company tax number"
   - "sars income tax registration for companies"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
   - "Article"
   - "BreadcrumbList"
@@ -33,7 +34,7 @@ cta:
 
 SARS company registration for income tax is automatic in South Africa: after CIPC registers your company, SARS generates an income tax reference number. You then register on SARS eFiling to transact online. VAT and employer taxes are separate registrations, needed only when they apply to your company.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
@@ -190,7 +191,17 @@ Official information checked on 27 December 2026. This page is general informati
         "https://www.sars.gov.za/latest-news/how-to-manage-multiple-users-on-a-tax-practitioner-or-organisation-efiling-portfolio/",
         "https://www.sars.gov.za/types-of-tax/pay-as-you-earn/registering/",
         "https://www.sars.gov.za/types-of-tax/value-added-tax/register-for-vat/"
-      ]
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "FAQPage",

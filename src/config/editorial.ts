@@ -1,21 +1,18 @@
-/**
- * Public bylines and publication dates stay unconfirmed until Sandile names them.
- * Keep the placeholders here. Do not print them, and do not invent replacements.
- */
+/** Confirmed public bylines and publication dates for the launch pages. */
 export const editorial = {
-  author: "[AUTHOR]",
-  reviewer: "[REVIEWER]",
-  publishedDate: "[PUBLISHED DATE]",
-  authorConfirmed: false,
-  reviewerConfirmed: false,
-  publishedDateConfirmed: false,
+  author: "Sandile Phensulo",
+  reviewer: "Sandile Phensulo",
+  publishedDate: "2026-12-27",
+  authorConfirmed: true,
+  reviewerConfirmed: true,
+  publishedDateConfirmed: true,
 } as const;
 
-/** Direct CSD registration cost is still marked [VERIFY]. Keep the guide out of published builds. */
+/** Direct CSD registration is confirmed free of charge. The guide is published and indexable. */
 export const csdGuide = {
   path: "/guides/csd-registration",
-  draft: true,
-  index: false,
+  draft: false,
+  index: true,
 } as const;
 
 export function csdGuidePublished(): boolean {

@@ -31,7 +31,7 @@ export function checkoutEnabled(): boolean {
 }
 
 export function comingSoonNotice(brandName: string): string {
-  return `${brandName} is launching soon. Join the waitlist to hear when registration opens.`;
+  return `${brandName} is not taking orders yet. Join the waitlist to hear when registration opens.`;
 }
 
 /** Public checkout endpoints stay closed until FIC and live checkout. Signed-in testers use the registration wizard. */

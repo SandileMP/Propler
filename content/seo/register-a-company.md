@@ -17,10 +17,12 @@ secondary_keywords:
   - "register a company online"
   - "business registration south africa"
   - "register a small business"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
+  - "WebPage"
   - "Service"
   - "BreadcrumbList"
   - "FAQPage"
@@ -36,7 +38,7 @@ cta:
 
 To register a company in South Africa, apply to the Companies and Intellectual Property Commission (CIPC). On BizPortal, a private company costs R125 without a name or R175 with a name. Propler company registration is coming soon at a provisional launch price of R749, including CIPC fees and the initial beneficial ownership filing.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
@@ -169,6 +171,24 @@ Official information checked on 27 December 2026. This page is general informati
           "item": "https://propler.co.za/register-a-company"
         }
       ]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://propler.co.za/register-a-company",
+      "url": "https://propler.co.za/register-a-company",
+      "name": "Register a company in South Africa",
+      "inLanguage": "en-ZA",
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "dateModified": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "Service",

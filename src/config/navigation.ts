@@ -27,6 +27,7 @@ export const navigation = {
     { href: "/company-registration-cost", label: "Company registration cost" },
     { href: "/cipc-annual-returns", label: "CIPC annual returns" },
     { href: "/beneficial-ownership", label: "Beneficial ownership" },
+    { href: "/guides/csd-registration", label: "CSD registration" },
     { href: "/guides/b-bbee-affidavit", label: "B-BBEE affidavit" },
     { href: "/sars-company-registration", label: "SARS company registration" },
     { href: "/vat-registration", label: "VAT registration" },

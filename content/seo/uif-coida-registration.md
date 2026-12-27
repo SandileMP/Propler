@@ -15,9 +15,10 @@ secondary_keywords:
   - "uif registration"
   - "coida registration"
   - "coida"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
   - "Article"
   - "BreadcrumbList"
@@ -34,7 +35,7 @@ cta:
 
 UIF registration for employers in South Africa is required when you employ people for more than 24 hours a month. Employers must also register with the Compensation Fund under COIDA, within seven days of employing someone. BizPortal offers both registrations at no cost to companies with employees.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
@@ -220,7 +221,17 @@ Official information checked on 27 December 2026. This page is general informati
         "https://cfonline.labour.gov.za/OnlineSubmissions/",
         "https://www.gov.za/news/labour-employers-compensation-fund-registration-15-aug-2006",
         "https://www.sars.gov.za/types-of-tax/pay-as-you-earn/registering/"
-      ]
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "FAQPage",

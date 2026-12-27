@@ -13,6 +13,9 @@ export type LaunchSeoDoc = {
   description: string;
   h1: string;
   canonical: string;
+  author: string;
+  reviewer: string;
+  datePublished: string;
   lastReviewed: string;
   breadcrumb: LaunchCrumb[];
   html: string;
@@ -60,7 +63,7 @@ function zar(amount: number): string {
   return `R${amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
 }
 
-/** Catalogue prices come from option C config. Official fees in the copy stay as written. */
+/** Catalogue prices come from option C config. Official fees and the provisional launch-price label stay as written. */
 function withLaunchPrices(text: string): string {
   const replacements: [RegExp, string][] = [
     [/R1,?490/g, zar(pricing.tiers.plus.annualZar)],
@@ -77,18 +80,7 @@ function withLaunchPrices(text: string): string {
   if (pricing.email.domainAnnualZar === pricing.email.perUserMonthlyZar) {
     next = next.replace(/R179\b/g, zar(pricing.email.domainAnnualZar));
   }
-  return next
-    .replace(/at a provisional launch price of/gi, "at launch pricing of")
-    .replace(/a provisional launch price of/gi, "launch pricing of")
-    .replace(/provisional launch prices/gi, "launch pricing")
-    .replace(/provisional launch price/gi, "launch pricing");
-}
-
-function withoutDraftLinks(markdown: string): string {
-  if (csdGuidePublished()) return markdown;
-  return markdown
-    .replace(/\s*See our \[CSD registration guide\]\(\/guides\/csd-registration\)\./g, "")
-    .replace(/\[([^\]]+)\]\(\/guides\/csd-registration\)/g, "$1");
+  return next;
 }
 
 function faqsFrom(markdown: string): { q: string; a: string }[] {
@@ -106,26 +98,30 @@ function faqsFrom(markdown: string): { q: string; a: string }[] {
   return faqs;
 }
 
-function stripUnconfirmed(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stripUnconfirmed);
+function stripDisallowed(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripDisallowed);
   if (!value || typeof value !== "object") return value;
   const node = { ...(value as Record<string, unknown>) };
   if (!editorial.authorConfirmed) delete node.author;
+  if (!editorial.reviewerConfirmed) delete node.reviewedBy;
   if (!editorial.publishedDateConfirmed) delete node.datePublished;
-  delete node.reviewedBy;
   delete node.offers;
   delete node.sameAs;
-  for (const key of Object.keys(node)) node[key] = stripUnconfirmed(node[key]);
+  for (const key of Object.keys(node)) node[key] = stripDisallowed(node[key]);
   return node;
 }
 
 function pageGraph(raw: string, faqs: { q: string; a: string }[]): Record<string, unknown> {
   const script = raw.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
   const parsed = script ? (JSON.parse(script[1]) as { "@graph"?: Record<string, unknown>[] }) : { "@graph": [] };
-  const graph = ((stripUnconfirmed(parsed["@graph"] ?? []) as Record<string, unknown>[]) ?? []).map((node) => {
-    if (node["@type"] !== "FAQPage") return node;
+  const graph = ((stripDisallowed(parsed["@graph"] ?? []) as Record<string, unknown>[]) ?? []).map((node) => {
+    const next = { ...node };
+    if ((next["@type"] === "Article" || next["@type"] === "WebPage") && !next.publisher) {
+      next.publisher = { "@id": "https://propler.co.za/#organization" };
+    }
+    if (next["@type"] !== "FAQPage") return next;
     return {
-      ...node,
+      ...next,
       mainEntity: faqs.map((faq) => ({
         "@type": "Question",
         name: faq.q,
@@ -140,7 +136,7 @@ function pageGraph(raw: string, faqs: { q: string; a: string }[]): Record<string
 export function launchSeo(path: string): LaunchSeoDoc | null {
   const file = files[path];
   if (!file) return null;
-  const raw = readFileSync(join(process.cwd(), "content/seo", file), "utf8");
+  const raw = withLaunchPrices(readFileSync(join(process.cwd(), "content/seo", file), "utf8"));
   const match = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!match) return null;
   const front = match[1];
@@ -149,12 +145,12 @@ export function launchSeo(path: string): LaunchSeoDoc | null {
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")
     .replace(/^\[Home\]\(\/\) > .*$/m, "")
     .replace(/^# .*$/m, "")
+    .replace(/^Written by .+ \| Reviewed by .+ \| Published: .+ \| Last reviewed: .+$/m, "")
     .replace(/^Written by \[AUTHOR\] \| Reviewed by \[REVIEWER\] \| Last reviewed: .*$/m, "")
     .replace(/\*\*Join the waitlist\*\*/g, "[Join the waitlist](/waitlist)")
     .trim();
-  const body = withoutDraftLinks(withLaunchPrices(sourceBody));
-  const faqs = faqsFrom(body);
-  const html = (marked.parse(body, { async: false }) as string).replace(
+  const faqs = faqsFrom(sourceBody);
+  const html = (marked.parse(sourceBody, { async: false }) as string).replace(
     /<a href="\/waitlist">Join the waitlist<\/a>/g,
     '<a class="btn btn-primary" href="/waitlist">Join the waitlist</a>',
   );
@@ -164,6 +160,9 @@ export function launchSeo(path: string): LaunchSeoDoc | null {
     description: field(front, "meta_description"),
     h1: field(front, "h1"),
     canonical: field(front, "canonical"),
+    author: field(front, "author") || editorial.author,
+    reviewer: field(front, "reviewer") || editorial.reviewer,
+    datePublished: field(front, "date_published") || editorial.publishedDate,
     lastReviewed: field(front, "last_reviewed"),
     breadcrumb: breadcrumbFrom(front),
     html,

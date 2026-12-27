@@ -107,6 +107,7 @@ export default function HomePage() {
         <p>{homepage.grow.intro}</p>
         <h3>{homepage.grow.tenderHeading}</h3>
         <p>{homepage.grow.tenderBody}</p>
+        <p><a href="/guides/csd-registration">Read the CSD registration guide</a></p>
         <h3>{homepage.grow.creditHeading}</h3>
         <p>{homepage.grow.creditBody}</p>
         <p><a className="btn btn-secondary" href="/credit-score/good-credit-score">Read the free credit score guide</a></p>
@@ -150,6 +151,7 @@ export default function HomePage() {
         <ul>
           <li><a href="/register-a-company">Register a company</a></li>
           <li><a href="/after-registering-a-company">After registering a company</a></li>
+          <li><a href="/guides/csd-registration">CSD registration</a></li>
           <li><a href="/compliance">Business compliance</a></li>
           <li><a href="/business-email">Business email</a></li>
           <li><a href="/credit-score/good-credit-score">Credit score guide</a></li>

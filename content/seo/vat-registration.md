@@ -15,9 +15,10 @@ secondary_keywords:
   - "vat registration sars"
   - "register company for vat"
   - "voluntary vat registration sars"
+date_published: "2026-12-27"
 last_reviewed: "2026-12-27"
-author: "[AUTHOR]"
-reviewer: "[REVIEWER]"
+author: "Sandile Phensulo"
+reviewer: "Sandile Phensulo"
 schema_types:
   - "Article"
   - "BreadcrumbList"
@@ -34,7 +35,7 @@ cta:
 
 VAT registration in South Africa is compulsory when a business's taxable supplies exceed R2.3 million in any consecutive 12-month period, under the threshold in effect from 1 April 2026. Some smaller businesses may register voluntarily. You apply to SARS through eFiling or by making an appointment with SARS.
 
-Written by [AUTHOR] | Reviewed by [REVIEWER] | Last reviewed: 27 December 2026
+Written by Sandile Phensulo | Reviewed by Sandile Phensulo | Published: 27 December 2026 | Last reviewed: 27 December 2026
 
 | Key fact | Details |
 | --- | --- |
@@ -201,7 +202,17 @@ Official information checked on 27 December 2026. This page is general informati
         "https://www.sars.gov.za/types-of-tax/value-added-tax/register-for-vat/",
         "https://www.sars.gov.za/faq/what-is-the-new-threshold-for-vat-registration/",
         "https://www.sars.gov.za/types-of-tax/corporate-income-tax/"
-      ]
+      ],
+      "author": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "reviewedBy": {
+        "@type": "Person",
+        "name": "Sandile Phensulo"
+      },
+      "datePublished": "2026-12-27",
+      "lastReviewed": "2026-12-27"
     },
     {
       "@type": "FAQPage",

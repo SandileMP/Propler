@@ -10,6 +10,7 @@ const launchPages = [
   "/cipc-annual-returns",
   "/compliance",
   "/after-registering-a-company",
+  "/guides/csd-registration",
   "/guides/b-bbee-affidavit",
   "/beneficial-ownership",
   "/company-registration-cost",

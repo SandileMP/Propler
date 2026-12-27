@@ -197,15 +197,16 @@ export const seoPages: SeoPage[] = [
     sources: [{ label: "CIPC BizPortal", href: "https://www.bizportal.gov.za/" }],
     related: [
       { href: "/sars-company-registration", label: "SARS income tax for companies" },
+      { href: "/guides/csd-registration", label: "CSD registration" },
       { href: "/compliance", label: "Ongoing business compliance" },
     ],
     draft: true,
   }),
   page({
     path: "/guides/csd-registration",
-    title: "CSD registration for suppliers",
-    description: "CSD registration is free when a supplier registers directly. Learn what the Central Supplier Database is for and what it does not guarantee.",
-    h1: "CSD registration",
+    title: "CSD Registration in South Africa: Online Guide",
+    description: "How to complete CSD registration online in South Africa: information to prepare, the two registration stages, downloading your report and keeping it updated.",
+    h1: "CSD registration: how to register as a government supplier",
     primaryKeyword: "csd registration",
     secondaryKeywords: ["csd registration online", "csd registration requirements", "how to register on csd", "csd report download"],
     hub: "/after-registering-a-company",
@@ -220,7 +221,7 @@ export const seoPages: SeoPage[] = [
       ["Official source", "https://www.csd.gov.za/"],
     ],
     sections: [
-      { heading: "How do I register on CSD?", body: "Use the official CSD service and keep your own login. [DRAFT: confirm the current requirement list on csd.gov.za before publishing a step list.]" },
+      { heading: "How do I register on CSD?", body: "Use the official CSD service and keep your own login. Direct CSD registration is free of charge." },
       { heading: "Do I also need a B-BBEE certificate?", body: "Some buyers ask for B-BBEE documents. See the B-BBEE certificate guide." },
     ],
     faqs: [
@@ -233,7 +234,6 @@ export const seoPages: SeoPage[] = [
       { href: "/guides/b-bbee-affidavit", label: "B-BBEE certificates and affidavits" },
       { href: "/after-registering-a-company", label: "After registering a company" },
     ],
-    draft: true,
   }),
   page({
     path: "/guides/b-bbee-affidavit",

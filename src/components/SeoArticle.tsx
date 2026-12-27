@@ -98,7 +98,7 @@ export function SeoArticle({ page }: { page: SeoPage }) {
   const launch = launchSeo(page.path);
   if (launch) return <LaunchArticle launch={launch} />;
   const cta = primaryCta();
-  const children = childPages(page.path).filter((child) => child.path !== "/guides/csd-registration");
+  const children = childPages(page.path);
   return (
     <article className="wrap">
       <JsonLd data={graph(page)} />
@@ -187,7 +187,9 @@ function LaunchArticle({ launch }: { launch: NonNullable<ReturnType<typeof launc
       </nav>
       <H1>{launch.h1}</H1>
       {launch.draft ? <DraftBanner>Draft. This guide is not published while a fact is still marked for checking.</DraftBanner> : null}
-      <p className="small">Last reviewed: {formatReviewed(launch.lastReviewed)}.</p>
+      <p className="small">
+        Written by {launch.author} | Reviewed by {launch.reviewer} | Published: {formatReviewed(launch.datePublished)} | Last reviewed: {formatReviewed(launch.lastReviewed)}
+      </p>
       <div className="seo-body" dangerouslySetInnerHTML={{ __html: launch.html }} />
       <ComingSoonNotice />
     </article>

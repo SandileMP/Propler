@@ -23,9 +23,9 @@ Status: Launching soon. Coming soon. Propler is not taking orders yet. Join the 
 - CIPC annual returns are due every year on the company's registration anniversary. For turnover under R1 million, the fee is R100 within 30 business days after the anniversary and R150 afterwards.
 - Propler's initial registration service supports standard private companies with adult South African directors, individual shareholders and a standard memorandum of incorporation.
 
-**Launch pricing**
+**Provisional launch prices**
 
-All prices below are launch pricing. Services are launching soon and cannot yet be ordered. Checkout opens soon.
+All prices below are provisional launch prices. Propler is not taking orders yet. Join the waitlist to hear when registration opens. Checkout opens soon.
 
 - Company registration: R749 once-off for a named standard (Pty) Ltd, including the R175 CIPC fee, the initial beneficial ownership filing for companies owned directly by individuals, and registration documents. Unnamed company: R699 once-off.
 - Propler Base: R890/year. Includes the annual return, annual beneficial ownership filing and updates, deadline reminders, and one B-BBEE affidavit or eligible free CIPC B-BBEE certificate per year. Includes one on-time R100 CIPC annual return for turnover under R1 million; higher turnover bands and arrears cost extra.
@@ -36,17 +36,18 @@ All prices below are launch pricing. Services are launching soon and cannot yet 
 
 ## Services
 
-- [Register a company in South Africa](https://propler.co.za/register-a-company): Register a company in South Africa yourself through CIPC, or use Propler. See our launch pricing of R749 for a named Pty Ltd and join the waitlist.
+- [Register a company in South Africa](https://propler.co.za/register-a-company): Register a company in South Africa yourself through CIPC, or use Propler. See our provisional launch price of R749 for a named Pty Ltd and join the waitlist.
 - [Business compliance for South African companies](https://propler.co.za/compliance): A business compliance checklist for South African companies, covering CIPC annual returns, beneficial ownership, SARS and employers. Compare Propler plans.
-- [Business email with your own domain](https://propler.co.za/business-email): Set up business email on your own .co.za domain. Compare doing it yourself with Propler's launch pricing for domains and Google or Microsoft email.
+- [Business email with your own domain](https://propler.co.za/business-email): Set up business email on your own .co.za domain. Compare doing it yourself with Propler's provisional launch prices for domains and Google or Microsoft email.
 - [Register a .co.za domain for your business](https://propler.co.za/co-za-domain): How to register a .co.za domain for your South African business through a registrar or BizPortal, what to check before renewing, and how to connect email.
-- [Pricing](https://propler.co.za/pricing): Launch pricing for registration, compliance, a .co.za domain and business email. Checkout opens soon.
+- [Pricing](https://propler.co.za/pricing): Provisional launch prices for registration, compliance, a .co.za domain and business email. Checkout opens soon.
 
 ## Guides
 
 - [How to register a company in South Africa](https://propler.co.za/how-to-register-a-company): Learn how to register a Pty Ltd in South Africa through CIPC or BizPortal: what to prepare, choosing a name, fees, timing and the documents you receive.
 - [CIPC annual returns: deadlines, fees and filing](https://propler.co.za/cipc-annual-returns): CIPC annual returns are due each year on your company's registration anniversary. See the official fees, late fees, documents and steps to file online.
 - [After registering a company, what next?](https://propler.co.za/after-registering-a-company): A checklist of what to do after registering a company in South Africa: beneficial ownership, SARS, banking, CSD, B-BBEE, employers and business email.
+- [CSD registration: how to register as a government supplier](https://propler.co.za/guides/csd-registration): How to complete CSD registration online in South Africa: information to prepare, the two registration stages, downloading your report and keeping it updated.
 - [B-BBEE certificate and affidavit guide](https://propler.co.za/guides/b-bbee-affidavit): Find out whether your South African business needs a B-BBEE sworn affidavit, a free CIPC certificate or verification, and how to get and renew it.
 - [CIPC beneficial ownership filing](https://propler.co.za/beneficial-ownership): Learn who counts as a beneficial owner, when South African companies must file with CIPC, what information to prepare and what happens if you miss a filing.
 - [How much does it cost to register a company in South Africa?](https://propler.co.za/company-registration-cost): CIPC company registration costs R125 without a name or R175 with a name on BizPortal. Compare direct registration, Propler prices and yearly costs.

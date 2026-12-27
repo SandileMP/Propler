@@ -19,7 +19,6 @@ const excluded = [
   "src/app/editorial-policy",
   "src/app/affiliate-disclosure",
   "src/app/legal",
-  "src/app/guides/csd-registration",
   "src/app/favicon.ico",
   "src/app/logo.svg",
 ];
@@ -107,6 +106,7 @@ const sitemapPaths = [
   "/cipc-annual-returns",
   "/compliance",
   "/after-registering-a-company",
+  "/guides/csd-registration",
   "/guides/b-bbee-affidavit",
   "/beneficial-ownership",
   "/company-registration-cost",
@@ -151,6 +151,7 @@ const required = [
   "cipc-annual-returns/index.html",
   "compliance/index.html",
   "after-registering-a-company/index.html",
+  "guides/csd-registration/index.html",
   "guides/b-bbee-affidavit/index.html",
   "beneficial-ownership/index.html",
   "company-registration-cost/index.html",
@@ -171,7 +172,7 @@ if (missing.length) {
   process.exit(1);
 }
 
-const forbiddenPaths = ["app", "admin", "api", "start", "login", "legal", "guides/csd-registration"];
+const forbiddenPaths = ["app", "admin", "api", "start", "login", "legal"];
 for (const relativePath of forbiddenPaths) {
   if (existsSync(join(out, relativePath))) {
     console.error(`Static export still contains ${relativePath}`);
@@ -214,11 +215,9 @@ for (const file of walkFiles(out)) {
 }
 
 const sitemap = readFileSync(join(out, "sitemap.xml"), "utf8");
-if (sitemap.includes("/guides/csd-registration")) failures.push("sitemap.xml still lists the draft CSD guide");
-if (llmsIncludesCsd()) failures.push("llms.txt still lists the draft CSD guide");
-
-function llmsIncludesCsd() {
-  return readFileSync(join(out, "llms.txt"), "utf8").includes("/guides/csd-registration");
+if (!sitemap.includes("/guides/csd-registration")) failures.push("sitemap.xml is missing the CSD guide");
+if (!readFileSync(join(out, "llms.txt"), "utf8").includes("/guides/csd-registration")) {
+  failures.push("llms.txt is missing the CSD guide");
 }
 if (sitemap.includes("/app") || sitemap.includes("/admin")) failures.push("sitemap.xml includes a private route");
 
@@ -263,8 +262,21 @@ if (!register.includes("<title>Propler Company Registration in South Africa | Pt
   failures.push("register page title does not match the SEO spec");
 }
 if (!register.includes("Register a company in South Africa")) failures.push("register page H1 does not match the SEO spec");
-if (register.includes("Written by") || register.includes("datePublished")) failures.push("register page publishes an unconfirmed byline or publication date");
-if (!register.includes("launch pricing") && !register.includes("Launch pricing")) failures.push("register page prices are not labelled as launch pricing");
+if (!register.includes("Written by Sandile Phensulo") || !register.includes("Reviewed by Sandile Phensulo")) {
+  failures.push("register page is missing the confirmed author and reviewer byline");
+}
+if (!register.includes("datePublished") || !register.includes("2026-12-27")) {
+  failures.push("register page is missing the confirmed publication date");
+}
+if (!register.includes("provisional launch price")) failures.push("register page prices are not labelled as provisional launch prices");
+if (!register.includes("Propler is not taking orders yet. Join the waitlist to hear when registration opens.")) {
+  failures.push("register page is missing the not-taking-orders notice");
+}
+const csd = readFileSync(join(out, "guides/csd-registration/index.html"), "utf8");
+if (/name="robots" content="[^"]*noindex/.test(csd)) failures.push("CSD guide is still marked noindex");
+if (!csd.includes("free of charge")) failures.push("CSD guide does not state that direct registration is free of charge");
+if (!csd.includes('rel="canonical"')) failures.push("CSD guide is missing a canonical");
+if (!home.includes('href="/guides/csd-registration"')) failures.push("homepage does not link to the CSD guide");
 const compliance = readFileSync(join(out, "compliance/index.html"), "utf8");
 if (!compliance.includes('href="/credit-score/good-credit-score"')) {
   failures.push("a page other than the homepage is missing the credit score link");
