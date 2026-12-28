@@ -28,6 +28,11 @@ type WaitlistBody = {
   captured_at?: string;
   heard_about?: string;
   heard_about_other?: string;
+  gclid?: string;
+  gbraid?: string;
+  wbraid?: string;
+  click_at?: string;
+  consent_state?: string;
 };
 
 export async function POST(request: Request) {
@@ -64,8 +69,9 @@ export async function POST(request: Request) {
       : Response.redirect(new URL("/waitlist?error=1", request.url), 303);
   }
 
+  const id = randomUUID();
   await putWaitlist({
-    id: randomUUID(),
+    id,
     full_name: name || null,
     email,
     need: interests || null,
@@ -89,5 +95,5 @@ export async function POST(request: Request) {
   } else {
     await recordConsentEvent({ subjectKey: email, purpose: "marketing", granted: false, source });
   }
-  return json ? Response.json({ ok: true }) : Response.redirect(new URL("/waitlist?saved=1", request.url), 303);
+  return json ? Response.json({ ok: true, id }) : Response.redirect(new URL("/waitlist?saved=1", request.url), 303);
 }

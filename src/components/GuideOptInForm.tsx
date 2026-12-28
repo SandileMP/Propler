@@ -32,12 +32,18 @@ export function GuideOptInForm({ label, consent, cta }: { label: string; consent
     try {
       const response = await fetch("/api/credit-opt-in", {
         method: "POST",
+        headers: { accept: "application/json" },
         body: data,
       });
-      if (!response.ok) {
+      const body = await response.json().catch(() => null) as { ok?: boolean; id?: string } | null;
+      if (!response.ok || body?.ok !== true) {
         setStatus("error");
         setMessage("We could not save that request. Try again.");
         return;
+      }
+      if (body.id) {
+        const { fireAdsConversion } = await import("@/lib/ads-client");
+        fireAdsConversion("signup", body.id);
       }
       setStatus("saved");
     } catch {

@@ -33,6 +33,7 @@ import {
   type Row,
 } from "./data";
 import { getKycProvider } from "./kyc/sample";
+import { attributionFields, sanitizeAttribution } from "./attribution";
 import { getPaymentProvider } from "./payments";
 import { canTransitionRegistration } from "./status";
 import { maskId } from "./synthetic";
@@ -81,6 +82,7 @@ function toApplication(row: Row): Application {
 
 export async function createApplication(customerId: string): Promise<string> {
   const id = randomUUID();
+  const customer = await getCustomer(customerId);
   await putApplication({
     id,
     customer_id: customerId,
@@ -91,6 +93,7 @@ export async function createApplication(customerId: string): Promise<string> {
     eligibility: {},
     company_details: {},
     data_version: 1,
+    ...attributionFields(sanitizeAttribution(customer ?? {})),
   });
   return id;
 }
@@ -286,6 +289,11 @@ export async function checkoutApplication(
     domain,
   });
   const orderId = randomUUID();
+  const customer = await getCustomer(customerId);
+  const appForAttr = await readApplication(application.id);
+  const attribution = sanitizeAttribution(
+    appForAttr?.captured_at || appForAttr?.gclid ? appForAttr : customer ?? {},
+  );
   const snapshot = {
     ...totals,
     includesInitialBo: offer.registrationIncludesInitialBo,
@@ -305,11 +313,11 @@ export async function checkoutApplication(
     subscription_tier: tier,
     product_code: "registration",
     sample: false,
+    ...attributionFields(attribution),
   });
   const app = await readApplication(application.id);
   if (app) await putApplication({ ...app, id: application.id, subscription_tier: tier });
   const provider = getPaymentProvider();
-  const customer = await getCustomer(customerId);
   const reference = provider.name === "paystack"
     ? `ord${orderId.replace(/-/g, "")}`
     : `SAMPLE-${orderId.replace(/-/g, "").slice(0, 12).toUpperCase()}`;

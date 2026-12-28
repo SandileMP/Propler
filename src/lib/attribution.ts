@@ -26,9 +26,15 @@ export type Attribution = {
   captured_at: string;
   heard_about: string;
   heard_about_other: string;
+  gclid: string;
+  gbraid: string;
+  wbraid: string;
+  click_at: string;
+  consent_state: string;
 };
 
 const tokenFields = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "ref"] as const;
+const clickFields = ["gclid", "gbraid", "wbraid", "click_at", "consent_state"] as const;
 const piiKeys = new Set(["email", "name", "full_name", "fullname", "phone", "mobile", "token", "first_name", "last_name"]);
 
 export function emptyAttribution(): Attribution {
@@ -44,7 +50,27 @@ export function emptyAttribution(): Attribution {
     captured_at: "",
     heard_about: "",
     heard_about_other: "",
+    gclid: "",
+    gbraid: "",
+    wbraid: "",
+    click_at: "",
+    consent_state: "",
   };
+}
+
+/** Google click ids keep their original case. Emails and oversized values are dropped. */
+export function cleanClickId(value: unknown): string {
+  const raw = String(value ?? "").trim();
+  if (!raw || raw.length > 200) return "";
+  if (!/^[A-Za-z0-9._~-]+$/.test(raw)) return "";
+  if (raw.includes("@")) return "";
+  return raw;
+}
+
+function cleanConsentState(value: unknown): string {
+  const raw = String(value ?? "").trim().toLowerCase();
+  if (raw === "ads" || raw === "ads_personalization" || raw === "denied" || raw === "analytics") return raw;
+  return "";
 }
 
 /** Lowercase campaign tokens only. Anything else is dropped. */
@@ -62,7 +88,7 @@ function looksLikeEmail(value: string): boolean {
 
 function cleanLandingPath(value: unknown): string {
   const raw = String(value ?? "").trim();
-  if (!raw.startsWith("/") || raw.startsWith("//") || raw.length > 500) return "";
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.length > 800) return "";
   const url = new URL(raw, "https://propler.co.za");
   if (looksLikeEmail(url.pathname)) return "";
   const kept = new URLSearchParams();
@@ -73,7 +99,7 @@ function cleanLandingPath(value: unknown): string {
   }
   const query = kept.toString();
   const path = `${url.pathname}${query ? `?${query}` : ""}`;
-  return path.length > 300 || looksLikeEmail(path) ? "" : path;
+  return path.length > 500 || looksLikeEmail(path) ? "" : path;
 }
 
 function cleanReferrer(value: unknown): string {
@@ -94,7 +120,7 @@ function cleanReferrer(value: unknown): string {
     url.search = kept.toString();
     url.hash = "";
     const cleaned = url.toString();
-    return cleaned.length > 300 || looksLikeEmail(cleaned) ? "" : cleaned;
+    return cleaned.length > 500 || looksLikeEmail(cleaned) ? "" : cleaned;
   } catch {
     return "";
   }
@@ -132,6 +158,11 @@ export function sanitizeAttribution(input: Record<string, unknown> | null | unde
     captured_at: cleanCapturedAt(source.captured_at),
     heard_about: heard,
     heard_about_other: heard === "other" ? cleanOther(source.heard_about_other) : "",
+    gclid: cleanClickId(source.gclid),
+    gbraid: cleanClickId(source.gbraid),
+    wbraid: cleanClickId(source.wbraid),
+    click_at: cleanCapturedAt(source.click_at),
+    consent_state: cleanConsentState(source.consent_state),
   };
 }
 
@@ -144,6 +175,10 @@ export function attributionFromSearch(search: string, path: string, referrer: st
     utm_content: params.get("utm_content"),
     utm_term: params.get("utm_term"),
     ref: params.get("ref"),
+    gclid: params.get("gclid"),
+    gbraid: params.get("gbraid"),
+    wbraid: params.get("wbraid"),
+    click_at: params.get("gclid") || params.get("gbraid") || params.get("wbraid") ? capturedAt : "",
     referrer,
     landing_path: `${path}${search || ""}`,
     captured_at: capturedAt,
@@ -158,7 +193,7 @@ export function keepFirstTouch(existing: Attribution | null, incoming: Attributi
 
 export function attributionFromForm(form: FormData): Attribution {
   const input: Record<string, unknown> = {};
-  for (const key of [...tokenFields, "referrer", "landing_path", "captured_at", "heard_about", "heard_about_other"]) {
+  for (const key of [...tokenFields, ...clickFields, "referrer", "landing_path", "captured_at", "heard_about", "heard_about_other"]) {
     input[key] = form.get(key);
   }
   return sanitizeAttribution(input);
@@ -216,6 +251,7 @@ export function resolveAttribution(submitted: Attribution, stored: Attribution):
     ...base,
     heard_about: submitted.heard_about || base.heard_about,
     heard_about_other: submitted.heard_about_other || base.heard_about_other,
+    consent_state: submitted.consent_state || base.consent_state,
   });
 }
 
@@ -224,7 +260,7 @@ export function attributionFromRequest(request: Request, submitted: Attribution)
 }
 
 export function hasAttribution(value: Attribution): boolean {
-  return Boolean(value.captured_at || value.utm_source || value.landing_path || value.heard_about);
+  return Boolean(value.captured_at || value.utm_source || value.landing_path || value.heard_about || value.gclid || value.gbraid || value.wbraid);
 }
 
 export function attributionFields(value: Attribution): Record<string, string> {

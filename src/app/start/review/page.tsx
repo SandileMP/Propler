@@ -85,7 +85,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         </div>
         <div className="check">
           <input id="terms" name="terms" type="checkbox" value="yes" required />
-          <label htmlFor="terms">I accept the <a href="/legal/terms">draft terms</a> and have read the <a href="/legal/privacy">privacy notice</a> and <a href="/legal/refunds">draft refund policy</a>.</label>
+          <label htmlFor="terms">I accept the <a href="/terms">terms</a> and have read the <a href="/privacy">privacy notice</a> and <a href="/refunds">refund policy</a>.</label>
         </div>
         <div className="check">
           <input id="marketing" name="marketing" type="checkbox" value="yes" />

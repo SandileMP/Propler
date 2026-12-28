@@ -795,3 +795,57 @@ export async function getRuntimeKey(name: string): Promise<string | null> {
   const row = await getItem(`KEY#${name}`, "META");
   return row ? String(row.value ?? "") : null;
 }
+
+export async function claimConversion(kind: string, transactionId: string): Promise<boolean> {
+  return putItem({
+    pk: `CONV#${kind}#${transactionId}`,
+    sk: "META",
+    entity: "conversion_claim",
+    id: `${kind}:${transactionId}`,
+    kind,
+    transaction_id: transactionId,
+    created_at: nowIso(),
+  }, { ifNotExists: true });
+}
+
+export async function getOfflineConversion(transactionId: string): Promise<Row | null> {
+  return (await getItem(`OFFLINECONV#${transactionId}`, "META")) as unknown as Row | null;
+}
+
+export async function putOfflineConversion(row: Row): Promise<boolean> {
+  const created = stamp(row.created_at);
+  const status = String(row.status ?? "pending");
+  return putItem({
+    ...row,
+    pk: `OFFLINECONV#${row.id}`,
+    sk: "META",
+    entity: "offline_conversion",
+    created_at: created,
+    updated_at: nowIso(),
+    gsi3pk: "LIST#OFFLINECONV",
+    gsi3sk: `${created}#${row.id}`,
+    gsi2pk: `OFFLINESTATUS#${status}`,
+    gsi2sk: `${created}#${row.id}`,
+  }, { ifNotExists: true });
+}
+
+export async function updateOfflineConversion(row: Row): Promise<void> {
+  const created = stamp(row.created_at);
+  const status = String(row.status ?? "pending");
+  await save({
+    ...row,
+    pk: `OFFLINECONV#${row.id}`,
+    sk: "META",
+    entity: "offline_conversion",
+    created_at: created,
+    updated_at: nowIso(),
+    gsi3pk: "LIST#OFFLINECONV",
+    gsi3sk: `${created}#${row.id}`,
+    gsi2pk: `OFFLINESTATUS#${status}`,
+    gsi2sk: `${created}#${row.id}`,
+  });
+}
+
+export async function listOfflineConversions(limit = 200): Promise<Row[]> {
+  return (await queryItems({ pk: "LIST#OFFLINECONV", index: "gsi3", reverse: true, limit })) as unknown as Row[];
+}

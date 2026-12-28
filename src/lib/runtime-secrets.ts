@@ -10,6 +10,10 @@ const keys = [
   "DOCUMENTS_KMS_KEY_ID",
   "REMINDER_JOB_SECRET",
   "SCAN_JOB_SECRET",
+  "GOOGLE_ADS_TAG_ID",
+  "GOOGLE_ADS_LABEL_PAYMENT",
+  "GOOGLE_ADS_LABEL_REG_START",
+  "GOOGLE_ADS_LABEL_SIGNUP",
 ] as const;
 
 let loaded: Promise<void> | null = null;

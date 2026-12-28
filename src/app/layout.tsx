@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { brand, brandCssVariables } from "@/config/brand";
 import { siteOrigin } from "@/config/origin";
+import { AdsDebug } from "@/components/AdsDebug";
 import { AttributionCapture } from "@/components/AttributionCapture";
 import { ClientErrors } from "@/components/ClientErrors";
 import { CookieConsent } from "@/components/CookieConsent";
+import { GoogleAdsTag } from "@/components/GoogleAdsTag";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
@@ -29,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preload" href="/fonts/inter-regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <style>{`:root{${brandCssVariables()}}`}</style>
+        <GoogleAdsTag />
       </head>
       <body>
         <a className="skip" href="#main">Skip to content</a>
@@ -37,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteFooter />
         <AttributionCapture />
         <CookieConsent />
+        <AdsDebug />
         <ClientErrors />
       </body>
     </html>

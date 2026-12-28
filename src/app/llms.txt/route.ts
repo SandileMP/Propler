@@ -1,12 +1,28 @@
 import { brand } from "@/config/brand";
+import { checkoutEnabled } from "@/config/launch";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
-const body = `# Propler
+export function GET() {
+  const open = checkoutEnabled();
+  const status = open
+    ? "Status: Checkout is open. Company registration is available at the R749 launch price for a named company."
+    : "Status: Launching soon. Coming soon. Propler is not taking orders yet. Join the waitlist to hear when registration opens.";
+  const priceLead = open
+    ? "All prices below are provisional launch prices. Checkout is open. The named-company launch price is R749."
+    : "All prices below are provisional launch prices. Propler is not taking orders yet. Join the waitlist to hear when registration opens. Checkout opens soon.";
+  const registerLine = open
+    ? "- [Register a company in South Africa](https://propler.co.za/register-a-company): Register a company in South Africa yourself through CIPC, or use Propler. See our provisional launch price of R749 for a named Pty Ltd. Checkout is open."
+    : "- [Register a company in South Africa](https://propler.co.za/register-a-company): Register a company in South Africa yourself through CIPC, or use Propler. See our provisional launch price of R749 for a named Pty Ltd and join the waitlist.";
+  const pricingLine = open
+    ? "- [Pricing](https://propler.co.za/pricing): Provisional launch prices for registration, compliance, a .co.za domain and business email. Checkout is open."
+    : "- [Pricing](https://propler.co.za/pricing): Provisional launch prices for registration, compliance, a .co.za domain and business email. Checkout opens soon.";
+
+  const body = `# Propler
 
 > Propler (https://propler.co.za/) is a private South African business setup platform, part of Propler (Pty) Ltd. It prepares and tracks company registrations and ongoing compliance, and offers .co.za domains and business email. It is separate from the Propler Consulting services of the same company.
 
-Status: Launching soon. Coming soon. Propler is not taking orders yet. Join the waitlist to hear when registration opens.
+${status}
 
 ## Names
 
@@ -25,7 +41,7 @@ Status: Launching soon. Coming soon. Propler is not taking orders yet. Join the 
 
 **Provisional launch prices**
 
-All prices below are provisional launch prices. Propler is not taking orders yet. Join the waitlist to hear when registration opens. Checkout opens soon.
+${priceLead}
 
 - Company registration: R749 once-off for a named standard (Pty) Ltd, including the R175 CIPC fee, the initial beneficial ownership filing for companies owned directly by individuals, and registration documents. Unnamed company: R699 once-off.
 - Propler Base: R890/year. Includes the annual return, annual beneficial ownership filing and updates, deadline reminders, and one B-BBEE affidavit or eligible free CIPC B-BBEE certificate per year. Includes one on-time R100 CIPC annual return for turnover under R1 million; higher turnover bands and arrears cost extra.
@@ -36,11 +52,11 @@ All prices below are provisional launch prices. Propler is not taking orders yet
 
 ## Services
 
-- [Register a company in South Africa](https://propler.co.za/register-a-company): Register a company in South Africa yourself through CIPC, or use Propler. See our provisional launch price of R749 for a named Pty Ltd and join the waitlist.
+${registerLine}
 - [Business compliance for South African companies](https://propler.co.za/compliance): A business compliance checklist for South African companies, covering CIPC annual returns, beneficial ownership, SARS and employers. Compare Propler plans.
 - [Business email with your own domain](https://propler.co.za/business-email): Set up business email on your own .co.za domain. Compare doing it yourself with Propler's provisional launch prices for domains and Google or Microsoft email.
 - [Register a .co.za domain for your business](https://propler.co.za/co-za-domain): How to register a .co.za domain for your South African business through a registrar or BizPortal, what to check before renewing, and how to connect email.
-- [Pricing](https://propler.co.za/pricing): Provisional launch prices for registration, compliance, a .co.za domain and business email. Checkout opens soon.
+${pricingLine}
 
 ## Guides
 
@@ -78,6 +94,5 @@ All prices below are provisional launch prices. Propler is not taking orders yet
 - Email: ${brand.supportEmail}
 `;
 
-export function GET() {
   return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8" } });
 }

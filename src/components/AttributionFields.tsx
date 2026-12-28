@@ -23,6 +23,11 @@ export function AttributionFields({ askHeardAbout = false }: { askHeardAbout?: b
       <input type="hidden" name="referrer" value={attribution.referrer} />
       <input type="hidden" name="landing_path" value={attribution.landing_path} />
       <input type="hidden" name="captured_at" value={attribution.captured_at} />
+      <input type="hidden" name="gclid" value={attribution.gclid} />
+      <input type="hidden" name="gbraid" value={attribution.gbraid} />
+      <input type="hidden" name="wbraid" value={attribution.wbraid} />
+      <input type="hidden" name="click_at" value={attribution.click_at} />
+      <input type="hidden" name="consent_state" value={attribution.consent_state} />
       {askHeardAbout ? (
         <>
           <div className="field">

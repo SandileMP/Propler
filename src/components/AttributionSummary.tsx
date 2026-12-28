@@ -12,6 +12,10 @@ export function AttributionSummary({ row }: { row: Record<string, unknown> }) {
     attribution.landing_path && `landing ${attribution.landing_path}`,
     attribution.referrer && `referrer ${attribution.referrer}`,
     attribution.heard_about && `heard ${attribution.heard_about}${attribution.heard_about_other ? `: ${attribution.heard_about_other}` : ""}`,
+    attribution.gclid && `gclid ${attribution.gclid}`,
+    attribution.gbraid && `gbraid ${attribution.gbraid}`,
+    attribution.wbraid && `wbraid ${attribution.wbraid}`,
+    attribution.consent_state && `consent ${attribution.consent_state}`,
     attribution.captured_at && `captured ${attribution.captured_at}`,
   ].filter(Boolean);
   if (parts.length === 0) return <span> · no attribution</span>;

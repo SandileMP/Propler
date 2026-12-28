@@ -7,6 +7,8 @@ import { WizardNav } from "@/components/WizardNav";
 import { Placeholder } from "@/components/Placeholder";
 import { listDirectors, getApplication } from "@/lib/registration";
 import { requireCustomer } from "@/lib/require-customer";
+import { ConversionBeacon } from "@/components/ConversionBeacon";
+import { claimRegistrationStart } from "@/lib/conversions";
 import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
@@ -25,9 +27,11 @@ export default async function RegisterStepPage({
   const application = await getApplication(id, session.customer.id);
   if (!application) return <div className="wrap"><H1>Application not found</H1></div>;
   const directors = await listDirectors(id);
+  const startConversion = step === "eligibility" && application.status === "draft" ? await claimRegistrationStart(id) : false;
 
   return (
     <div className="wrap">
+      {startConversion ? <ConversionBeacon kind="registration_start" transactionId={id} /> : null}
       <H1>Company registration</H1>
       <WizardNav id={id} current={step} />
       {query.error ? <p className="error" role="alert">{query.error}</p> : null}

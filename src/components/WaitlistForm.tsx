@@ -13,7 +13,7 @@ function validEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-export function WaitlistForm() {
+export function WaitlistForm({ checkoutOpen = false }: { checkoutOpen?: boolean }) {
   const [status, setStatus] = useState<"idle" | "sending" | "saved" | "error">("idle");
   const [message, setMessage] = useState("");
   const confirmation = useRef<HTMLParagraphElement>(null);
@@ -74,15 +74,24 @@ export function WaitlistForm() {
           referrer: String(data.get("referrer") ?? ""),
           landing_path: String(data.get("landing_path") ?? ""),
           captured_at: String(data.get("captured_at") ?? ""),
+          gclid: String(data.get("gclid") ?? ""),
+          gbraid: String(data.get("gbraid") ?? ""),
+          wbraid: String(data.get("wbraid") ?? ""),
+          click_at: String(data.get("click_at") ?? ""),
+          consent_state: String(data.get("consent_state") ?? ""),
           heard_about: String(data.get("heard_about") ?? ""),
           heard_about_other: String(data.get("heard_about_other") ?? ""),
         }),
       });
-      const body = await response.json().catch(() => null) as { ok?: boolean; error?: string } | null;
+      const body = await response.json().catch(() => null) as { ok?: boolean; error?: string; id?: string } | null;
       if (!response.ok || body?.ok !== true) {
         setStatus("error");
         setMessage(body?.error || "We could not save that request. Check the details and try again.");
         return;
+      }
+      if (body.id) {
+        const { fireAdsConversion } = await import("@/lib/ads-client");
+        fireAdsConversion("signup", body.id);
       }
       setStatus("saved");
     } catch {
@@ -94,7 +103,7 @@ export function WaitlistForm() {
   if (status === "saved") {
     return (
       <p className="ok" role="status" ref={confirmation} tabIndex={-1}>
-        You&apos;re on the Propler waitlist. We&apos;ll let you know when we open. In the meantime, read our free <a href="/credit-score/good-credit-score">credit score guide</a>.
+        You&apos;re on the Propler waitlist. {checkoutOpen ? "Checkout is open if you want to register a company now." : "We'll let you know when we open."} In the meantime, read our free <a href="/credit-score/good-credit-score">credit score guide</a>.
       </p>
     );
   }

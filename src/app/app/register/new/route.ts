@@ -5,7 +5,11 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const session = await requireCustomer();
-  if (!session) return Response.redirect(new URL("/login", request.url), 303);
+  if (!session) {
+    const login = new URL("/login", request.url);
+    login.search = new URL(request.url).search;
+    return Response.redirect(login, 303);
+  }
   const id = await createApplication(session.customer.id);
   return Response.redirect(new URL(`/app/register/${id}/eligibility`, request.url), 303);
 }

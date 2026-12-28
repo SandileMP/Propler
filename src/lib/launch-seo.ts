@@ -144,20 +144,33 @@ function withCheckoutCopy(text: string): string {
     .replace(/Join the waitlist for Propler's registration and compliance services\. We will let you know when they open\./g, "Start company registration or a compliance plan from this site.")
     .replace(/Join the waitlist and tell us whether you are interested in Propler Base or Propler Plus, or in free deadline reminders\./g, "Start with Propler Base or Propler Plus. Deadline reminders are part of those plans.")
     .replace(/Join the waitlist and mention VAT registration as your service of interest\./g, "Contact Propler if you need a separate VAT registration quote.")
+    .replace(/Join the waitlist for Propler Base, at a provisional launch price of R890\/year\./g, "Propler Base is available at a provisional launch price of R890/year.")
+    .replace(/Join the waitlist for a \.co\.za domain at a provisional launch price of R179\/year\./g, "A .co.za domain is available at a provisional launch price of R179/year.")
+    .replace(/If you would like Propler to prepare and track your company registration, join the waitlist\./g, "Checkout is open if you want Propler to prepare and track your company registration.")
+    .replace(/If you would also like to hear when Propler's company registration and compliance services open, you can join the waitlist separately\./g, "Checkout is open if you also want Propler to prepare company registration.")
+    .replace(/Propler customers will receive/g, "Propler customers receive")
     .replace(/Join the waitlist for /g, "Start ")
-    .replace(/provisional launch prices \(coming soon\)/g, "provisional launch prices");
+    .replace(/provisional launch prices \(coming soon\)/g, "provisional launch prices")
+    .replace(/is coming soon at a provisional launch price/g, "is available at a provisional launch price")
+    .replace(/Once we open for orders, the process will be:/g, "The process is:")
+    .replace(/ and join the waitlist\./g, ". Checkout is open.")
+    .replace(/join the waitlist/g, "start registration")
+    .replace(/\*\*Join the waitlist\*\*/g, "**Start registration**")
+    .replace(/Join the waitlist/g, "Start registration")
+    .replace(/coming soon/g, "available now")
+    .replace(/Checkout opens soon\.?/g, "Checkout is open.");
 }
 
 export function launchSeo(path: string): LaunchSeoDoc | null {
   const file = files[path];
   if (!file) return null;
-  const raw = withLaunchPrices(readFileSync(join(process.cwd(), "content/seo", file), "utf8"));
+  const raw = withCheckoutCopy(withLaunchPrices(readFileSync(join(process.cwd(), "content/seo", file), "utf8")));
   const match = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!match) return null;
   const front = match[1];
   const draft = path === csdGuide.path && csdGuide.draft;
   const cta = primaryCta();
-  const sourceBody = withCheckoutCopy(match[2])
+  const sourceBody = match[2]
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")
     .replace(/^\[Home\]\(\/\) > .*$/m, "")
     .replace(/^# .*$/m, "")
@@ -179,7 +192,7 @@ export function launchSeo(path: string): LaunchSeoDoc | null {
   return {
     path,
     title: field(front, "title"),
-    description: field(front, "meta_description"),
+    description: withCheckoutCopy(field(front, "meta_description")),
     h1: field(front, "h1"),
     canonical: field(front, "canonical"),
     author: field(front, "author") || editorial.author,

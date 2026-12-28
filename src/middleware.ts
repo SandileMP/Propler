@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { brand } from "@/config/brand";
-import { attributionCookie, attributionFromSearch, encodeAttributionCookie } from "@/lib/attribution";
+import { attributionCookie, attributionFromSearch, encodeAttributionCookie, sanitizeAttribution } from "@/lib/attribution";
+import { consentFromCookieHeader, consentStateLabel } from "@/lib/consent-choice";
 import { rateLimit } from "@/lib/rate-limit";
 
 const privatePrefixes = ["/app", "/admin", "/ops", "/start", "/login", "/invite", "/api"];
@@ -54,7 +55,7 @@ export function middleware(request: NextRequest) {
   response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   response.headers.set(
     "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://js.paystack.co; connect-src 'self' https://api.paystack.co https://checkout.paystack.com; frame-src https://checkout.paystack.com https://js.paystack.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.paystack.com",
+    "default-src 'self'; img-src 'self' data: https://www.google.com https://www.google.co.za https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.googletagmanager.com https://pagead2.googlesyndication.com https://www.googlesyndication.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://js.paystack.co https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com; connect-src 'self' https://api.paystack.co https://checkout.paystack.com https://www.google.com https://www.google.co.za https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.googletagmanager.com https://region1.google-analytics.com https://pagead2.googlesyndication.com https://www.googlesyndication.com https://ad.doubleclick.net; frame-src https://checkout.paystack.com https://js.paystack.co https://td.doubleclick.net https://www.googletagmanager.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.paystack.com",
   );
   if (privatePrefixes.some((prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`))) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
@@ -67,11 +68,15 @@ function withFirstTouchCookie(request: NextRequest, response: NextResponse): Nex
   if (request.method !== "GET" && request.method !== "HEAD") return response;
   if (request.nextUrl.pathname.startsWith("/api/")) return response;
   if (request.cookies.get(attributionCookie)?.value) return response;
-  const captured = attributionFromSearch(
-    request.nextUrl.search,
-    request.nextUrl.pathname,
-    request.headers.get("referer") ?? "",
-  );
+  const choice = consentFromCookieHeader(request.headers.get("cookie"));
+  const captured = sanitizeAttribution({
+    ...attributionFromSearch(
+      request.nextUrl.search,
+      request.nextUrl.pathname,
+      request.headers.get("referer") ?? "",
+    ),
+    consent_state: choice.decided ? consentStateLabel(choice) : "denied",
+  });
   response.cookies.set(attributionCookie, encodeAttributionCookie(captured), {
     path: "/",
     maxAge: 60 * 60 * 24 * 30,

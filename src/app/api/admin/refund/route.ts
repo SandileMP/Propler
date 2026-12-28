@@ -39,5 +39,10 @@ export async function POST(request: Request) {
       status: "refunded",
     });
   }
+  const reference = text(payment.provider_reference);
+  if (reference) {
+    const { retractOfflineConversion } = await import("@/lib/conversions");
+    await retractOfflineConversion(reference, "refund");
+  }
   return Response.redirect(new URL("/admin/payments", request.url), 303);
 }

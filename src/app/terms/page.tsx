@@ -8,7 +8,7 @@ import { pageMetadata } from "@/lib/page-meta";
 export const metadata = {
   ...pageMetadata({
     title: "Terms and conditions",
-    description: "Terms for the Propler waitlist and content site.",
+    description: "Terms for Propler company registration and compliance.",
     path: "/terms",
   }),
   robots: { index: true, follow: true },
@@ -19,7 +19,6 @@ export default function TermsPage() {
     <div className="wrap">
       <SiteJsonLd />
       <H1>Terms and conditions</H1>
-      <p className="note">Effective on launch — draft, subject to review.</p>
       <p>{brand.legalName}, Reg No {brand.registrationNumber}, VAT No {brand.vatNumber}, operates this website. It is a private service and is not CIPC, SARS or any other government body.</p>
       {checkoutEnabled() ? (
         <>

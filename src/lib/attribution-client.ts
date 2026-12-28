@@ -8,6 +8,7 @@ import {
   sanitizeAttribution,
   type Attribution,
 } from "./attribution";
+import { consentStateLabel, consentStorageKey, parseConsentChoice } from "./consent-choice";
 
 function readCookie(): Attribution | null {
   const prefix = `${attributionCookie}=`;
@@ -39,7 +40,12 @@ export function captureFirstTouch(): Attribution {
   const existing = readStoredAttribution();
   const incoming = attributionFromSearch(window.location.search, window.location.pathname, document.referrer);
   const kept = keepFirstTouch(existing, incoming);
-  window.sessionStorage.setItem(attributionStorageKey, JSON.stringify(kept));
-  writeCookie(kept);
-  return kept;
+  const choice = parseConsentChoice(window.localStorage.getItem(consentStorageKey));
+  const withConsent = sanitizeAttribution({
+    ...kept,
+    consent_state: choice.decided ? consentStateLabel(choice) : kept.consent_state || "denied",
+  });
+  window.sessionStorage.setItem(attributionStorageKey, JSON.stringify(withConsent));
+  writeCookie(withConsent);
+  return withConsent;
 }

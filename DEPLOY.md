@@ -162,6 +162,10 @@ Optional:
 | `OPERATOR_EMAILS` | Extra back-office operators |
 | `SES_CONFIGURATION_SET` | SES configuration set |
 | `SCAN_JOB_SECRET` | Malware scan callback |
+| `GOOGLE_ADS_TAG_ID` | `AW-859485231`. The tag loads only when this is set |
+| `GOOGLE_ADS_LABEL_PAYMENT` | `RdVlCIrc5tYdEK_o6pkD`. Label only; `send_to` is tag id, a slash, then this label |
+| `GOOGLE_ADS_LABEL_REG_START` | `2CQjCI3c5tYdEK_o6pkD`. Label only |
+| `GOOGLE_ADS_LABEL_SIGNUP` | `MkVHCJDc5tYdEK_o6pkD`. Waitlist or guide sign-up label |
 | `KYC_PROVIDER` | `manual` is already selected in production |
 | `DOCUMENT_STORAGE` | `s3` |
 | `EMAIL_PROVIDER` | SES is selected when `SES_FROM_ADDRESS` is set |
@@ -182,6 +186,10 @@ Secret JSON keys loaded from `APP_SECRETS_ARN`:
 - `DOCUMENTS_KMS_KEY_ID`
 - `REMINDER_JOB_SECRET`
 - `SCAN_JOB_SECRET`
+- `GOOGLE_ADS_TAG_ID`
+- `GOOGLE_ADS_LABEL_PAYMENT`
+- `GOOGLE_ADS_LABEL_REG_START`
+- `GOOGLE_ADS_LABEL_SIGNUP`
 
 Do not set `DATABASE_URL`. The app does not use Postgres.
 
@@ -217,6 +225,9 @@ Enable these events:
 - `subscription.not_renew`
 - `invoice.payment_failed`
 - `invoice.update`
+- `refund.processed`
+- `charge.dispute.create`
+- `charge.dispute.resolve`
 
 Each event key is claimed with a conditional put on `PAYEVENT#…`. A repeated delivery returns 200 and does not apply the event again. If processing fails, the claim is deleted so Paystack can retry.
 
@@ -235,7 +246,9 @@ Launch prices, labelled launch pricing while `pricesProvisional` is true:
 
 Single table. Every item has `pk` and `sk`. List screens use a GSI. Sessions, magic links, contact codes, and pending signup attribution carry `ttl`.
 
-Waitlist rows, guide marketing-consent rows, and customer profiles store first-touch attribution when a sign-up includes it: `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `ref`, `referrer`, `landing_path`, `captured_at`, and optional `heard_about` / `heard_about_other`. The back office shows those fields on the waitlist and customer lists. A first-party cookie `propler_attr` keeps the first landing for 30 days. It is functional only.
+Waitlist rows, guide marketing-consent rows, customer profiles, registration drafts and paid registration orders store first-touch attribution when a sign-up includes it: `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `ref`, `referrer`, `landing_path`, `captured_at`, optional `heard_about` / `heard_about_other`, and Google click fields `gclid`, `gbraid`, `wbraid`, `click_at` and `consent_state`. The back office shows those fields on the waitlist and customer lists. A first-party cookie `propler_attr` keeps the first landing for 30 days.
+
+The Google Ads tag stays off while `GOOGLE_ADS_TAG_ID` is unset. No Google script loads in that state. Production reads the tag id and labels from the app secret. Each conversion `send_to` is `GOOGLE_ADS_TAG_ID` + `/` + the label. When the tag id is set, Consent Mode defaults deny `ad_storage`, `ad_user_data`, `ad_personalization` and `analytics_storage` until the visitor chooses. A waitlist sign-up fires the sign-up conversion only after the server saves the row and only when advertising measurement is allowed. Add `?gtag_debug=1` to log which conversion events would fire, without making a payment. A verified registration payment writes an `OFFLINECONV#reference` row. `/admin/conversions` lists those rows and `/api/admin/conversions` downloads pending live rows as CSV. This build does not upload conversions to Google Ads.
 
 ### Keys and GSIs
 
@@ -269,6 +282,8 @@ Waitlist rows, guide marketing-consent rows, and customer profiles store first-t
 | Contact code | `CONTACT#customerId` | `CODE` | | | |
 | Pending signup attribution | `PENDINGATTR#email` | `META` | | | |
 | Waitlist | `WAITLIST#id` | `META` | | | `LIST#WAITLIST` / `created#id` |
+| Conversion claim | `CONV#kind#transactionId` | `META` | | | |
+| Offline conversion | `OFFLINECONV#reference` | `META` | | `OFFLINESTATUS#status` / `created#id` | `LIST#OFFLINECONV` / `created#id` |
 | Contact message | `CONTACTMSG#id` | `META` | | | `LIST#CONTACT` / `created#id` |
 | Consent | `CUSTOMER#customerId` | `CONSENT#created#id` | | | |
 | Privacy request | `PRIVACY#id` | `META` | `CUSTOMER#customerId` / `PRIVACY#created#id` | | `LIST#PRIVACY` / `due#id` |

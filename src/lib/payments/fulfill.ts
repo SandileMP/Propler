@@ -14,6 +14,7 @@ import {
   putPaystackSubState,
   putSubscription,
 } from "@/lib/data";
+import { recordOfflineConversion } from "@/lib/conversions";
 import { markPaidAndQueue } from "@/lib/registration";
 import { entitlementsFor } from "@/lib/subscriptions";
 import { notifyCustomer } from "@/lib/email/send";
@@ -66,6 +67,7 @@ export async function fulfillPaidOrder(orderId: string, customerId: string): Pro
   if (order.kind === "registration" || !order.kind) {
     const ok = await markPaidAndQueue(orderId, customerId);
     if (ok) {
+      await recordOfflineConversion(orderId);
       await recordRegistrationAddons(orderId);
       await startDeferredSubscriptions(orderId);
       await notifyCustomer(customerId, { kind: "order_confirmation", orderId, amountLabel: `R${(order.amount_cents / 100).toFixed(2)}` });

@@ -75,7 +75,26 @@ export async function applyPaystackEvent(event: string, data: Record<string, unk
   }
   if (event === "subscription.disable" || event === "subscription.not_renew" || event === "invoice.payment_failed" || event === "invoice.update") {
     await applySubscriptionLifecycle(event, data);
+    return;
   }
+  if (event === "refund.processed" || event === "charge.dispute.create" || event === "charge.dispute.resolve") {
+    await applyRefundOrDispute(event, data);
+  }
+}
+
+async function applyRefundOrDispute(event: string, data: Record<string, unknown>): Promise<void> {
+  const reference = text(data.reference) || text(nested(data, "transaction").reference);
+  if (!reference) return;
+  const payment = await paymentByReference(reference);
+  if (!payment) return;
+  const orderId = String(payment.order_id ?? "");
+  const order = orderId ? await getOrder(orderId) : null;
+  const status = event === "charge.dispute.create" ? "chargeback" : event === "refund.processed" ? "refunded" : String(payment.status);
+  if (event === "charge.dispute.resolve" && text(data.status) === "declined") return;
+  await putPayment({ ...payment, id: String(payment.id), status });
+  if (order) await putOrder({ ...order, id: orderId, status });
+  const { retractOfflineConversion } = await import("@/lib/conversions");
+  await retractOfflineConversion(reference, status === "chargeback" ? "chargeback" : "refund");
 }
 
 async function applyChargeSuccess(data: Record<string, unknown>): Promise<void> {

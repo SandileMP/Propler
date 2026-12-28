@@ -15,7 +15,7 @@ export default function HelpPage() {
     <div className="wrap">
       <H1>Help</H1>
       <FaqList items={[...homepageFaqs]} />
-      <p>Refund and cancellation answers will be added once those terms are confirmed. See the <a href="/legal/refunds">draft refund policy</a>.</p>
+      <p>See the <a href="/refunds">refund and cancellation policy</a>.</p>
     </div>
   );
 }

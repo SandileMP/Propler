@@ -16,13 +16,17 @@ export async function POST(request: Request) {
   if (!isEmail(email) || !consent) {
     return Response.redirect(new URL(`${guide}?optin=invalid`, request.url), 303);
   }
+  const id = randomUUID();
   await putMarketingConsent({
-    id: randomUUID(),
+    id,
     email,
     consent_text: homepage.grow.consent,
     consented: true,
     source: "credit-guide",
     ...attributionFields(attributionFromRequest(request, attributionFromForm(form))),
   });
+  if ((request.headers.get("accept") ?? "").includes("application/json")) {
+    return Response.json({ ok: true, id });
+  }
   return Response.redirect(new URL(`${guide}?optin=saved`, request.url), 303);
 }

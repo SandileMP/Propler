@@ -55,7 +55,7 @@ export default async function AdminQueuePage({
     <div className="wrap">
       <H1>Filing queue</H1>
       <p>Staff submit government filings manually. This queue does not contact CIPC, SARS or CSD. Base customers complete CSD themselves. Plus includes assisted CSD registration. The customer creates and controls the CSD account and enters login details on CSD.</p>
-      <p><a href="/admin/kyc">KYC</a> · <a href="/admin/customers">Customers</a> · <a href="/admin/payments">Payments</a> · <a href="/admin/domains">Domains</a> · <a href="/admin/privacy">Privacy requests</a> · <a href="/admin/retention">Retention</a> · <a href="/admin/settings">Settings</a> · <a href="/admin/audit">Audit</a> · <a href="/admin/waitlist">Waitlist</a></p>
+      <p><a href="/admin/kyc">KYC</a> · <a href="/admin/customers">Customers</a> · <a href="/admin/payments">Payments</a> · <a href="/admin/domains">Domains</a> · <a href="/admin/privacy">Privacy requests</a> · <a href="/admin/retention">Retention</a> · <a href="/admin/settings">Settings</a> · <a href="/admin/audit">Audit</a> · <a href="/admin/waitlist">Waitlist</a> · <a href="/admin/conversions">Conversions</a></p>
       <form method="get">
         <div className="field"><label htmlFor="status">Status</label><input id="status" name="status" defaultValue={params.status ?? ""} /></div>
         <div className="field"><label htmlFor="kind">Type</label><input id="kind" name="kind" defaultValue={params.kind ?? ""} /></div>

@@ -23,6 +23,7 @@ export function SiteFooter() {
         <Nap />
         <p className="footer-legal">
           Operated by {brand.legalName}, Reg No {brand.registrationNumber}. Private service, not affiliated with CIPC or SARS.
+          {" "}<a href="/cookie-choices">Cookie choices</a>
         </p>
       </div>
     </footer>

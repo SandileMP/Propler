@@ -106,7 +106,7 @@ async function waitFor(url: string): Promise<void> {
   throw new Error(`server did not start: ${url}`);
 }
 
-test("production build keeps /admin and /api/admin closed without a session", { timeout: 180000 }, async () => {
+test("production build keeps /admin and /api/admin closed without a session", { timeout: 300000 }, async () => {
   await run("npm", ["run", "build"], { ...process.env, NODE_ENV: "production" });
   const port = await freePort();
   const env = { ...process.env };

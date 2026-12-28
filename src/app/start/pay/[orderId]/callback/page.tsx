@@ -30,7 +30,7 @@ export default async function PayCallbackPage({
     return <div className="wrap"><H1>Payment reference does not match this order</H1></div>;
   }
   const paid = await fulfillPaidOrder(orderId, session.customer.id);
-  if (paid) redirect(String(order.kind ?? "") === "registration" ? `/app/orders/${orderId}` : "/app/billing");
+  if (paid) redirect(String(order.kind ?? "") === "registration" ? `/start/confirmation/${orderId}` : "/app/billing");
   return (
     <div className="wrap">
       <H1>Payment not verified yet</H1>
