@@ -5,7 +5,27 @@ import { rateLimit } from "@/lib/rate-limit";
 
 const privatePrefixes = ["/app", "/admin", "/ops", "/start", "/login", "/invite", "/api"];
 
+/** Reject direct Function URL calls when CloudFront is expected to send the origin header. */
+export function originVerifyFailure(request: NextRequest): NextResponse | null {
+  const expected = process.env.ORIGIN_VERIFY_SECRET?.trim() ?? "";
+  if (!expected) return null;
+  const given = request.headers.get("x-origin-verify") ?? "";
+  if (secretsEqual(given, expected)) return null;
+  return new NextResponse("Forbidden", { status: 403 });
+}
+
+function secretsEqual(given: string, expected: string): boolean {
+  if (given.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i += 1) {
+    diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 export function middleware(request: NextRequest) {
+  const blocked = originVerifyFailure(request);
+  if (blocked) return blocked;
   const host = request.headers.get("host")?.split(":")[0] ?? "";
   const url = request.nextUrl;
   if (host === `www.${brand.domain}`) {

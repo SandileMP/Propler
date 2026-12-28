@@ -43,7 +43,14 @@ CloudFront behaviours, in order:
 
 Use an ACM certificate in `us-east-1` for CloudFront. Point the distribution at `propler.co.za` only when you choose to switch DNS. This handover does not change DNS.
 
-Suggested Lambda settings: server 1024 MB or more, timeout 30 seconds, architecture `arm64`, runtime `nodejs22.x`. Enable a function URL or HTTP API with payload format 2.0. The server wrapper is `aws-lambda-streaming`.
+Suggested Lambda settings: server 1024 MB or more, timeout 30 seconds, architecture `arm64`, runtime `nodejs22.x`. Enable a function URL with auth type `NONE`, or an HTTP API with payload format 2.0. The Function URL stays public so Paystack webhook bodies can reach the server through CloudFront. The server wrapper is `aws-lambda-streaming`.
+
+On the CloudFront origin for the server function, add a custom origin header:
+
+- Name: `x-origin-verify`
+- Value: the same secret as `ORIGIN_VERIFY_SECRET` on the server Lambda
+
+When `ORIGIN_VERIFY_SECRET` is set, middleware returns 403 unless that header matches. The check covers every matched route, including `/api/*` and `/api/paystack/webhook`. Middleware reads only the header and does not consume the request body, so response streaming is unchanged. Leave `ORIGIN_VERIFY_SECRET` unset for local runs. Call the site, the Paystack webhook, and the reminder job through CloudFront so the header is added. A direct Function URL request without the header is rejected.
 
 ## AWS resources
 
@@ -145,6 +152,7 @@ Set these on the server function. Values already present in the environment win 
 | `CACHE_DYNAMO_TABLE` | yes | OpenNext tag-cache table |
 | `REVALIDATION_QUEUE_URL` | yes | Revalidation queue URL |
 | `REVALIDATION_QUEUE_REGION` | yes | `af-south-1` |
+| `ORIGIN_VERIFY_SECRET` | yes | Shared secret CloudFront sends as `x-origin-verify` |
 | `OPEN_NEXT_BUILD_ID` | no | Defaults from the build |
 
 Optional:
@@ -326,6 +334,7 @@ Run these after the stack is up. Do not switch DNS until you choose to.
 13. Invoke the reminder job twice for the same deadline and confirm the second run skips the send.
 14. Confirm no sample companies, sample payments, or seed rows exist.
 15. Confirm the Paystack dashboard webhook URL is `https://propler.co.za/api/paystack/webhook`.
+16. A direct request to the server Function URL without `x-origin-verify` returns 403. The same path through CloudFront succeeds, including `POST /api/paystack/webhook`.
 
 ## What this handover does not do
 
