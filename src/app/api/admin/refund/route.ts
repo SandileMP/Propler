@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     payment_id: paymentId,
     amount_cents: Number(payment.amount_cents ?? 0),
     status: "refunded",
-    reason: "Sample refund",
+    reason: "Operator refund",
     approved_by: staff.sub,
   });
   const orderId = text(payment.order_id);

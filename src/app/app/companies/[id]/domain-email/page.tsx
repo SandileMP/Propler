@@ -1,3 +1,4 @@
+import { checkoutEnabled } from "@/config/launch";
 import { emailPriceLabel, pricing, shownZar } from "@/config/pricing";
 import { SignInGate } from "@/components/SignInGate";
 import { listDomainsByCompany } from "@/lib/data";
@@ -14,7 +15,7 @@ export default async function DomainEmailPage({ params }: { params: Promise<{ id
   return (
     <div className="wrap">
       <H1>Domain and business email</H1>
-      <p>{emailPriceLabel()}. The customer remains the registrant. Availability is a placeholder check until a registrar is connected. After payment, an operator registers the domain, publishes DNS and creates mailboxes by hand. Public checkout stays closed until launch.</p>
+      <p>{emailPriceLabel()}. The customer remains the registrant. Availability is a placeholder check until a registrar is connected. After payment, an operator registers the domain, publishes DNS and creates mailboxes by hand. {checkoutEnabled() ? "Payment is taken through Paystack." : "Public checkout stays closed until launch."}</p>
       {domains.length > 0 ? (
         <ul>
           {domains.map((domain) => (

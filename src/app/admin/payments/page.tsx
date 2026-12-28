@@ -31,7 +31,7 @@ export default async function AdminPaymentsPage() {
               {canApproveRefund(staff.role) && status === "paid" ? (
                 <form method="post" action="/api/admin/refund">
                   <input type="hidden" name="payment_id" value={text(row.id)} />
-                  <button className="primary" type="submit">Record sample refund</button>
+                  <button className="primary" type="submit">Record refund</button>
                 </form>
               ) : null}
             </li>

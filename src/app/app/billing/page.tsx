@@ -1,4 +1,5 @@
 import { SignInGate } from "@/components/SignInGate";
+import { checkoutEnabled } from "@/config/launch";
 import { pricing } from "@/config/pricing";
 import { latestPayment, listOrdersByCustomer, listSubscriptionsByCustomer } from "@/lib/data";
 import { formatDate, rand } from "@/lib/format";
@@ -43,7 +44,7 @@ export default async function BillingPage() {
   return (
     <div className="wrap">
       <H1>Billing</H1>
-      <p>Prices come from the catalogue. {pricing.pricesProvisional ? "Displayed prices are provisional." : ""} Public checkout stays closed until launch.</p>
+      <p>Prices come from the catalogue. {pricing.pricesProvisional ? "Prices shown are launch pricing." : ""} {checkoutEnabled() ? "Payment is taken through Paystack." : "Public checkout stays closed until launch."}</p>
       <H2>Invoices</H2>
       {payments.length === 0 ? <p>No invoices yet.</p> : (
         <ul>
