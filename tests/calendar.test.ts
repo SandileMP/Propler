@@ -35,14 +35,37 @@ test("privacy requests are due in 30 days and only admins delete personal data",
   assert.equal(privacyDueAt(new Date("2026-12-01T00:00:00.000Z")).slice(0, 10), "2026-12-31");
   assert.equal(canDeletePersonalData("operator"), false);
   assert.equal(canDeletePersonalData("admin"), true);
-  assert.equal(roleFor({
-    verified: true,
-    simulated: true,
-    sub: "user:dev",
-    email: "dev@example.com",
-    name: "Dev",
-    kind: "person",
-    stage: "production",
-    appVisibility: "private",
-  }), "admin");
+  const previousNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = "development";
+  try {
+    assert.equal(roleFor({
+      verified: true,
+      simulated: true,
+      sub: "user:dev",
+      email: "dev@example.com",
+      name: "Dev",
+      kind: "person",
+      stage: "production",
+      appVisibility: "private",
+    }), "admin");
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+  }
+  process.env.NODE_ENV = "production";
+  try {
+    assert.equal(roleFor({
+      verified: true,
+      simulated: true,
+      sub: "user:dev",
+      email: "dev@example.com",
+      name: "Dev",
+      kind: "person",
+      stage: "production",
+      appVisibility: "private",
+    }), "customer");
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+  }
 });

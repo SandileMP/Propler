@@ -88,10 +88,10 @@ The app never asks for a CSD password or OTP, and it does not automate the CSD p
 
 ```bash
 npm install
-DYNAMODB_MEMORY=1 npm run dev
+DYNAMODB_MEMORY=1 DEV_FAKE_VIEWER=1 npm run dev
 ```
 
-Local runs use the in-memory store. The local viewer is the simulated team admin in `cursor/identity.dev.js` until a magic-link session is set. Set `CHECKOUT_ENABLED=true` to open checkout locally. Production requires `DYNAMODB_TABLE` and does not seed data.
+Local runs use the in-memory store. Set `DEV_FAKE_VIEWER=1` to use the simulated team admin in `cursor/identity.dev.js` until a magic-link session is set. That viewer is ignored when `NODE_ENV=production`. Set `CHECKOUT_ENABLED=true` to open checkout locally. Production requires `DYNAMODB_TABLE` and does not seed data.
 
 ## Build
 

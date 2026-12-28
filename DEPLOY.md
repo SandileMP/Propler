@@ -309,7 +309,8 @@ Public holidays used by the compliance calendar live in code, not in the table.
 ## Auth, KYC, and filing
 
 - Customers sign in with an email magic link. The link lasts 20 minutes. The session cookie lasts 14 days.
-- Back office access requires a signed-in email in `ADMIN_EMAILS`. `OPERATOR_EMAILS` can work the queue. Refunds and personal-data deletion stay admin-only.
+- Back office access on AWS comes only from that magic-link session when the signed-in email is in `ADMIN_EMAILS`. `OPERATOR_EMAILS` can work the queue. Refunds and personal-data deletion stay admin-only.
+- Do not set `DEV_FAKE_VIEWER`, `CURSOR_APP_ID`, or `VERCEL` on the server Lambda. Production treats a request with no session as anonymous. `x-cursor-identity` is ignored unless `CURSOR_APP_ID` is set. The local fake viewer runs only when `NODE_ENV` is not `production` and `DEV_FAKE_VIEWER=1`. `VERCEL` does not change auth.
 - Launch KYC is manual. The customer uploads an ID copy, a selfie, and proof of address. A format check can fail the submission. A pass stays in review until an operator approves it.
 - Filing stays blocked until payment is verified and every director KYC row is approved.
 - The app does not ask for a CSD password or OTP, and it does not automate CIPC, SARS, or CSD portals.
@@ -326,6 +327,7 @@ Run these after the stack is up. Do not switch DNS until you choose to.
 5. `/login` sends a magic link through SES. The callback sets `propler_session` and opens `/app`.
 6. A second use of the same magic link is rejected.
 7. `sandilephensulo@gmail.com` can open `/admin`. Any other customer email cannot.
+7a. With no session cookie, `/admin` shows the sign-in page and `POST /api/admin/kyc` returns 403. A forged `x-cursor-identity` header does not open either.
 8. Start a registration, upload ID, selfie, and proof of address, and confirm `/admin/kyc` shows the three document links.
 9. Pay with the live Paystack checkout. The webhook marks the payment paid once.
 10. Replay the same webhook and confirm the order does not fulfil twice.

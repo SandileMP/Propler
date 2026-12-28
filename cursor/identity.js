@@ -3,7 +3,7 @@
 // getIdentity, requireIdentity and verifyIdentity return a signed-in person (userId) or an automated caller the gate admitted: an API key, or a bot calling as its own account (kind "person" or "key"; a key has ownerUserId or ownerTeamId, and a bot has its team's ownerTeamId and the bot's name). On a team app such a caller's teamRole is "service": requireTeamRole matches roles exactly, so "admin" and "member" refuse keys and bots; list "service" to admit them.
 // A bot's call can carry requestedBy, the teammate who asked the bot. It is for display only: never decide what a caller may do from it.
 // On the published host, functions use the web signature (export async function GET(request)), so pass that web Request. The Node form, getIdentity(req) with req.headers a plain object, is for local servers such as http.createServer or Express; a bare Headers object or headers object also works.
-// Locally, with neither CURSOR_APP_ID nor VERCEL set, a request without the header reads as the simulated viewer in ./identity.dev (simulated: true, empty token). A deployed app never takes that branch.
+// The simulated viewer in ./identity.dev is used only when NODE_ENV is not production and DEV_FAKE_VIEWER=1. Production requests without a verified session stay anonymous. Identity headers are ignored unless CURSOR_APP_ID is set.
 
 import { DEV_VIEWER } from "./identity.dev.js";
 
@@ -31,8 +31,12 @@ export class IdentityError extends Error {
   }
 }
 
-/** Reads the identity header from a web Request, a Node http request (req.headers) or a headers object. Never throws; an absent or bad header gives { verified: false }, except on a local dev server, where an absent header gives the simulated viewer from ./identity.dev with simulated: true. */
+/** Reads the identity header from a web Request, a Node http request (req.headers) or a headers object. Never throws; an absent or bad header gives { verified: false }, except when the local fake viewer is explicitly enabled. Identity headers are ignored unless CURSOR_APP_ID is set. */
 export async function getIdentity(request) {
+  const appId = trimmed(typeof process === "undefined" ? undefined : process.env.CURSOR_APP_ID);
+  if (appId === "") {
+    return devViewer();
+  }
   const token = identityHeader(request, IDENTITY_HEADER);
   if (token !== undefined && token !== "") {
     return verifyToken(token, "v2");
@@ -40,7 +44,7 @@ export async function getIdentity(request) {
   // x-cursor-identity never carries an API key, so its token reads as a person.
   const personToken = identityHeader(request, PERSON_HEADER);
   if (personToken === undefined || personToken === "") {
-    return devViewer();
+    return { verified: false, reason: "missing_header" };
   }
   return verifyToken(personToken, "person");
 }
@@ -130,20 +134,19 @@ function trimmed(value) {
 }
 
 /**
- * What a request without the header resolves to. In a deployed app that is
- * missing_header, always: CURSOR_APP_ID is set by the platform for every
- * published app, and VERCEL by the host, so either one being present
- * ends the dev path before the sibling's viewer is even looked at, so the
- * sibling publishing with the app changes nothing in production. Only when
- * both are absent does the helper return that viewer, marked simulated,
- * with an empty token so a forwarded token fails closed. The viewer never
- * comes from the request, so a visitor cannot choose it.
+ * What an unsigned request resolves to. Production always returns
+ * missing_header. The simulated viewer is used only when NODE_ENV is not
+ * production and DEV_FAKE_VIEWER is exactly "1". VERCEL does not affect
+ * this decision. The viewer never comes from the request.
  */
 function devViewer() {
   if (typeof process === "undefined") {
     return { verified: false, reason: "missing_header" };
   }
-  if (trimmed(process.env.CURSOR_APP_ID) !== "" || trimmed(process.env.VERCEL) !== "") {
+  if (process.env.NODE_ENV === "production" || trimmed(process.env.DEV_FAKE_VIEWER) !== "1") {
+    return { verified: false, reason: "missing_header" };
+  }
+  if (trimmed(process.env.CURSOR_APP_ID) !== "") {
     return { verified: false, reason: "missing_header" };
   }
   const value = DEV_VIEWER;

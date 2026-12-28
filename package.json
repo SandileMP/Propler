@@ -14,7 +14,7 @@
     "placeholder-proof": "node scripts/placeholder-proof.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/paystack.test.ts tests/documents.test.ts tests/placeholder-check.test.ts tests/kyc.test.ts tests/calendar.test.ts tests/integration.test.ts tests/origin-verify.test.ts",
+    "test": "node --import tsx --test tests/paystack.test.ts tests/documents.test.ts tests/placeholder-check.test.ts tests/kyc.test.ts tests/calendar.test.ts tests/integration.test.ts tests/origin-verify.test.ts tests/admin-auth.test.ts",
     "test:e2e": "playwright test",
     "lint": "eslint ."
   },

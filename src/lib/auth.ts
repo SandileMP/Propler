@@ -57,8 +57,10 @@ export async function requireViewer(): Promise<Extract<Viewer, { verified: true 
 
 export function isOperator(viewer: Viewer): boolean {
   if (!viewer.verified || viewer.kind !== "person") return false;
-  if (viewer.appVisibility === "private") return true;
-  if (viewer.appVisibility === "team" && viewer.teamRole === "admin") return true;
+  if (process.env.NODE_ENV !== "production" && viewer.simulated) {
+    if (viewer.appVisibility === "private") return true;
+    if (viewer.appVisibility === "team" && viewer.teamRole === "admin") return true;
+  }
   return false;
 }
 

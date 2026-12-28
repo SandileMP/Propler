@@ -1,6 +1,6 @@
 /**
  * Operator emails for the back office.
- * Admins stay the private-app owner and team admins.
+ * Admins are the emails in ADMIN_EMAILS.
  * Add operator addresses here or in OPERATOR_EMAILS, comma-separated.
  */
 export const staff = {
