@@ -233,7 +233,9 @@ Launch prices, labelled launch pricing while `pricesProvisional` is true:
 
 ## Application table design
 
-Single table. Every item has `pk` and `sk`. List screens use a GSI. Sessions, magic links, and contact codes carry `ttl`.
+Single table. Every item has `pk` and `sk`. List screens use a GSI. Sessions, magic links, contact codes, and pending signup attribution carry `ttl`.
+
+Waitlist rows, guide marketing-consent rows, and customer profiles store first-touch attribution when a sign-up includes it: `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `ref`, `referrer`, `landing_path`, `captured_at`, and optional `heard_about` / `heard_about_other`. The back office shows those fields on the waitlist and customer lists. A first-party cookie `propler_attr` keeps the first landing for 30 days. It is functional only.
 
 ### Keys and GSIs
 
@@ -265,6 +267,7 @@ Single table. Every item has `pk` and `sk`. List screens use a GSI. Sessions, ma
 | Magic link | `MAGIC#tokenHash` | `META` | | | |
 | Session | `SESSION#tokenHash` | `META` | | | |
 | Contact code | `CONTACT#customerId` | `CODE` | | | |
+| Pending signup attribution | `PENDINGATTR#email` | `META` | | | |
 | Waitlist | `WAITLIST#id` | `META` | | | `LIST#WAITLIST` / `created#id` |
 | Contact message | `CONTACTMSG#id` | `META` | | | `LIST#CONTACT` / `created#id` |
 | Consent | `CUSTOMER#customerId` | `CONSENT#created#id` | | | |

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Viewer } from "./auth";
 import { getCustomerByOwner, putCustomer, type Row } from "./data";
+import { attachPendingAttribution } from "./signup-attribution";
 
 export type Customer = {
   id: string;
@@ -24,7 +25,7 @@ function asCustomer(row: Row): Customer {
 
 export async function ensureCustomer(viewer: Person): Promise<Customer> {
   const existing = await getCustomerByOwner(viewer.sub, viewer.stage);
-  if (existing) return asCustomer(existing);
+  if (existing) return asCustomer(await attachPendingAttribution(existing));
   const id = randomUUID();
   const row = {
     id,
@@ -34,7 +35,7 @@ export async function ensureCustomer(viewer: Person): Promise<Customer> {
     display_name: viewer.name,
   };
   await putCustomer(row);
-  return row;
+  return asCustomer(await attachPendingAttribution({ ...row, id }));
 }
 
 /** Production builds seed nothing. Kept so older imports stay valid. */

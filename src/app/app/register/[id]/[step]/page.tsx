@@ -1,6 +1,7 @@
 import { offer } from "@/config/offer";
 import { emailPriceLabel, pricing, shownZar } from "@/config/pricing";
 import { site } from "@/config/site";
+import { AttributionFields } from "@/components/AttributionFields";
 import { SignInGate } from "@/components/SignInGate";
 import { WizardNav } from "@/components/WizardNav";
 import { Placeholder } from "@/components/Placeholder";
@@ -46,6 +47,7 @@ export default async function RegisterStepPage({
           </fieldset>
           <label className="check"><input type="checkbox" name="privacy" value="yes" required /> I have read the <a href="/privacy">privacy notice</a></label>
           <label className="check"><input type="checkbox" name="marketing" value="yes" /> Optional marketing email</label>
+          <AttributionFields askHeardAbout />
           <button className="primary" type="submit">Save and continue</button>
         </form>
       ) : null}

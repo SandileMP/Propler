@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { AttributionFields } from "@/components/AttributionFields";
 
 function validEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -59,6 +60,7 @@ export function GuideOptInForm({ label, consent, cta }: { label: string; consent
         <input id="guide-consent" name="consent" type="checkbox" value="yes" />
         <label htmlFor="guide-consent">{consent}</label>
       </div>
+      <AttributionFields />
       {status === "error" ? <p className="error" role="alert">{message}</p> : null}
       <button className="primary" type="submit" disabled={status === "sending"}>
         {status === "sending" ? "Saving…" : cta}

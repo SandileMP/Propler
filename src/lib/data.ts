@@ -532,7 +532,7 @@ export async function claimReminder(companyId: string, kind: string, dueOn: stri
   }, { ifNotExists: true });
 }
 
-export async function putMagicLink(tokenHash: string, email: string, ttl: number): Promise<void> {
+export async function putMagicLink(tokenHash: string, email: string, ttl: number, attribution: Record<string, string> = {}): Promise<void> {
   await save({
     pk: `MAGIC#${tokenHash}`,
     sk: "META",
@@ -541,16 +541,40 @@ export async function putMagicLink(tokenHash: string, email: string, ttl: number
     email,
     ttl,
     created_at: nowIso(),
+    ...attribution,
   });
 }
 
-export async function consumeMagicLink(tokenHash: string): Promise<string | null> {
+export async function consumeMagicLink(tokenHash: string): Promise<{ email: string; row: Row } | null> {
   const row = await getItem(`MAGIC#${tokenHash}`, "META");
   if (!row || row.consumed_at) return null;
   if (typeof row.ttl === "number" && row.ttl < Math.floor(Date.now() / 1000)) return null;
   const claimed = await putItem({ ...row, consumed_at: nowIso() }, { attributeNotExists: ["consumed_at"] });
   if (!claimed) return null;
-  return String(row.email ?? "");
+  return { email: String(row.email ?? ""), row: row as unknown as Row };
+}
+
+export async function putPendingAttribution(email: string, attribution: Record<string, string>, ttl: number): Promise<void> {
+  const key = email.trim().toLowerCase();
+  await save({
+    pk: `PENDINGATTR#${key}`,
+    sk: "META",
+    entity: "pending_attribution",
+    id: key,
+    email: key,
+    ttl,
+    created_at: nowIso(),
+    ...attribution,
+  });
+}
+
+export async function getPendingAttribution(email: string): Promise<Row | null> {
+  const key = email.trim().toLowerCase();
+  return (await getItem(`PENDINGATTR#${key}`, "META")) as unknown as Row | null;
+}
+
+export async function deletePendingAttribution(email: string): Promise<void> {
+  await deleteItem(`PENDINGATTR#${email.trim().toLowerCase()}`, "META");
 }
 
 export async function putSession(tokenHash: string, email: string, ttl: number): Promise<void> {

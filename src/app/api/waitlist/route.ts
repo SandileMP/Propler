@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { brand } from "@/config/brand";
 import { launchMode } from "@/config/launch";
+import { attributionFields, attributionFromForm, attributionFromRecord, attributionFromRequest } from "@/lib/attribution";
 import { recordConsentEvent } from "@/lib/consent";
 import { csrfFailure } from "@/lib/csrf";
 import { putMarketingConsent, putWaitlist } from "@/lib/data";
@@ -16,6 +17,17 @@ type WaitlistBody = {
   marketing?: boolean;
   website?: string;
   source?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
+  utm_term?: string;
+  ref?: string;
+  referrer?: string;
+  landing_path?: string;
+  captured_at?: string;
+  heard_about?: string;
+  heard_about_other?: string;
 };
 
 export async function POST(request: Request) {
@@ -41,6 +53,10 @@ export async function POST(request: Request) {
   const consent = json ? json.consent === true : form?.get("consent") === "yes";
   const marketing = json ? json.marketing === true : form?.get("marketing") === "yes";
   const source = cleanText(json ? json.source ?? "waitlist" : "waitlist-form", 80);
+  const attribution = attributionFromRequest(
+    request,
+    json ? attributionFromRecord(json as Record<string, unknown>) : attributionFromForm(form ?? new FormData()),
+  );
 
   if (!isEmail(email) || !consent || (phone !== "" && !isSaMobile(phone))) {
     return json
@@ -58,6 +74,7 @@ export async function POST(request: Request) {
     phone,
     interests,
     source,
+    ...attributionFields(attribution),
   });
   await recordConsentEvent({ subjectKey: email, purpose: "waitlist", granted: true, source });
   if (marketing) {

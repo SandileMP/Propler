@@ -15,7 +15,9 @@ export const homepage = {
     headline: "Start your business. Run it, grow it and stay compliant.",
     subheadline: `One place to start and manage your South African business. ${brand.name} handles company registration, business email and compliance. The prep is automated and our team submits your filings after you approve them.`,
     positioning: "Company registration costs less than most private agents, with your first beneficial ownership filing included.",
-    microcopy: `The ${shownZar(pricing.registration.totalZar)} price includes the ${rand(pricing.registration.cipcNamedZar)} CIPC fee for a private company with a name and your initial beneficial ownership filing. All other services are optional.`,
+    microcopy: pricing.pricesProvisional
+      ? `The R${pricing.registration.totalZar.toLocaleString("en-ZA")} launch price includes the ${rand(pricing.registration.cipcNamedZar)} CIPC fee for a private company with a name and your initial beneficial ownership filing. All other services are optional.`
+      : `The R${pricing.registration.totalZar.toLocaleString("en-ZA")} price includes the ${rand(pricing.registration.cipcNamedZar)} CIPC fee for a private company with a name and your initial beneficial ownership filing. All other services are optional.`,
     journey: "Start → Run and stay compliant → Grow",
   },
   start: {

@@ -31,7 +31,7 @@ export function CookieConsent() {
 
   return (
     <div className="cookie-banner" role="dialog" aria-label="Cookie consent">
-      <p>Essential cookies keep sign-in working. Analytics stay off unless you allow them. Read the <a href="/privacy">privacy notice</a>.</p>
+      <p>Essential cookies keep sign-in working and remember the first page that brought you here, so a later sign-up can record that source. Analytics stay off unless you allow them. Read the <a href="/privacy">privacy notice</a>.</p>
       <div className="actions">
         <button className="primary" type="button" onClick={() => save("essential")}>Essential only</button>
         <button type="button" onClick={() => save("analytics")}>Allow analytics</button>

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { homepage } from "@/content/homepage";
+import { attributionFields, attributionFromForm, attributionFromRequest } from "@/lib/attribution";
 import { csrfFailure } from "@/lib/csrf";
 import { putMarketingConsent } from "@/lib/data";
 import { isEmail } from "@/lib/validation";
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
     consent_text: homepage.grow.consent,
     consented: true,
     source: "credit-guide",
+    ...attributionFields(attributionFromRequest(request, attributionFromForm(form))),
   });
   return Response.redirect(new URL(`${guide}?optin=saved`, request.url), 303);
 }

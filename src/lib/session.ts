@@ -8,6 +8,8 @@ import {
   putSession,
 } from "./data";
 import { ttlAfter } from "./store";
+import type { Attribution } from "./attribution";
+import { attributionFields, sanitizeAttribution } from "./attribution";
 
 export const sessionCookie = "propler_session";
 
@@ -19,14 +21,16 @@ export function newToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
-export async function createMagicLink(email: string): Promise<string> {
+export async function createMagicLink(email: string, attribution?: Attribution): Promise<string> {
   const token = newToken();
-  await putMagicLink(hash(token), email, ttlAfter(20 * 60));
+  await putMagicLink(hash(token), email, ttlAfter(20 * 60), attribution ? attributionFields(attribution) : {});
   return token;
 }
 
-export async function consumeMagicLink(token: string): Promise<string | null> {
-  return consumeStoredMagicLink(hash(token));
+export async function consumeMagicLink(token: string): Promise<{ email: string; attribution: Attribution } | null> {
+  const consumed = await consumeStoredMagicLink(hash(token));
+  if (!consumed?.email) return null;
+  return { email: consumed.email, attribution: sanitizeAttribution(consumed.row) };
 }
 
 export async function createSession(email: string): Promise<string> {

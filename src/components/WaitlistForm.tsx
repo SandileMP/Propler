@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { AttributionFields } from "@/components/AttributionFields";
 
 const interests = [
   { value: "registration", label: "Registration" },
@@ -64,6 +65,17 @@ export function WaitlistForm() {
           marketing,
           website,
           source: window.location.pathname,
+          utm_source: String(data.get("utm_source") ?? ""),
+          utm_medium: String(data.get("utm_medium") ?? ""),
+          utm_campaign: String(data.get("utm_campaign") ?? ""),
+          utm_content: String(data.get("utm_content") ?? ""),
+          utm_term: String(data.get("utm_term") ?? ""),
+          ref: String(data.get("ref") ?? ""),
+          referrer: String(data.get("referrer") ?? ""),
+          landing_path: String(data.get("landing_path") ?? ""),
+          captured_at: String(data.get("captured_at") ?? ""),
+          heard_about: String(data.get("heard_about") ?? ""),
+          heard_about_other: String(data.get("heard_about_other") ?? ""),
         }),
       });
       const body = await response.json().catch(() => null) as { ok?: boolean; error?: string } | null;
@@ -118,6 +130,7 @@ export function WaitlistForm() {
         <input id="waitlist-marketing" name="marketing" type="checkbox" value="yes" />
         <label htmlFor="waitlist-marketing">Yes, send me marketing emails from Propler about credit, business setup and compliance. I can unsubscribe at any time.</label>
       </div>
+      <AttributionFields askHeardAbout />
       <div className="hp" aria-hidden="true">
         <label htmlFor="waitlist-website">Website</label>
         <input id="waitlist-website" name="website" tabIndex={-1} autoComplete="off" />

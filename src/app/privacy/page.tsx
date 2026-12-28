@@ -26,6 +26,7 @@ export default function PrivacyPage() {
       <p>Waitlist details are used for launch updates. Contact-form details are used to reply. Account, order, document and billing records are used to deliver the service after launch. Personal data is never sold.</p>
       <H2>What we collect</H2>
       <p>Name, email address, optional phone number, optional service interests, consent choices, and the page you used. The contact form also collects your message. Signed-in testers may store company details, masked identity references, uploaded documents and payment references. Real identity documents wait until FIC registration is settled.</p>
+      <p>When you join the waitlist, request the free guides, or sign up, we also store first-touch attribution: campaign tags from the landing link, a partner code if one was present, the referring site, the landing path, the time of that first visit, and an optional answer to how you heard about us. This uses a first-party cookie and session storage. It is not used for third-party advertising, and we do not store names or email addresses taken from a URL.</p>
       <H2>Consent</H2>
       <p>Waitlist, contact, marketing and cookie choices are logged separately. Analytics stay off unless you allow them in the cookie banner.</p>
       <H2>Where data is stored</H2>

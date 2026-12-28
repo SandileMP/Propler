@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/admin";
 import { getViewer } from "@/lib/auth";
 import { listWaitlist } from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
+import { AttributionSummary } from "@/components/AttributionSummary";
 import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export default async function WaitlistAdminPage() {
   return (
     <div className="wrap">
       <H1>Waitlist</H1>
-      <ul>{rows.map((row) => <li key={text(row.id) || text(row.email) + text(row.created_at)}>{text(row.email)} · {text(row.need) || "No service interest"} · marketing {row.marketing_opt_in ? "yes" : "no"} · {formatDateTime(text(row.created_at))}</li>)}</ul>
+      <ul>{rows.map((row) => <li key={text(row.id) || text(row.email) + text(row.created_at)}>{text(row.email)} · {text(row.need) || "No service interest"} · marketing {row.marketing_opt_in ? "yes" : "no"} · {formatDateTime(text(row.created_at))}<AttributionSummary row={row} /></li>)}</ul>
     </div>
   );
 }

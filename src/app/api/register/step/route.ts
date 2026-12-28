@@ -8,7 +8,9 @@ import {
   recordMandate,
   updateApplication,
 } from "@/lib/registration";
+import { attributionFromForm, attributionFromRequest } from "@/lib/attribution";
 import { csrfFailure } from "@/lib/csrf";
+import { rememberCustomerAttribution } from "@/lib/signup-attribution";
 import { deleteChildren, putChild } from "@/lib/data";
 import { requireCustomer } from "@/lib/require-customer";
 import { cleanText, isEmail, isSaMobile, isValidSaId } from "@/lib/validation";
@@ -48,6 +50,7 @@ export async function POST(request: Request) {
       },
       status: "draft",
     });
+    await rememberCustomerAttribution(session.customer.id, attributionFromRequest(request, attributionFromForm(form)));
   }
 
   if (step === "name") {

@@ -1,3 +1,4 @@
+import { attributionFromForm, attributionFromRequest } from "@/lib/attribution";
 import { csrfFailure } from "@/lib/csrf";
 import { getEmailProvider } from "@/lib/email";
 import { createMagicLink } from "@/lib/session";
@@ -12,7 +13,7 @@ export async function POST(request: Request) {
   if (!isEmail(email)) {
     return Response.redirect(new URL("/login?error=Enter+a+valid+email+address.", request.url), 303);
   }
-  const token = await createMagicLink(email);
+  const token = await createMagicLink(email, attributionFromRequest(request, attributionFromForm(form)));
   const link = `${siteOrigin()}/api/auth/callback?token=${encodeURIComponent(token)}`;
   await getEmailProvider().send({
     to: email,

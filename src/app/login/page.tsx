@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AttributionFields } from "@/components/AttributionFields";
 import { H1 } from "@/components/Heading";
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <label htmlFor="email">Email</label>
           <input id="email" name="email" type="email" autoComplete="email" required />
         </div>
+        <AttributionFields />
         <button className="primary" type="submit">Email me a sign-in link</button>
       </form>
     </div>

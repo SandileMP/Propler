@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { brand } from "@/config/brand";
+import { attributionCookie, attributionFromSearch, encodeAttributionCookie } from "@/lib/attribution";
 import { rateLimit } from "@/lib/rate-limit";
 
 const privatePrefixes = ["/app", "/admin", "/ops", "/start", "/login", "/invite", "/api"];
@@ -58,6 +59,26 @@ export function middleware(request: NextRequest) {
   if (privatePrefixes.some((prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`))) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
+  return withFirstTouchCookie(request, response);
+}
+
+/** First-party functional cookie. Set once, then left unchanged on later page views. */
+function withFirstTouchCookie(request: NextRequest, response: NextResponse): NextResponse {
+  if (request.method !== "GET" && request.method !== "HEAD") return response;
+  if (request.nextUrl.pathname.startsWith("/api/")) return response;
+  if (request.cookies.get(attributionCookie)?.value) return response;
+  const captured = attributionFromSearch(
+    request.nextUrl.search,
+    request.nextUrl.pathname,
+    request.headers.get("referer") ?? "",
+  );
+  response.cookies.set(attributionCookie, encodeAttributionCookie(captured), {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    httpOnly: false,
+  });
   return response;
 }
 
