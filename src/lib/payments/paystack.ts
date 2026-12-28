@@ -1,6 +1,6 @@
 import { brand } from "@/config/brand";
 import { pricing } from "@/config/pricing";
-import { sql, sqlOne } from "@/lib/db";
+import { getPlan, putPlan } from "@/lib/data";
 import type { CheckoutSession, PaymentIntent, PaymentProvider, PaymentResult } from "./provider";
 
 const API = "https://api.paystack.co";
@@ -13,9 +13,18 @@ export function paystackPublicKey(): string {
   return process.env.PAYSTACK_PUBLIC_KEY?.trim() ?? "";
 }
 
-/** Test keys only. Live keys stay unused while checkout is in prelaunch. */
+function keyPair(secretPrefix: string, publicPrefix: string): boolean {
+  return paystackSecret().startsWith(secretPrefix) && paystackPublicKey().startsWith(publicPrefix);
+}
+
+/** Test keys locally. Live keys are accepted when checkout is enabled. */
 export function paystackConfigured(): boolean {
-  return paystackSecret().startsWith("sk_test_") && paystackPublicKey().startsWith("pk_test_");
+  if (keyPair("sk_test_", "pk_test_")) return true;
+  return keyPair("sk_live_", "pk_live_");
+}
+
+export function paystackLive(): boolean {
+  return keyPair("sk_live_", "pk_live_");
 }
 
 async function paystackFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -108,10 +117,7 @@ export function planSpecs(): PlanSpec[] {
 export async function syncPaystackPlans(): Promise<void> {
   if (!paystackConfigured()) return;
   for (const spec of planSpecs()) {
-    const existing = await sqlOne<{ plan_code: string; amount_cents: number; interval: string }>(
-      "select plan_code, amount_cents, interval from paystack_plans where code = $1",
-      [spec.code],
-    );
+    const existing = await getPlan(spec.code);
     if (!existing) {
       let created: { plan_code: string };
       try {
@@ -131,15 +137,17 @@ export async function syncPaystackPlans(): Promise<void> {
         if (!match) throw new Error(`Paystack plan ${spec.code} could not be created or matched.`);
         created = { plan_code: match.plan_code };
       }
-      await sql(
-        `insert into paystack_plans (code, plan_code, amount_cents, interval) values ($1, $2, $3, $4)
-         on conflict (code) do update set plan_code = excluded.plan_code, amount_cents = excluded.amount_cents, interval = excluded.interval, updated_at = now()`,
-        [spec.code, created.plan_code, spec.amountCents, spec.interval],
-      );
+      await putPlan({
+        id: spec.code,
+        code: spec.code,
+        plan_code: created.plan_code,
+        amount_cents: spec.amountCents,
+        interval: spec.interval,
+      });
       continue;
     }
-    if (existing.amount_cents !== spec.amountCents || existing.interval !== spec.interval) {
-      await paystackFetch(`/plan/${encodeURIComponent(existing.plan_code)}`, {
+    if (Number(existing.amount_cents) !== spec.amountCents || existing.interval !== spec.interval) {
+      await paystackFetch(`/plan/${encodeURIComponent(String(existing.plan_code))}`, {
         method: "PUT",
         body: JSON.stringify({
           name: spec.name,
@@ -149,17 +157,20 @@ export async function syncPaystackPlans(): Promise<void> {
           update_existing_subscriptions: false,
         }),
       });
-      await sql(
-        "update paystack_plans set amount_cents = $2, interval = $3, updated_at = now() where code = $1",
-        [spec.code, spec.amountCents, spec.interval],
-      );
+      await putPlan({
+        ...existing,
+        id: spec.code,
+        code: spec.code,
+        amount_cents: spec.amountCents,
+        interval: spec.interval,
+      });
     }
   }
 }
 
 export async function planCode(code: string): Promise<string | null> {
-  const row = await sqlOne<{ plan_code: string }>("select plan_code from paystack_plans where code = $1", [code]);
-  return row?.plan_code ?? null;
+  const row = await getPlan(code);
+  return row?.plan_code ? String(row.plan_code) : null;
 }
 
 export async function createPaystackSubscription(input: {

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { site } from "@/config/site";
 import { csrfFailure } from "@/lib/csrf";
-import { sql } from "@/lib/db";
+import { putDocument } from "@/lib/data";
 import { getDocumentStorage } from "@/lib/documents";
 import { documentObjectKey } from "@/lib/documents/keys";
 import { requireCustomer } from "@/lib/require-customer";
@@ -37,10 +37,18 @@ export async function POST(request: Request) {
     contentLength: byteSize,
     expiresSeconds: 300,
   });
-  await sql(
-    `insert into documents (id, customer_id, kind, filename, mime, byte_size, content, uploaded_by, storage_provider, storage_key, upload_status)
-     values ($1,$2,$3,$4,$5,$6,null,$7,'s3',$8,'pending')`,
-    [id, session.customer.id, kind, filename, mime, byteSize, session.viewer.sub, key],
-  );
+  await putDocument({
+    id,
+    customer_id: session.customer.id,
+    kind,
+    filename,
+    mime,
+    byte_size: byteSize,
+    content: null,
+    uploaded_by: session.viewer.sub,
+    storage_provider: "s3",
+    storage_key: key,
+    upload_status: "pending",
+  });
   return Response.json({ documentId: id, upload });
 }

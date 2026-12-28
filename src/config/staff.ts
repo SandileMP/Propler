@@ -14,3 +14,13 @@ export function operatorEmails(): string[] {
     .filter(Boolean);
   return [...new Set([...staff.operatorEmails.map((value) => value.toLowerCase()), ...fromEnv])];
 }
+
+/** Back-office allowlist. Production sets ADMIN_EMAILS. */
+export function adminEmails(): string[] {
+  return [...new Set(
+    (process.env.ADMIN_EMAILS ?? "")
+      .split(",")
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean),
+  )];
+}

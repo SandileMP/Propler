@@ -1,5 +1,5 @@
 import { SignInGate } from "@/components/SignInGate";
-import { sql } from "@/lib/db";
+import { listCompaniesByCustomer, listComplianceItems, listSubscriptionsByCustomer } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 import { requireCustomer } from "@/lib/require-customer";
 import { H1, H2 } from "@/components/Heading";
@@ -9,18 +9,29 @@ export const dynamic = "force-dynamic";
 export default async function AppCompliancePage() {
   const session = await requireCustomer();
   if (!session) return <SignInGate />;
-  const rows = await sql<{ legal_name: string; title: string; due_on: string; status: string; notes: string }>(
-    `select c.legal_name, i.title, i.due_on, i.status, i.notes
-     from compliance_items i join companies c on c.id = i.company_id
-     where c.customer_id = $1 order by i.due_on`,
-    [session.customer.id],
-  );
-  const subs = await sql<{ legal_name: string; tier: string; status: string; product_kind: string }>(
-    `select c.legal_name, s.tier, s.status, s.product_kind
-     from subscriptions s join companies c on c.id = s.company_id
-     where s.customer_id = $1 order by c.legal_name, s.created_at desc`,
-    [session.customer.id],
-  );
+  const companies = await listCompaniesByCustomer(session.customer.id);
+  const companyName = new Map(companies.map((company) => [String(company.id), String(company.legal_name ?? "")]));
+  const rows = [];
+  for (const company of companies) {
+    const items = await listComplianceItems(String(company.id));
+    for (const item of items) {
+      rows.push({
+        legal_name: String(company.legal_name ?? ""),
+        title: String(item.title ?? ""),
+        due_on: String(item.due_on ?? ""),
+        status: String(item.status ?? ""),
+      });
+    }
+  }
+  rows.sort((a, b) => a.due_on.localeCompare(b.due_on));
+  const subs = (await listSubscriptionsByCustomer(session.customer.id)).map((sub) => ({
+    legal_name: companyName.get(String(sub.company_id ?? "")) ?? "",
+    tier: String(sub.tier ?? ""),
+    status: String(sub.status ?? ""),
+    product_kind: String(sub.product_kind ?? ""),
+    created_at: String(sub.created_at ?? ""),
+  }));
+  subs.sort((a, b) => a.legal_name.localeCompare(b.legal_name) || b.created_at.localeCompare(a.created_at));
   return (
     <div className="wrap">
       <H1>Compliance calendar</H1>

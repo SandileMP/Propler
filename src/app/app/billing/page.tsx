@@ -1,6 +1,6 @@
 import { SignInGate } from "@/components/SignInGate";
 import { pricing } from "@/config/pricing";
-import { sql } from "@/lib/db";
+import { latestPayment, listOrdersByCustomer, listSubscriptionsByCustomer } from "@/lib/data";
 import { formatDate, rand } from "@/lib/format";
 import { dunningMessage } from "@/lib/payments/dunning";
 import { paystackConfigured, paystackManageLink } from "@/lib/payments/paystack";
@@ -14,22 +14,30 @@ export default async function BillingPage() {
   const session = await requireCustomer();
   if (!session) return <SignInGate />;
   await refreshPaystackSubscriptions(session.customer.id, session.customer.email).catch(() => undefined);
-  const payments = await sql<{ id: string; status: string; amount_cents: number; provider_reference: string; created_at: string; provider: string; kind: string }>(
-    `select p.id, p.status, p.amount_cents, p.provider_reference, p.created_at, p.provider, o.kind
-     from payments p join orders o on o.id = p.order_id
-     where o.customer_id = $1 order by p.created_at desc`,
-    [session.customer.id],
-  );
-  const subs = await sql<{ id: string; company_id: string; status: string; price_cents: number; tier: string; product_kind: string; quantity: number; paystack_subscription_code: string; current_period_end: string | null }>(
-    "select id, company_id, status, price_cents, tier, product_kind, quantity, paystack_subscription_code, current_period_end from subscriptions where customer_id = $1 order by created_at desc",
-    [session.customer.id],
-  );
+  const orders = await listOrdersByCustomer(session.customer.id);
+  const payments = [];
+  for (const order of orders) {
+    const payment = await latestPayment(String(order.id));
+    if (!payment) continue;
+    payments.push({
+      id: String(payment.id),
+      status: String(payment.status ?? ""),
+      amount_cents: Number(payment.amount_cents ?? 0),
+      provider_reference: String(payment.provider_reference ?? ""),
+      created_at: String(payment.created_at ?? ""),
+      provider: String(payment.provider ?? ""),
+      kind: String(order.kind ?? ""),
+    });
+  }
+  payments.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const subs = await listSubscriptionsByCustomer(session.customer.id);
   const manageLinks = new Map<string, string>();
   if (paystackConfigured()) {
     for (const sub of subs) {
-      if (!sub.paystack_subscription_code) continue;
-      const link = await paystackManageLink(sub.paystack_subscription_code).catch(() => null);
-      if (link) manageLinks.set(sub.id, link);
+      const code = String(sub.paystack_subscription_code ?? "");
+      if (!code) continue;
+      const link = await paystackManageLink(code).catch(() => null);
+      if (link) manageLinks.set(String(sub.id), link);
     }
   }
   return (
@@ -50,22 +58,27 @@ export default async function BillingPage() {
       {subs.length === 0 ? <p>No subscriptions yet.</p> : null}
       <ul>
         {subs.map((sub) => {
-          const notice = dunningMessage(sub.status);
-          const manage = manageLinks.get(sub.id);
+          const status = String(sub.status ?? "");
+          const productKind = String(sub.product_kind ?? "");
+          const tier = String(sub.tier ?? "");
+          const quantity = Number(sub.quantity ?? 0);
+          const periodEnd = sub.current_period_end ? String(sub.current_period_end) : "";
+          const notice = dunningMessage(status);
+          const manage = manageLinks.get(String(sub.id));
           return (
-            <li key={sub.id}>
+            <li key={String(sub.id)}>
               <p>
-                {labelFor(sub)} · {sub.status} · {rand(sub.price_cents / 100)}{sub.product_kind === "email" ? " per user" : ""}{sub.quantity > 1 ? ` · ${sub.quantity} seats` : ""}
-                {sub.current_period_end ? ` · period ends ${formatDate(sub.current_period_end)}` : ""}
+                {labelFor({ product_kind: productKind, tier })} · {status} · {rand(Number(sub.price_cents ?? 0) / 100)}{productKind === "email" ? " per user" : ""}{quantity > 1 ? ` · ${quantity} seats` : ""}
+                {periodEnd ? ` · period ends ${formatDate(periodEnd)}` : ""}
               </p>
               {notice ? <p className="note">{notice}</p> : null}
               {manage ? <p><a href={manage}>Update card on Paystack</a></p> : null}
-              {sub.product_kind === "compliance" && sub.tier === "base" && (sub.status === "active" || sub.status === "past_due") ? (
-                <p><a href={`/app/companies/${sub.company_id}/subscribe`}>Change Base or Plus</a></p>
+              {productKind === "compliance" && tier === "base" && (status === "active" || status === "past_due") ? (
+                <p><a href={`/app/companies/${String(sub.company_id)}/subscribe`}>Change Base or Plus</a></p>
               ) : null}
-              {sub.status === "active" || sub.status === "past_due" ? (
+              {status === "active" || status === "past_due" ? (
                 <form method="post" action="/api/subscription/cancel">
-                  <input type="hidden" name="subscription_id" value={sub.id} />
+                  <input type="hidden" name="subscription_id" value={String(sub.id)} />
                   <button className="primary" type="submit">Cancel at period end</button>
                 </form>
               ) : null}

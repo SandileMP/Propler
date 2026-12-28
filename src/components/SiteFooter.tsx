@@ -1,8 +1,10 @@
 import { brand } from "@/config/brand";
+import { checkoutEnabled } from "@/config/launch";
 import { navigation } from "@/config/navigation";
 import { Nap } from "@/components/Nap";
 
 export function SiteFooter() {
+  const links = navigation.footer.filter((item) => !(checkoutEnabled() && item.href === "/waitlist"));
   return (
     <footer className="site-footer">
       <div className="wrap">
@@ -11,10 +13,10 @@ export function SiteFooter() {
         </p>
         <p>PROPLER. · Start · Run · Grow · Stay compliant</p>
         <nav className="footer-links" aria-label="Footer">
-          {navigation.footer.map((item, index) => (
+          {links.map((item, index) => (
             <span key={item.href}>
               <a href={item.href} aria-label={"ariaLabel" in item ? item.ariaLabel : undefined}>{item.label}</a>
-              {index < navigation.footer.length - 1 ? <span aria-hidden="true">·</span> : null}
+              {index < links.length - 1 ? <span aria-hidden="true">·</span> : null}
             </span>
           ))}
         </nav>

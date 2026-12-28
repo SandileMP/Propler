@@ -1,23 +1,25 @@
 import { Forbidden, SignInGate } from "@/components/SignInGate";
 import { requireStaff } from "@/lib/admin";
 import { getViewer } from "@/lib/auth";
-import { sql } from "@/lib/db";
+import { listAudit } from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
 import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
+function text(value: unknown): string {
+  return value == null ? "" : String(value);
+}
+
 export default async function AdminAuditPage() {
   if (!(await getViewer()).verified) return <SignInGate />;
   if (!(await requireStaff())) return <Forbidden />;
-  const rows = await sql<{ actor_sub: string; action: string; detail: string; created_at: string; entity_type: string; entity_id: string; before_json: unknown; after_json: unknown }>(
-    "select actor_sub, action, detail, created_at, entity_type, entity_id, before_json, after_json from audit_events order by created_at desc limit 200",
-  );
+  const rows = await listAudit(200);
   return (
     <div className="wrap">
       <H1>Audit log</H1>
       <p>Append-only. Each row records who, what, when, and the before and after values.</p>
-      <ul>{rows.map((row) => <li key={row.created_at + row.action + row.entity_id}>{formatDateTime(row.created_at)} · {row.actor_sub} · {row.action} · {row.entity_type} {row.entity_id} · {row.detail}<br /><span className="small">before {JSON.stringify(row.before_json)} · after {JSON.stringify(row.after_json)}</span></li>)}</ul>
+      <ul>{rows.map((row) => <li key={text(row.id) || text(row.created_at) + text(row.action) + text(row.entity_id)}>{formatDateTime(text(row.created_at))} · {text(row.actor_sub)} · {text(row.action)} · {text(row.entity_type)} {text(row.entity_id)} · {text(row.detail)}<br /><span className="small">before {JSON.stringify(row.before_json)} · after {JSON.stringify(row.after_json)}</span></li>)}</ul>
     </div>
   );
 }

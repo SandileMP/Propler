@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SignInGate } from "@/components/SignInGate";
-import { sqlOne } from "@/lib/db";
+import { getOrder, latestPayment } from "@/lib/data";
 import { fulfillPaidOrder } from "@/lib/payments/fulfill";
 import { requireCustomer } from "@/lib/require-customer";
 import { H1 } from "@/components/Heading";
@@ -21,22 +21,16 @@ export default async function PayCallbackPage({
   const { orderId } = await params;
   const query = await searchParams;
   const reference = query.reference || query.trxref || "";
-  const order = await sqlOne<{ id: string; customer_id: string; kind: string; status: string }>(
-    "select id, customer_id, kind, status from orders where id = $1",
-    [orderId],
-  );
-  if (!order || order.customer_id !== session.customer.id) {
+  const order = await getOrder(orderId);
+  if (!order || String(order.customer_id) !== session.customer.id) {
     return <div className="wrap"><H1>Order not found</H1></div>;
   }
-  const payment = await sqlOne<{ provider_reference: string }>(
-    "select provider_reference from payments where order_id = $1 order by created_at desc limit 1",
-    [orderId],
-  );
-  if (!payment || (reference && reference !== payment.provider_reference)) {
+  const payment = await latestPayment(orderId);
+  if (!payment || (reference && reference !== String(payment.provider_reference ?? ""))) {
     return <div className="wrap"><H1>Payment reference does not match this order</H1></div>;
   }
   const paid = await fulfillPaidOrder(orderId, session.customer.id);
-  if (paid) redirect(order.kind === "registration" ? `/app/orders/${orderId}` : "/app/billing");
+  if (paid) redirect(String(order.kind ?? "") === "registration" ? `/app/orders/${orderId}` : "/app/billing");
   return (
     <div className="wrap">
       <H1>Payment not verified yet</H1>

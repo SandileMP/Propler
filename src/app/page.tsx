@@ -10,6 +10,8 @@ import { ComingSoonNotice } from "@/components/ComingSoonNotice";
 import { GuideOptInForm } from "@/components/GuideOptInForm";
 import { WaitlistForm } from "@/components/WaitlistForm";
 import { faqLd, siteGraphLd } from "@/lib/seo";
+import { checkoutEnabled } from "@/config/launch";
+import { primaryCta } from "@/lib/cta";
 import { H1, H2 } from "@/components/Heading";
 
 export const metadata: Metadata = {
@@ -33,11 +35,13 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   const emailAvailable = productByCode("email")?.available && productByCode("domain")?.available;
+  const cta = primaryCta();
+  const live = checkoutEnabled();
   return (
     <div className="wrap">
       <JsonLd data={siteGraphLd()} />
       <JsonLd data={faqLd(homepageFaqs.map(({ q, a }) => ({ q, a })))} />
-      <p className="note">Propler is launching soon. This site is a waitlist and content site, and it is not taking payments.</p>
+      {live ? null : <p className="note">Propler is launching soon. This site is a waitlist and content site, and it is not taking payments.</p>}
 
       <section className="hero">
         <p className="kicker">Business setup</p>
@@ -47,7 +51,7 @@ export default function HomePage() {
         <p className="price">{shownZar(pricing.registration.totalZar)} once-off</p>
         <ComingSoonNotice />
         <div className="actions">
-          <a className="btn btn-primary" href="/waitlist">Join the waitlist</a>
+          <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
           <a className="btn btn-secondary" href="#start">See how Propler works</a>
         </div>
         <p className="muted">{homepage.hero.microcopy}</p>
@@ -65,11 +69,11 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
-        <p><a className="btn btn-primary" href="/waitlist">Join the waitlist</a></p>
+        <p><a className="btn btn-primary" href={cta.href}>{cta.label}</a></p>
         <article className="card">
           <h3>{homepage.start.registrationTitle}</h3>
           <p>{homepage.start.registrationBody}</p>
-          <a className="btn btn-primary" href="/waitlist">Join the waitlist</a>
+          <a className="btn btn-primary" href={cta.href}>{cta.label}</a>
         </article>
       </section>
 
@@ -80,12 +84,12 @@ export default function HomePage() {
           <article className="card">
             <h3>{homepage.run.baseTitle}</h3>
             <p>{homepage.run.baseBody}</p>
-            <a className="btn btn-secondary" href="/waitlist">Join the waitlist</a>
+            <a className="btn btn-secondary" href={cta.href}>{cta.label}</a>
           </article>
           <article className="card">
             <h3>{homepage.run.plusTitle}</h3>
             <p>{homepage.run.plusBody}</p>
-            <a className="btn btn-secondary" href="/waitlist">Join the waitlist</a>
+            <a className="btn btn-secondary" href={cta.href}>{cta.label}</a>
           </article>
           {emailAvailable ? (
             <article className="card">
@@ -136,16 +140,24 @@ export default function HomePage() {
         <H2>{homepage.closing.heading}</H2>
         <p>{homepage.closing.body}</p>
         <div className="actions">
-          <a className="btn btn-primary" href="/waitlist">Join the Propler waitlist</a>
+          <a className="btn btn-primary" href={cta.href}>{live ? cta.label : "Join the Propler waitlist"}</a>
           <a className="btn btn-secondary" href="/pricing">Compare Propler plans</a>
         </div>
       </section>
 
-      <section id="waitlist">
-        <H2>{homepage.waitlist.heading}</H2>
-        <p>{homepage.waitlist.body}</p>
-        <WaitlistForm />
-      </section>
+      {live ? (
+        <section id="register">
+          <H2>Register your company</H2>
+          <p>Checkout is open. Start with the company name, then upload each director&apos;s ID, selfie and proof of address. An operator reviews those documents before filing.</p>
+          <p><a className="btn btn-primary" href={cta.href}>{cta.label}</a></p>
+        </section>
+      ) : (
+        <section id="waitlist">
+          <H2>{homepage.waitlist.heading}</H2>
+          <p>{homepage.waitlist.body}</p>
+          <WaitlistForm />
+        </section>
+      )}
 
       <nav aria-label="Site sections">
         <ul>

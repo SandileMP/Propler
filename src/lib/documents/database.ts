@@ -1,6 +1,6 @@
 import type { DocumentHead, DocumentPut, DocumentStorage, PresignedUpload } from "./provider";
 
-/** Local and preview storage. Bytes stay in Postgres; object methods are unused. */
+/** Local and preview storage. Bytes stay on the document item; object methods are unused. */
 export class DatabaseDocumentStorage implements DocumentStorage {
   readonly name = "database" as const;
 
@@ -9,7 +9,7 @@ export class DatabaseDocumentStorage implements DocumentStorage {
   }
 
   async get(_key: string): Promise<Buffer> {
-    throw new Error("Database document storage reads bytes from Postgres, not from an object key.");
+    throw new Error("Local document storage reads bytes from the document item, not from an object key.");
   }
 
   async head(_key: string): Promise<DocumentHead | null> {

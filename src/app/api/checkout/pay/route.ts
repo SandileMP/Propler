@@ -16,6 +16,10 @@ export async function POST(request: Request) {
   if (!draft.contact_verified || draft.directors.length === 0 || form.get("terms") !== "yes") {
     return Response.redirect(new URL("/start/review?error=Verify+your+contact+details+and+accept+the+terms.", request.url), 303);
   }
+  const director = draft.directors[0];
+  if (!director?.idDocumentId || !director.selfieDocumentId || !director.proofOfAddressDocumentId) {
+    return Response.redirect(new URL("/start/directors?error=Upload+the+ID+copy,+selfie+and+proof+of+address+before+payment.", request.url), 303);
+  }
   await saveDraft(draft.id, {
     add_compliance: form.get("add_compliance") === "yes",
     email_users: form.get("add_email") === "yes" ? 1 : 0,

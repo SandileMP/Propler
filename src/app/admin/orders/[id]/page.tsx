@@ -1,27 +1,28 @@
 import { Forbidden, SignInGate } from "@/components/SignInGate";
 import { requireStaff } from "@/lib/admin";
 import { getViewer } from "@/lib/auth";
-import { sql, sqlOne } from "@/lib/db";
+import { getOrder, listAuditByOrder } from "@/lib/data";
 import { registrationStatuses } from "@/lib/status";
 import { H1, H2 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
+function text(value: unknown): string {
+  return value == null ? "" : String(value);
+}
+
 export default async function AdminOrderPage({ params }: { params: Promise<{ id: string }> }) {
   if (!(await getViewer()).verified) return <SignInGate />;
   if (!(await requireStaff())) return <Forbidden />;
   const { id } = await params;
-  const order = await sqlOne<{ id: string; status: string; with_name: boolean }>("select id, status, with_name from orders where id = $1", [id]);
+  const order = await getOrder(id);
   if (!order) return <div className="wrap"><H1>Order not found</H1></div>;
-  const events = await sql<{ action: string; detail: string; created_at: string }>(
-    "select action, detail, created_at from audit_events where order_id = $1 order by created_at",
-    [id],
-  );
+  const events = (await listAuditByOrder(id)).slice().sort((a, b) => text(a.created_at).localeCompare(text(b.created_at)));
   return (
     <div className="wrap">
-      <H1>Order {order.status}</H1>
+      <H1>Order {text(order.status)}</H1>
       <form className="card" method="post" action="/api/admin/order">
-        <input type="hidden" name="order_id" value={order.id} />
+        <input type="hidden" name="order_id" value={text(order.id)} />
         <div className="field">
           <label htmlFor="status">New status</label>
           <select id="status" name="status">
@@ -35,7 +36,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         <button className="primary" type="submit">Update status</button>
       </form>
       <form className="card" method="post" action="/api/admin/cor" encType="multipart/form-data">
-        <input type="hidden" name="order_id" value={order.id} />
+        <input type="hidden" name="order_id" value={text(order.id)} />
         <div className="field">
           <label htmlFor="certificate">CoR 14.3</label>
           <input id="certificate" name="certificate" type="file" accept="application/pdf,image/jpeg,image/png" required />
@@ -44,7 +45,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         <button className="primary" type="submit">Upload CoR 14.3</button>
       </form>
       <H2>Audit trail</H2>
-      <ul>{events.map((event) => <li key={event.created_at + event.action}>{event.action}: {event.detail}</li>)}</ul>
+      <ul>{events.map((event) => <li key={text(event.created_at) + text(event.action)}>{text(event.action)}: {text(event.detail)}</li>)}</ul>
     </div>
   );
 }

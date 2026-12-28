@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
-import { PGlite } from "@electric-sql/pglite";
 import { dunningMessage } from "../src/lib/payments/dunning.ts";
 import { applyLifecycle, chargeMatchesOrder, claimEvent, entitlementReady, paystackEventKey } from "../src/lib/payments/idempotency.ts";
 import { paystackSignature, verifyPaystackSignature } from "../src/lib/payments/signature.ts";
@@ -52,27 +51,12 @@ test("keeps a cancelled subscription cancelled when a success event arrives late
 });
 
 test("stores each Paystack event key once", async () => {
-  const db = new PGlite();
-  await db.exec(`create table paystack_events (
-    event_key text primary key,
-    event_type text not null,
-    reference text not null default '',
-    processed_at timestamptz not null default now()
-  )`);
+  const { claimPaystackEvent } = await import("../src/lib/data.ts");
+  const { resetMemoryStore } = await import("../src/lib/store.ts");
+  resetMemoryStore();
   const key = paystackEventKey("charge.success", { id: 91, reference: "ordabc" });
-  const first = await db.query(
-    `insert into paystack_events (event_key, event_type, reference) values ($1, $2, $3)
-     on conflict (event_key) do nothing returning event_key`,
-    [key, "charge.success", "ordabc"],
-  );
-  const second = await db.query(
-    `insert into paystack_events (event_key, event_type, reference) values ($1, $2, $3)
-     on conflict (event_key) do nothing returning event_key`,
-    [key, "charge.success", "ordabc"],
-  );
-  assert.equal(first.rows.length, 1);
-  assert.equal(second.rows.length, 0);
-  await db.close();
+  assert.equal(await claimPaystackEvent(key, "charge.success", "ordabc"), true);
+  assert.equal(await claimPaystackEvent(key, "charge.success", "ordabc"), false);
 });
 
 test("maps Paystack dunning states to a customer message", () => {
@@ -82,15 +66,17 @@ test("maps Paystack dunning states to a customer message", () => {
 });
 
 test("claims a pending payment only once", async () => {
-  const db = new PGlite();
-  await db.exec(`create table payments (
-    id text primary key,
-    status text not null
-  )`);
-  await db.query("insert into payments (id, status) values ('pay-1', 'pending')");
-  const first = await db.query("update payments set status = 'paid' where id = 'pay-1' and status = 'pending' returning id");
-  const second = await db.query("update payments set status = 'paid' where id = 'pay-1' and status = 'pending' returning id");
-  assert.equal(first.rows.length, 1);
-  assert.equal(second.rows.length, 0);
-  await db.close();
+  const { claimPaymentPaid, putPayment } = await import("../src/lib/data.ts");
+  const { resetMemoryStore } = await import("../src/lib/store.ts");
+  resetMemoryStore();
+  await putPayment({
+    id: "pay-1",
+    order_id: "ord-1",
+    provider: "paystack",
+    provider_reference: "ordabc",
+    status: "pending",
+    amount_cents: 74900,
+  });
+  assert.equal(await claimPaymentPaid("pay-1", { raw_event_key: "evt-1" }), true);
+  assert.equal(await claimPaymentPaid("pay-1", { raw_event_key: "evt-1" }), false);
 });

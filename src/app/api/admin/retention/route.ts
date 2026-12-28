@@ -2,15 +2,19 @@ import { retention } from "@/config/retention";
 import { requireStaff } from "@/lib/admin";
 import { writeAudit } from "@/lib/audit";
 import { csrfFailure } from "@/lib/csrf";
-import { sql } from "@/lib/db";
+import { deleteContactBefore, deleteWaitlistBefore } from "@/lib/data";
+
+function cutoffIso(days: number): string {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+}
 
 export async function POST(request: Request) {
   const blocked = csrfFailure(request);
   if (blocked) return blocked;
   const staff = await requireStaff();
   if (!staff || staff.role !== "admin") return new Response("Forbidden", { status: 403 });
-  await sql("delete from waitlist_entries where created_at < now() - ($1 || ' days')::interval", [String(retention.waitlistDays)]);
-  await sql("delete from contact_messages where created_at < now() - ($1 || ' days')::interval", [String(retention.contactDays)]);
+  await deleteWaitlistBefore(cutoffIso(retention.waitlistDays));
+  await deleteContactBefore(cutoffIso(retention.contactDays));
   await writeAudit({
     actor: staff.sub,
     action: "retention_delete",

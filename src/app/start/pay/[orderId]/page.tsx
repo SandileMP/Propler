@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PaystackInline } from "@/components/PaystackInline";
 import { SignInGate } from "@/components/SignInGate";
-import { sqlOne } from "@/lib/db";
+import { getOrder } from "@/lib/data";
 import { rand } from "@/lib/format";
 import { ensurePaystackCheckout } from "@/lib/payments/checkout-session";
 import { paystackConfigured } from "@/lib/payments";
@@ -16,18 +16,17 @@ export default async function PayPage({ params }: { params: Promise<{ orderId: s
   const session = await requireCustomer();
   if (!session) return <SignInGate />;
   const { orderId } = await params;
-  const order = await sqlOne<{ id: string; amount_cents: number; status: string; customer_id: string; kind: string }>(
-    "select id, amount_cents, status, customer_id, kind from orders where id = $1",
-    [orderId],
-  );
-  if (!order || order.customer_id !== session.customer.id) {
+  const order = await getOrder(orderId);
+  if (!order || String(order.customer_id) !== session.customer.id) {
     return <div className="wrap"><H1>Order not found</H1></div>;
   }
-  if (order.status !== "awaiting_payment") {
+  const status = String(order.status ?? "");
+  const kind = String(order.kind ?? "");
+  if (status !== "awaiting_payment") {
     return (
       <div className="wrap">
         <H1>Payment already recorded</H1>
-        <p><a href={order.kind === "registration" ? `/app/orders/${order.id}` : "/app/billing"}>Continue</a></p>
+        <p><a href={kind === "registration" ? `/app/orders/${order.id}` : "/app/billing"}>Continue</a></p>
       </div>
     );
   }
@@ -36,8 +35,8 @@ export default async function PayPage({ params }: { params: Promise<{ orderId: s
       <div className="wrap">
         <H1>Sample payment</H1>
         <p>Paystack test keys are not set, so this local sample provider is used. No card, Instant EFT or bank login is requested.</p>
-        <p>Amount due: <span className="price">{rand(order.amount_cents / 100)}</span></p>
-        <p>Status: {order.status}</p>
+        <p>Amount due: <span className="price">{rand(Number(order.amount_cents ?? 0) / 100)}</span></p>
+        <p>Status: {status}</p>
         <form method="post" action="/api/checkout/confirm-payment">
           <input type="hidden" name="order_id" value={order.id} />
           <button className="primary" type="submit">Confirm sample payment</button>
@@ -56,8 +55,8 @@ export default async function PayPage({ params }: { params: Promise<{ orderId: s
   return (
     <div className="wrap">
       <H1>Pay with Paystack</H1>
-      <p>Test mode checkout. The server charges the catalogue amount in ZAR cents and verifies the payment before the order moves on.</p>
-      <p>Amount due: <span className="price">{rand(order.amount_cents / 100)}</span></p>
+      <p>Pay the catalogue amount in ZAR through Paystack. The server verifies the payment before the order moves on.</p>
+      <p>Amount due: <span className="price">{rand(Number(order.amount_cents ?? 0) / 100)}</span></p>
       {error ? <p className="note">{error}</p> : null}
       {redirectOk && checkout ? (
         <div className="actions">

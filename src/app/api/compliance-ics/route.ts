@@ -1,13 +1,16 @@
-import { sql } from "@/lib/db";
+import { listCompaniesByCustomer, listComplianceItems } from "@/lib/data";
 import { requireCustomer } from "@/lib/require-customer";
 
 export async function GET() {
   const session = await requireCustomer();
   if (!session) return new Response("Sign in required", { status: 401 });
-  const rows = await sql<{ title: string; due_on: string }>(
-    `select i.title, i.due_on from compliance_items i join companies c on c.id = i.company_id where c.customer_id = $1`,
-    [session.customer.id],
-  );
+  const companies = await listCompaniesByCustomer(session.customer.id);
+  const rows: { title: string; due_on: string }[] = [];
+  for (const company of companies) {
+    for (const item of await listComplianceItems(String(company.id))) {
+      rows.push({ title: String(item.title ?? ""), due_on: String(item.due_on ?? "") });
+    }
+  }
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BusinessSetup//EN"];
   for (const row of rows) {
     const day = String(row.due_on).slice(0, 10).replace(/-/g, "");

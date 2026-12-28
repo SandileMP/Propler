@@ -3,7 +3,7 @@ import { brand } from "@/config/brand";
 import { launchMode } from "@/config/launch";
 import { recordConsentEvent } from "@/lib/consent";
 import { csrfFailure } from "@/lib/csrf";
-import { sql } from "@/lib/db";
+import { putMarketingConsent, putWaitlist } from "@/lib/data";
 import { rateLimit } from "@/lib/rate-limit";
 import { cleanText, isEmail, isSaMobile } from "@/lib/validation";
 
@@ -48,18 +48,26 @@ export async function POST(request: Request) {
       : Response.redirect(new URL("/waitlist?error=1", request.url), 303);
   }
 
-  await sql(
-    `insert into waitlist_entries (id, full_name, email, need, launch_mode, marketing_opt_in, phone, interests, source)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-    [randomUUID(), name || null, email, interests || null, launchMode(), marketing, phone, interests, source],
-  );
+  await putWaitlist({
+    id: randomUUID(),
+    full_name: name || null,
+    email,
+    need: interests || null,
+    launch_mode: launchMode(),
+    marketing_opt_in: marketing,
+    phone,
+    interests,
+    source,
+  });
   await recordConsentEvent({ subjectKey: email, purpose: "waitlist", granted: true, source });
   if (marketing) {
-    await sql(
-      `insert into marketing_consents (id, email, consent_text, consented, source)
-       values ($1, $2, $3, true, $4)`,
-      [randomUUID(), email, `Yes, send me marketing emails from ${brand.name}. I can unsubscribe at any time.`, source],
-    );
+    await putMarketingConsent({
+      id: randomUUID(),
+      email,
+      consent_text: `Yes, send me marketing emails from ${brand.name}. I can unsubscribe at any time.`,
+      consented: true,
+      source,
+    });
     await recordConsentEvent({ subjectKey: email, purpose: "marketing", granted: true, source });
   } else {
     await recordConsentEvent({ subjectKey: email, purpose: "marketing", granted: false, source });

@@ -40,7 +40,7 @@ export default async function DirectorsPage({ searchParams }: { searchParams: Pr
         <div className="field">
           <label htmlFor="idNumber">ID or passport number</label>
           <input id="idNumber" name="idNumber" defaultValue={director?.idNumber ?? ""} required autoComplete="off" />
-          <p className="hint">Sample KYC checks the format only. It does not contact Home Affairs. A valid sample ID must pass the 13-digit checksum.</p>
+          <p className="hint">Enter the director ID or passport number. A South African ID must pass the 13-digit checksum. This form does not contact Home Affairs.</p>
         </div>
         <div className="field">
           <label htmlFor="email">Director email</label>
@@ -63,9 +63,18 @@ export default async function DirectorsPage({ searchParams }: { searchParams: Pr
           <label htmlFor="reuse">Use the director address as the registered address</label>
         </div>
         <p>The first director is the initial shareholder unless you change the shareholding later. v1 checkout captures one director; further directors can be added by support during the pilot.</p>
+        <p>Upload the director ID, a selfie, and proof of address. An operator reviews these documents before filing. Do not send a CSD password or one-time PIN.</p>
         <div className="field">
           <label htmlFor="id_copy">ID copy (PDF, JPEG or PNG, up to 2 MB)</label>
           <input id="id_copy" name="id_copy" type="file" accept=".pdf,image/jpeg,image/png" required />
+        </div>
+        <div className="field">
+          <label htmlFor="selfie">Selfie (JPEG or PNG, up to 2 MB)</label>
+          <input id="selfie" name="selfie" type="file" accept="image/jpeg,image/png" required />
+        </div>
+        <div className="field">
+          <label htmlFor="proof_of_address">Proof of address (PDF, JPEG or PNG, up to 2 MB)</label>
+          <input id="proof_of_address" name="proof_of_address" type="file" accept=".pdf,image/jpeg,image/png" required />
         </div>
         <button className="primary" type="submit">Save and continue</button>
       </form>

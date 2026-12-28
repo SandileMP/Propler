@@ -1,9 +1,15 @@
 import { requireStaff } from "@/lib/admin";
 import { csrfFailure } from "@/lib/csrf";
-import { sql, sqlOne } from "@/lib/db";
+import { getCompany, getOrder, listDocumentsByOrder, listTasksByCompany, putCompany, putTask } from "@/lib/data";
 import { refreshCompanyCalendar } from "@/lib/compliance/sync";
+import { initialBoDue } from "@/lib/deadlines";
+import { holidaySet } from "@/lib/holidays";
 import { transitionOrder } from "@/lib/registration";
 import { cleanText } from "@/lib/validation";
+
+function text(value: unknown): string {
+  return value == null ? "" : String(value);
+}
 
 export async function POST(request: Request) {
   const blocked = csrfFailure(request);
@@ -16,31 +22,40 @@ export async function POST(request: Request) {
   const registeredOn = cleanText(form.get("registered_on"), 10);
   if (status === "registered") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(registeredOn)) return new Response("Enter the registration date.", { status: 400 });
-    const certificate = await sqlOne<{ id: string }>(
-      "select id from documents where order_id = $1 and kind = 'cor_14_3' and upload_status = 'ready' and scan_status = 'clean'",
-      [orderId],
+    const certificate = (await listDocumentsByOrder(orderId)).find((row) =>
+      text(row.kind) === "cor_14_3" && text(row.upload_status) === "ready" && text(row.scan_status) === "clean",
     );
     if (!certificate) return new Response("Upload the CoR 14.3 before marking the company registered.", { status: 400 });
   }
   const error = await transitionOrder(orderId, status, staff.sub, cleanText(form.get("reason"), 300));
   if (error) return new Response(error, { status: 400 });
   if (status === "registered") {
-    const order = await sqlOne<{ company_id: string | null }>("select company_id from orders where id = $1", [orderId]);
-    if (order?.company_id) {
-      await sql(
-        `update companies set legal_name = $2, registration_number = $3, incorporated_on = $4, status = 'registered' where id = $1`,
-        [order.company_id, cleanText(form.get("company_name")) || "Registered company", cleanText(form.get("registration_number")), registeredOn],
-      );
-      await refreshCompanyCalendar(order.company_id);
-      const holidays = new Set(
-        (await sql<{ holiday_on: string }>("select holiday_on::text as holiday_on from public_holidays")).map((row) => row.holiday_on.slice(0, 10)),
-      );
-      const { initialBoDue } = await import("@/lib/deadlines");
-      await sql(
-        `update compliance_tasks set due_on = $2, status = case when status = 'scheduled' then 'ready' else status end, updated_at = now()
-         where order_id = $1 and kind = 'initial_beneficial_ownership'`,
-        [orderId, initialBoDue(registeredOn, holidays)],
-      );
+    const order = await getOrder(orderId);
+    const companyId = text(order?.company_id);
+    if (companyId) {
+      const company = await getCompany(companyId);
+      if (company) {
+        await putCompany({
+          ...company,
+          id: companyId,
+          legal_name: cleanText(form.get("company_name")) || "Registered company",
+          registration_number: cleanText(form.get("registration_number")),
+          incorporated_on: registeredOn,
+          status: "registered",
+        });
+      }
+      await refreshCompanyCalendar(companyId);
+      const holidays = holidaySet();
+      const dueOn = initialBoDue(registeredOn, holidays);
+      for (const task of await listTasksByCompany(companyId)) {
+        if (text(task.order_id) !== orderId || text(task.kind) !== "initial_beneficial_ownership") continue;
+        await putTask({
+          ...task,
+          id: text(task.id),
+          due_on: dueOn,
+          status: text(task.status) === "scheduled" ? "ready" : text(task.status),
+        });
+      }
     }
   }
   return Response.redirect(new URL(`/admin/orders/${orderId}`, request.url), 303);

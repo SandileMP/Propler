@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { marked } from "marked";
 import { csdGuide, csdGuidePublished, editorial } from "@/config/editorial";
+import { checkoutEnabled } from "@/config/launch";
 import { pricing } from "@/config/pricing";
+import { primaryCta } from "@/lib/cta";
 import { siteGraphLd } from "@/lib/seo";
 
 export type LaunchCrumb = { name: string; url: string };
@@ -133,6 +135,19 @@ function pageGraph(raw: string, faqs: { q: string; a: string }[]): Record<string
   return { "@context": "https://schema.org", "@graph": [...shared, ...graph] };
 }
 
+function withCheckoutCopy(text: string): string {
+  if (!checkoutEnabled()) return text;
+  return text
+    .replace(/Propler is not taking orders yet\. Join the waitlist to hear when registration opens\./g, "Checkout is open. Start company registration from this site.")
+    .replace(/Join the waitlist for Propler company registration\. We only need your email address, and you can choose which service interests you\./g, "Start company registration from this site. An operator reviews each director's identity documents before filing.")
+    .replace(/Join the waitlist for Propler Plus, at a provisional launch price of R1,490\/year\./g, "Propler Plus is available at a provisional launch price of R1,490/year.")
+    .replace(/Join the waitlist for Propler's registration and compliance services\. We will let you know when they open\./g, "Start company registration or a compliance plan from this site.")
+    .replace(/Join the waitlist and tell us whether you are interested in Propler Base or Propler Plus, or in free deadline reminders\./g, "Start with Propler Base or Propler Plus. Deadline reminders are part of those plans.")
+    .replace(/Join the waitlist and mention VAT registration as your service of interest\./g, "Contact Propler if you need a separate VAT registration quote.")
+    .replace(/Join the waitlist for /g, "Start ")
+    .replace(/provisional launch prices \(coming soon\)/g, "provisional launch prices");
+}
+
 export function launchSeo(path: string): LaunchSeoDoc | null {
   const file = files[path];
   if (!file) return null;
@@ -141,19 +156,26 @@ export function launchSeo(path: string): LaunchSeoDoc | null {
   if (!match) return null;
   const front = match[1];
   const draft = path === csdGuide.path && csdGuide.draft;
-  const sourceBody = match[2]
+  const cta = primaryCta();
+  const sourceBody = withCheckoutCopy(match[2])
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")
     .replace(/^\[Home\]\(\/\) > .*$/m, "")
     .replace(/^# .*$/m, "")
     .replace(/^Written by .+ \| Reviewed by .+ \| Published: .+ \| Last reviewed: .+$/m, "")
     .replace(/^Written by \[AUTHOR\] \| Reviewed by \[REVIEWER\] \| Last reviewed: .*$/m, "")
-    .replace(/\*\*Join the waitlist\*\*/g, "[Join the waitlist](/waitlist)")
+    .replace(/\*\*Join the waitlist\*\*/g, `[${cta.label}](${cta.href})`)
     .trim();
   const faqs = faqsFrom(sourceBody);
-  const html = (marked.parse(sourceBody, { async: false }) as string).replace(
-    /<a href="\/waitlist">Join the waitlist<\/a>/g,
-    '<a class="btn btn-primary" href="/waitlist">Join the waitlist</a>',
-  );
+  const rendered = marked.parse(sourceBody, { async: false }) as string;
+  const html = checkoutEnabled()
+    ? rendered.replace(
+      new RegExp(`<a href="${cta.href}">${cta.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</a>`, "g"),
+      `<a class="btn btn-primary" href="${cta.href}">${cta.label}</a>`,
+    )
+    : rendered.replace(
+      /<a href="\/waitlist">Join the waitlist<\/a>/g,
+      '<a class="btn btn-primary" href="/waitlist">Join the waitlist</a>',
+    );
   return {
     path,
     title: field(front, "title"),

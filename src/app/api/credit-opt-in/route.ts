@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { homepage } from "@/content/homepage";
 import { csrfFailure } from "@/lib/csrf";
-import { sql } from "@/lib/db";
+import { putMarketingConsent } from "@/lib/data";
 import { isEmail } from "@/lib/validation";
 
 const guide = "/credit-score/good-credit-score";
@@ -15,10 +15,12 @@ export async function POST(request: Request) {
   if (!isEmail(email) || !consent) {
     return Response.redirect(new URL(`${guide}?optin=invalid`, request.url), 303);
   }
-  await sql(
-    `insert into marketing_consents (id, email, consent_text, consented, source)
-     values ($1, $2, $3, true, $4)`,
-    [randomUUID(), email, homepage.grow.consent, "credit-guide"],
-  );
+  await putMarketingConsent({
+    id: randomUUID(),
+    email,
+    consent_text: homepage.grow.consent,
+    consented: true,
+    source: "credit-guide",
+  });
   return Response.redirect(new URL(`${guide}?optin=saved`, request.url), 303);
 }

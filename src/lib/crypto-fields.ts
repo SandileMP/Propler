@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { sql, sqlOne } from "./db";
+import { getRuntimeKey, putRuntimeKey } from "./data";
 
 let cachedKey: Buffer | null = null;
 
@@ -10,24 +10,18 @@ async function keyBytes(): Promise<Buffer> {
     cachedKey = createHash("sha256").update(configured).digest();
     return cachedKey;
   }
-  const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
-  if (!published) {
-    cachedKey = createHash("sha256").update("local-dev-only-not-for-production").digest();
-    return cachedKey;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("FIELD_ENCRYPTION_KEY is not set");
   }
-  const existing = await sqlOne<{ value: string }>("select value from app_runtime_keys where name = $1", ["field_encryption"]);
+  const existing = await getRuntimeKey("field_encryption");
   if (existing) {
-    cachedKey = createHash("sha256").update(existing.value).digest();
+    cachedKey = createHash("sha256").update(existing).digest();
     return cachedKey;
   }
   const generated = randomBytes(32).toString("hex");
-  await sql(
-    `insert into app_runtime_keys (name, value) values ($1, $2)
-     on conflict (name) do nothing`,
-    ["field_encryption", generated],
-  );
-  const stored = await sqlOne<{ value: string }>("select value from app_runtime_keys where name = $1", ["field_encryption"]);
-  cachedKey = createHash("sha256").update(stored?.value ?? generated).digest();
+  await putRuntimeKey("field_encryption", generated);
+  const stored = (await getRuntimeKey("field_encryption")) ?? generated;
+  cachedKey = createHash("sha256").update(stored).digest();
   return cachedKey;
 }
 

@@ -1,5 +1,5 @@
 import { SignInGate } from "@/components/SignInGate";
-import { sql, sqlOne } from "@/lib/db";
+import { getCompany, listComplianceItems, listSubscriptionsByCompany, listTasksByCompany } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 import { taskLabel } from "@/config/catalogue";
 import { requireCustomer } from "@/lib/require-customer";
@@ -11,32 +11,25 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
   const session = await requireCustomer();
   if (!session) return <SignInGate />;
   const { id } = await params;
-  const company = await sqlOne<{ id: string; legal_name: string; registration_number: string | null; status: string; customer_id: string; sample: boolean }>(
-    "select id, legal_name, registration_number, status, customer_id, sample from companies where id = $1",
-    [id],
-  );
-  if (!company || company.customer_id !== session.customer.id) return <div className="wrap"><H1>Company not found</H1></div>;
-  const tasks = await sql<{ id: string; kind: string; status: string; due_on: string | null }>(
-    "select id, kind, status, due_on from compliance_tasks where company_id = $1 order by due_on nulls last",
-    [id],
-  );
-  const items = await sql<{ title: string; due_on: string; status: string; notes: string }>(
-    "select title, due_on, status, notes from compliance_items where company_id = $1 order by due_on",
-    [id],
-  );
-  const subs = await sql<{ tier: string; status: string; product_kind: string; quantity: number }>(
-    "select tier, status, product_kind, quantity from subscriptions where company_id = $1 and customer_id = $2 order by created_at desc",
-    [id, session.customer.id],
-  );
+  const company = await getCompany(id);
+  if (!company || String(company.customer_id) !== session.customer.id) return <div className="wrap"><H1>Company not found</H1></div>;
+  const tasks = [...(await listTasksByCompany(id))].sort((a, b) => {
+    const left = a.due_on ? String(a.due_on) : "9999-12-31";
+    const right = b.due_on ? String(b.due_on) : "9999-12-31";
+    return left.localeCompare(right);
+  });
+  const items = [...(await listComplianceItems(id))].sort((a, b) => String(a.due_on ?? "").localeCompare(String(b.due_on ?? "")));
+  const subs = (await listSubscriptionsByCompany(id)).filter((sub) => String(sub.customer_id) === session.customer.id);
+  const registrationNumber = company.registration_number ? String(company.registration_number) : "";
   return (
     <div className="wrap">
-      <H1>{company.legal_name}</H1>
-      {company.sample ? <p className="note">Sample company. Not a real registration.</p> : null}
-      <p>{company.registration_number ?? "Registration number pending"} · {company.status}</p>
+      <H1>{String(company.legal_name ?? "")}</H1>
+      {Boolean(company.sample) ? <p className="note">Sample company. Not a real registration.</p> : null}
+      <p>{registrationNumber || "Registration number pending"} · {String(company.status ?? "")}</p>
       {subs.length > 0 ? (
         <ul>
           {subs.map((sub) => (
-            <li key={`${sub.product_kind}-${sub.tier}-${sub.status}`}>{sub.product_kind} · {sub.tier} · {sub.status}{sub.quantity > 1 ? ` · ${sub.quantity} seats` : ""}</li>
+            <li key={`${String(sub.product_kind ?? "")}-${String(sub.tier ?? "")}-${String(sub.status ?? "")}`}>{String(sub.product_kind ?? "")} · {String(sub.tier ?? "")} · {String(sub.status ?? "")}{Number(sub.quantity ?? 0) > 1 ? ` · ${Number(sub.quantity)} seats` : ""}</li>
           ))}
         </ul>
       ) : null}
@@ -47,13 +40,13 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
       <H2>Tasks</H2>
       <ul>
         {tasks.map((task) => (
-          <li key={task.id}><a href={`/app/companies/${id}/tasks/${task.id}`}>{taskLabel(task.kind)}</a> · {task.status}{task.due_on ? ` · ${formatDate(task.due_on)}` : ""}</li>
+          <li key={task.id}><a href={`/app/companies/${id}/tasks/${task.id}`}>{taskLabel(String(task.kind ?? ""))}</a> · {String(task.status ?? "")}{task.due_on ? ` · ${formatDate(String(task.due_on))}` : ""}</li>
         ))}
       </ul>
       <H2>Deadlines</H2>
       <ul>
         {items.map((item) => (
-          <li key={item.title}>{item.title} · {formatDate(item.due_on)} · {item.status}<br /><span className="muted">{item.notes}</span></li>
+          <li key={String(item.title ?? item.id)}>{String(item.title ?? "")} · {formatDate(String(item.due_on ?? ""))} · {String(item.status ?? "")}<br /><span className="muted">{String(item.notes ?? "")}</span></li>
         ))}
       </ul>
     </div>

@@ -2,7 +2,18 @@ import { randomUUID } from "node:crypto";
 import { productForTier } from "@/config/catalogue";
 import { pricing, type SubscriptionTier } from "@/config/pricing";
 import { addEvent, audit } from "@/lib/checkout";
-import { sql, sqlOne } from "@/lib/db";
+import {
+  claimPaymentPaid,
+  getOrder,
+  latestPayment,
+  latestPaystackSubState,
+  listSubscriptionsByCompany,
+  putDomain,
+  putMailbox,
+  putOrder,
+  putPaystackSubState,
+  putSubscription,
+} from "@/lib/data";
 import { markPaidAndQueue } from "@/lib/registration";
 import { entitlementsFor } from "@/lib/subscriptions";
 import { notifyCustomer } from "@/lib/email/send";
@@ -31,12 +42,27 @@ function parsePayload(payload: unknown): Record<string, unknown> {
   return (payload ?? {}) as Record<string, unknown>;
 }
 
+function asOrder(row: Record<string, unknown>): OrderRow {
+  return {
+    id: String(row.id),
+    customer_id: String(row.customer_id),
+    company_id: row.company_id ? String(row.company_id) : null,
+    kind: String(row.kind ?? ""),
+    status: String(row.status ?? ""),
+    amount_cents: Number(row.amount_cents ?? 0),
+    payload: row.payload,
+    subscription_tier: row.subscription_tier ? String(row.subscription_tier) : null,
+  };
+}
+
+function activeSub(rows: Record<string, unknown>[], kind: string) {
+  return rows.find((row) => row.product_kind === kind && ["active", "cancel_at_period_end", "past_due", "pending"].includes(String(row.status))) ?? null;
+}
+
 export async function fulfillPaidOrder(orderId: string, customerId: string): Promise<boolean> {
-  const order = await sqlOne<OrderRow>(
-    "select id, customer_id, company_id, kind, status, amount_cents, payload, subscription_tier from orders where id = $1",
-    [orderId],
-  );
-  if (!order || order.customer_id !== customerId) return false;
+  const stored = await getOrder(orderId);
+  if (!stored || stored.customer_id !== customerId) return false;
+  const order = asOrder(stored);
   if (order.kind === "registration" || !order.kind) {
     const ok = await markPaidAndQueue(orderId, customerId);
     if (ok) {
@@ -47,31 +73,27 @@ export async function fulfillPaidOrder(orderId: string, customerId: string): Pro
     }
     return ok;
   }
-  const payment = await sqlOne<{ id: string; provider_reference: string; status: string; checkout_mode: string }>(
-    "select id, provider_reference, status, checkout_mode from payments where order_id = $1 order by created_at desc limit 1",
-    [orderId],
-  );
+  const payment = await latestPayment(orderId);
   if (!payment) return false;
   if (payment.status === "paid" || order.status !== "awaiting_payment") {
     if (payment.status === "paid") await startDeferredSubscriptions(orderId);
     return payment.status === "paid" || order.status !== "awaiting_payment";
   }
-  const verified = await getPaymentProvider().verify(payment.provider_reference, order.amount_cents);
+  const verified = await getPaymentProvider().verify(String(payment.provider_reference), order.amount_cents);
   if (verified.status !== "paid") return false;
-  const claimed = await sqlOne<{ id: string }>(
-    `update payments set status = 'paid', raw_event_key = $2, authorization_code = $3,
-       customer_email = coalesce(nullif($4, ''), customer_email), updated_at = now()
-     where id = $1 and status = 'pending' returning id`,
-    [payment.id, verified.eventKey, verified.authorizationCode ?? "", verified.customerEmail ?? ""],
-  );
+  const claimed = await claimPaymentPaid(String(payment.id), {
+    raw_event_key: verified.eventKey,
+    authorization_code: verified.authorizationCode ?? "",
+    customer_email: verified.customerEmail || payment.customer_email || "",
+  });
   if (!claimed) return true;
-  await sql("update orders set status = 'paid', updated_at = now() where id = $1 and status = 'awaiting_payment'", [orderId]);
+  await putOrder({ ...stored, id: orderId, status: "paid" });
   await addEvent(orderId, "paid", "Payment verified");
   await audit(orderId, "system", "payment_verified", verified.reference);
   await applyPaidOrder(order);
   await startDeferredSubscriptions(orderId);
   await notifyCustomer(customerId, { kind: "order_confirmation", orderId, amountLabel: `R${(order.amount_cents / 100).toFixed(2)}` });
-  await notifyCustomer(customerId, { kind: "receipt", reference: payment.provider_reference, amountLabel: `R${(order.amount_cents / 100).toFixed(2)}` });
+  await notifyCustomer(customerId, { kind: "receipt", reference: String(payment.provider_reference), amountLabel: `R${(order.amount_cents / 100).toFixed(2)}` });
   return true;
 }
 
@@ -79,34 +101,50 @@ async function applyPaidOrder(order: OrderRow): Promise<void> {
   const payload = parsePayload(order.payload);
   const companyId = order.company_id;
   if (!companyId) return;
+  const subs = await listSubscriptionsByCompany(companyId);
   if (order.kind === "subscription") {
     const tier: SubscriptionTier = order.subscription_tier === "plus" || payload.tier === "plus" ? "plus" : "base";
-    const existing = await sqlOne<{ id: string }>(
-      "select id from subscriptions where company_id = $1 and product_kind = 'compliance' and status in ('active','cancel_at_period_end','past_due','pending') order by created_at desc limit 1",
-      [companyId],
-    );
+    const existing = activeSub(subs, "compliance");
     if (!existing) {
-      await sql(
-        `insert into subscriptions (id, customer_id, company_id, status, price_cents, tier, entitlements, product_code, product_kind, current_period_end)
-         values ($1,$2,$3,'active',$4,$5,$6::jsonb,$7,'compliance', now() + interval '1 year')`,
-        [randomUUID(), order.customer_id, companyId, pricing.tiers[tier].annualZar * 100, tier, JSON.stringify(entitlementsFor(tier)), productForTier(tier).code],
-      );
-    } else {
-      await sql("update subscriptions set status = 'active', tier = $2, price_cents = $3, entitlements = $4::jsonb, product_code = $5 where id = $1", [
-        existing.id,
+      await putSubscription({
+        id: randomUUID(),
+        customer_id: order.customer_id,
+        company_id: companyId,
+        status: "active",
+        price_cents: pricing.tiers[tier].annualZar * 100,
         tier,
-        pricing.tiers[tier].annualZar * 100,
-        JSON.stringify(entitlementsFor(tier)),
-        productForTier(tier).code,
-      ]);
+        entitlements: entitlementsFor(tier),
+        product_code: productForTier(tier).code,
+        product_kind: "compliance",
+        current_period_end: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+      });
+    } else {
+      await putSubscription({
+        ...existing,
+        id: String(existing.id),
+        status: "active",
+        tier,
+        price_cents: pricing.tiers[tier].annualZar * 100,
+        entitlements: entitlementsFor(tier),
+        product_code: productForTier(tier).code,
+      });
     }
   }
   if (order.kind === "upgrade") {
-    await sql(
-      `update subscriptions set tier = 'plus', price_cents = $2, entitlements = $3::jsonb, product_code = $4, upgraded_at = now(), status = 'active'
-       where company_id = $1 and product_kind = 'compliance' and status in ('active','cancel_at_period_end','past_due')`,
-      [companyId, pricing.tiers.plus.annualZar * 100, JSON.stringify(entitlementsFor("plus")), productForTier("plus").code],
-    );
+    for (const row of subs) {
+      if (row.product_kind === "compliance" && ["active", "cancel_at_period_end", "past_due"].includes(String(row.status))) {
+        await putSubscription({
+          ...row,
+          id: String(row.id),
+          tier: "plus",
+          price_cents: pricing.tiers.plus.annualZar * 100,
+          entitlements: entitlementsFor("plus"),
+          product_code: productForTier("plus").code,
+          upgraded_at: new Date().toISOString(),
+          status: "active",
+        });
+      }
+    }
   }
   if (order.kind === "addon") {
     const domainName = String(payload.domain ?? "");
@@ -114,66 +152,67 @@ async function applyPaidOrder(order: OrderRow): Promise<void> {
     const emailUsers = Number(payload.emailUsers ?? 0);
     if (domainName) {
       const domainId = randomUUID();
-      await sql(
-        `insert into domains (id, customer_id, company_id, domain_name, status, registrant_name)
-         values ($1,$2,$3,$4,'requested',$5)`,
-        [domainId, order.customer_id, companyId, domainName, String(payload.registrant ?? "Customer")],
-      );
+      await putDomain({
+        id: domainId,
+        customer_id: order.customer_id,
+        company_id: companyId,
+        domain_name: domainName,
+        status: "requested",
+        registrant_name: String(payload.registrant ?? "Customer"),
+      });
       if (emailUsers > 0) {
-        await sql(
-          `insert into mailboxes (id, domain_id, local_part, display_name, status) values ($1,$2,$3,$4,'requested')`,
-          [randomUUID(), domainId, mailbox, String(payload.registrant ?? "Customer")],
-        );
+        await putMailbox({
+          id: randomUUID(),
+          domain_id: domainId,
+          local_part: mailbox,
+          display_name: String(payload.registrant ?? "Customer"),
+          status: "requested",
+        });
       }
     }
-    if (payload.domainPlan) {
-      await ensureLocalAddon(order, companyId, "domain", pricing.email.domainAnnualZar * 100, 1);
-    }
-    if (emailUsers > 0) {
-      await ensureLocalAddon(order, companyId, "email", pricing.email.perUserMonthlyZar * 100, emailUsers);
-    }
+    if (payload.domainPlan) await ensureLocalAddon(order, companyId, "domain", pricing.email.domainAnnualZar * 100, 1);
+    if (emailUsers > 0) await ensureLocalAddon(order, companyId, "email", pricing.email.perUserMonthlyZar * 100, emailUsers);
   }
 }
 
 async function recordRegistrationAddons(orderId: string): Promise<void> {
-  const order = await sqlOne<OrderRow>(
-    "select id, customer_id, company_id, kind, status, amount_cents, payload, subscription_tier from orders where id = $1",
-    [orderId],
-  );
-  if (!order?.company_id) return;
+  const stored = await getOrder(orderId);
+  if (!stored?.company_id) return;
+  const order = asOrder(stored);
   const payload = parsePayload(order.payload);
-  if (payload.domain) await ensureLocalAddon(order, order.company_id, "domain", pricing.email.domainAnnualZar * 100, 1);
+  if (payload.domain) await ensureLocalAddon(order, String(stored.company_id), "domain", pricing.email.domainAnnualZar * 100, 1);
   const emailUsers = Number(payload.emailUsers ?? 0);
-  if (emailUsers > 0) await ensureLocalAddon(order, order.company_id, "email", pricing.email.perUserMonthlyZar * 100, emailUsers);
+  if (emailUsers > 0) await ensureLocalAddon(order, String(stored.company_id), "email", pricing.email.perUserMonthlyZar * 100, emailUsers);
 }
 
 async function ensureLocalAddon(order: OrderRow, companyId: string, kind: "domain" | "email", priceCents: number, quantity: number): Promise<void> {
-  const existing = await sqlOne<{ id: string }>(
-    "select id from subscriptions where company_id = $1 and product_kind = $2 and status in ('active','cancel_at_period_end','past_due','pending') limit 1",
-    [companyId, kind],
-  );
+  const existing = activeSub(await listSubscriptionsByCompany(companyId), kind);
   if (existing) return;
-  await sql(
-    `insert into subscriptions (id, customer_id, company_id, status, price_cents, tier, entitlements, product_code, product_kind, quantity, current_period_end)
-     values ($1,$2,$3,'active',$4,'base','[]'::jsonb,$5,$6,$7, now() + ($8 || ' days')::interval)`,
-    [randomUUID(), order.customer_id, companyId, priceCents * quantity, kind, kind, quantity, kind === "email" ? "30" : "365"],
-  );
+  const days = kind === "email" ? 30 : 365;
+  await putSubscription({
+    id: randomUUID(),
+    customer_id: order.customer_id,
+    company_id: companyId,
+    status: "active",
+    price_cents: priceCents * quantity,
+    tier: "base",
+    entitlements: [],
+    product_code: kind,
+    product_kind: kind,
+    quantity,
+    current_period_end: new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString(),
+  });
 }
 
 export async function startDeferredSubscriptions(orderId: string): Promise<void> {
   if (!paystackConfigured()) return;
-  const order = await sqlOne<OrderRow>(
-    "select id, customer_id, company_id, kind, status, amount_cents, payload, subscription_tier from orders where id = $1",
-    [orderId],
-  );
-  if (!order?.company_id) return;
-  const payment = await sqlOne<{ status: string; authorization_code: string; customer_email: string; checkout_mode: string }>(
-    "select status, authorization_code, customer_email, checkout_mode from payments where order_id = $1 order by created_at desc limit 1",
-    [orderId],
-  );
+  const stored = await getOrder(orderId);
+  if (!stored?.company_id) return;
+  const order = asOrder(stored);
+  const payment = await latestPayment(orderId);
   if (!payment || payment.status !== "paid") return;
   if (payment.checkout_mode === "plan") {
-    await attachStoredSubscription(order.company_id, payment.customer_email);
+    await attachStoredSubscription(String(stored.company_id), String(payment.customer_email ?? ""));
     return;
   }
   if (!payment.authorization_code || !payment.customer_email) return;
@@ -185,17 +224,18 @@ export async function startDeferredSubscriptions(orderId: string): Promise<void>
   }
   const payload = parsePayload(order.payload);
   const tier = order.subscription_tier === "plus" || payload.tier === "plus" ? "plus" : order.subscription_tier === "base" || payload.tier === "base" ? "base" : null;
+  const pay = { authorization_code: String(payment.authorization_code), customer_email: String(payment.customer_email) };
   if (order.kind === "upgrade") {
-    await replaceComplianceSubscription(order, payment, "plus");
+    await replaceComplianceSubscription(order, pay, "plus");
     return;
   }
   if (tier && (order.kind === "registration" || order.kind === "subscription")) {
-    await createDeferred(order, payment, tier, "annually", 1);
+    await createDeferred(order, pay, tier, "annually", 1);
   }
   const wantsDomain = Boolean(payload.domain || payload.domainPlan || payload.addDomain);
   const emailUsers = Number(payload.emailUsers ?? 0);
-  if (wantsDomain) await createDeferred(order, payment, "domain", "annually", 1);
-  if (emailUsers > 0) await createDeferred(order, payment, "email", "monthly", emailUsers);
+  if (wantsDomain) await createDeferred(order, pay, "domain", "annually", 1);
+  if (emailUsers > 0) await createDeferred(order, pay, "email", "monthly", emailUsers);
 }
 
 async function replaceComplianceSubscription(
@@ -203,12 +243,9 @@ async function replaceComplianceSubscription(
   payment: { authorization_code: string; customer_email: string },
   tier: SubscriptionTier,
 ): Promise<void> {
-  const current = await sqlOne<{ id: string; paystack_subscription_code: string; paystack_email_token: string }>(
-    "select id, paystack_subscription_code, paystack_email_token from subscriptions where company_id = $1 and product_kind = 'compliance' order by created_at desc limit 1",
-    [order.company_id],
-  );
+  const current = (await listSubscriptionsByCompany(String(order.company_id))).find((row) => row.product_kind === "compliance");
   if (current?.paystack_subscription_code) {
-    await disablePaystackSubscription(current.paystack_subscription_code, current.paystack_email_token);
+    await disablePaystackSubscription(String(current.paystack_subscription_code), String(current.paystack_email_token ?? ""));
   }
   await createDeferred(order, payment, tier, "annually", 1);
 }
@@ -221,10 +258,7 @@ async function createDeferred(
   quantity: number,
 ): Promise<void> {
   const kind = code === "domain" || code === "email" ? code : "compliance";
-  const local = await sqlOne<{ id: string; paystack_subscription_code: string }>(
-    "select id, paystack_subscription_code from subscriptions where company_id = $1 and product_kind = $2 order by created_at desc limit 1",
-    [order.company_id, kind],
-  );
+  const local = (await listSubscriptionsByCompany(String(order.company_id))).find((row) => row.product_kind === kind) ?? null;
   if (local?.paystack_subscription_code) return;
   const storedPlan = await planCode(code);
   if (!storedPlan) return;
@@ -237,31 +271,41 @@ async function createDeferred(
       quantity,
     });
     if (local) {
-      await sql(
-        `update subscriptions set paystack_subscription_code = $2, paystack_email_token = $3, paystack_plan_code = $4, quantity = $5 where id = $1`,
-        [local.id, created.subscriptionCode, created.emailToken, storedPlan, quantity],
-      );
+      await putSubscription({
+        ...local,
+        id: String(local.id),
+        paystack_subscription_code: created.subscriptionCode,
+        paystack_email_token: created.emailToken,
+        paystack_plan_code: storedPlan,
+        quantity,
+      });
     }
-    await sql(
-      `insert into paystack_subscription_state (subscription_code, email_token, plan_code, customer_email, status, quantity)
-       values ($1,$2,$3,$4,'active',$5)
-       on conflict (subscription_code) do update set email_token = excluded.email_token, plan_code = excluded.plan_code, status = excluded.status, quantity = excluded.quantity, updated_at = now()`,
-      [created.subscriptionCode, created.emailToken, storedPlan, payment.customer_email, quantity],
-    );
+    await putPaystackSubState({
+      subscription_code: created.subscriptionCode,
+      email_token: created.emailToken,
+      plan_code: storedPlan,
+      customer_email: payment.customer_email,
+      status: "active",
+      quantity,
+    });
   } catch (error) {
     await audit(order.id, "system", "paystack_subscription_failed", error instanceof Error ? error.message : "subscription create failed");
   }
 }
 
 async function attachStoredSubscription(companyId: string, email: string): Promise<void> {
-  const stored = await sqlOne<{ subscription_code: string; email_token: string; plan_code: string; quantity: number }>(
-    "select subscription_code, email_token, plan_code, quantity from paystack_subscription_state where customer_email = $1 order by updated_at desc limit 1",
-    [email],
-  );
+  const stored = await latestPaystackSubState(email);
   if (!stored) return;
-  await sql(
-    `update subscriptions set paystack_subscription_code = $2, paystack_email_token = $3, paystack_plan_code = $4, quantity = $5
-     where company_id = $1 and product_kind = 'compliance' and paystack_subscription_code = ''`,
-    [companyId, stored.subscription_code, stored.email_token, stored.plan_code, stored.quantity],
-  );
+  for (const row of await listSubscriptionsByCompany(companyId)) {
+    if (row.product_kind === "compliance" && !row.paystack_subscription_code) {
+      await putSubscription({
+        ...row,
+        id: String(row.id),
+        paystack_subscription_code: stored.subscription_code,
+        paystack_email_token: stored.email_token,
+        paystack_plan_code: stored.plan_code,
+        quantity: stored.quantity,
+      });
+    }
+  }
 }

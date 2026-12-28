@@ -2,7 +2,7 @@ node_modules/
 .next/
 .static-aside/
 propler-static.tar.gz
-.pglite/
+.open-next/
 out/
 .lighthouseci/
 test-results/

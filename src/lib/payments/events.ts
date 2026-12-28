@@ -1,5 +1,20 @@
 import { randomUUID } from "node:crypto";
-import { sql, sqlOne } from "@/lib/db";
+import {
+  claimPaystackEvent,
+  deletePaystackEvent,
+  getCustomerByEmail,
+  getOrder,
+  getPaystackSubState,
+  latestPayment,
+  listOrdersByCustomer,
+  listSubscriptionsByCustomer,
+  paymentByReference,
+  putOrder,
+  putPayment,
+  putPaystackSubState,
+  putSubscription,
+  subscriptionByPaystackCode,
+} from "@/lib/data";
 import { notifyCustomer } from "@/lib/email/send";
 import { applyLifecycle, paystackEventKey } from "./idempotency";
 import { fulfillPaidOrder } from "./fulfill";
@@ -22,7 +37,7 @@ function nested(data: Record<string, unknown>, key: string): Record<string, unkn
 
 export async function handlePaystackWebhook(rawBody: string, signature: string): Promise<Response> {
   const secret = paystackSecret();
-  if (!secret.startsWith("sk_test_") || !paystackConfigured()) {
+  if (!paystackConfigured()) {
     return new Response("Paystack is not configured", { status: 503 });
   }
   if (!verifyPaystackSignature(rawBody, signature, secret)) {
@@ -37,16 +52,12 @@ export async function handlePaystackWebhook(rawBody: string, signature: string):
   const event = text(payload.event);
   const data = payload.data ?? {};
   const key = paystackEventKey(event, data);
-  const claimed = await sqlOne<{ event_key: string }>(
-    `insert into paystack_events (event_key, event_type, reference) values ($1,$2,$3)
-     on conflict (event_key) do nothing returning event_key`,
-    [key, event, text(data.reference)],
-  );
+  const claimed = await claimPaystackEvent(key, event, text(data.reference));
   if (!claimed) return new Response("ok", { status: 200 });
   try {
     await applyPaystackEvent(event, data);
   } catch (error) {
-    await sql("delete from paystack_events where event_key = $1", [key]);
+    await deletePaystackEvent(key);
     console.error("paystack webhook failed", error instanceof Error ? error.message : "unknown");
     return new Response("Webhook processing failed", { status: 500 });
   }
@@ -70,17 +81,14 @@ export async function applyPaystackEvent(event: string, data: Record<string, unk
 async function applyChargeSuccess(data: Record<string, unknown>): Promise<void> {
   const reference = text(data.reference);
   if (!reference) return;
-  const payment = await sqlOne<{ order_id: string; customer_id: string; amount_cents: number; status: string }>(
-    `select p.order_id, o.customer_id, p.amount_cents, p.status
-     from payments p join orders o on o.id = p.order_id
-     where p.provider_reference = $1`,
-    [reference],
-  );
+  const payment = await paymentByReference(reference);
   if (payment) {
     if (payment.status === "paid") return;
-    const verified = await new PaystackPaymentProvider().verify(reference, payment.amount_cents);
+    const order = await getOrder(String(payment.order_id));
+    if (!order) return;
+    const verified = await new PaystackPaymentProvider().verify(reference, Number(payment.amount_cents));
     if (verified.status !== "paid") throw new Error("Paystack verify did not confirm the charge");
-    const ok = await fulfillPaidOrder(payment.order_id, payment.customer_id);
+    const ok = await fulfillPaidOrder(String(payment.order_id), String(order.customer_id));
     if (!ok) throw new Error("Paid order could not be fulfilled");
     return;
   }
@@ -93,40 +101,53 @@ async function applyRenewal(data: Record<string, unknown>): Promise<void> {
   const currency = text(data.currency) || "ZAR";
   if (!reference || currency !== "ZAR" || amount <= 0) return;
   const subscriptionCode = text(nested(data, "subscription").subscription_code) || text(data.subscription_code);
-  const planCode = text(nested(data, "plan").plan_code);
+  const plan = text(nested(data, "plan").plan_code);
   const email = text(nested(data, "customer").email);
-  const local = subscriptionCode
-    ? await sqlOne<{ id: string; customer_id: string; company_id: string; status: string; price_cents: number; quantity: number }>(
-        "select id, customer_id, company_id, status, price_cents, quantity from subscriptions where paystack_subscription_code = $1",
-        [subscriptionCode],
-      )
-    : email && planCode
-      ? await sqlOne<{ id: string; customer_id: string; company_id: string; status: string; price_cents: number; quantity: number }>(
-          `select s.id, s.customer_id, s.company_id, s.status, s.price_cents, s.quantity
-           from subscriptions s join customers c on c.id = s.customer_id
-           where c.email = $1 and s.paystack_plan_code = $2
-           order by s.created_at desc limit 1`,
-          [email, planCode],
-        )
-      : null;
+  let local = subscriptionCode ? await subscriptionByPaystackCode(subscriptionCode) : null;
+  if (!local && email && plan) {
+    const customer = await getCustomerByEmail(email);
+    if (customer) {
+      const subs = await listSubscriptionsByCustomer(String(customer.id));
+      local = subs.find((row) => row.paystack_plan_code === plan) ?? null;
+    }
+  }
   if (!local) return;
   const verified = await new PaystackPaymentProvider().verify(reference, amount);
   if (verified.status !== "paid") throw new Error("Renewal verify did not confirm the charge");
-  const next = applyLifecycle(local.status, "charge.success");
-  await sql("update subscriptions set status = $2 where id = $1", [local.id, next]);
-  const existing = await sqlOne<{ id: string }>("select id from payments where provider_reference = $1", [reference]);
-  if (existing) return;
+  const next = applyLifecycle(String(local.status), "charge.success");
+  await putSubscription({ ...local, id: String(local.id), status: next });
+  if (await paymentByReference(reference)) return;
   const orderId = randomUUID();
-  await sql(
-    `insert into orders (id, customer_id, company_id, kind, status, amount_cents, fee_lines, payload)
-     values ($1,$2,$3,'renewal','paid',$4,'[]'::jsonb,'{}'::jsonb)`,
-    [orderId, local.customer_id, local.company_id, amount],
-  );
-  await sql(
-    `insert into payments (id, order_id, provider, provider_reference, status, amount_cents, raw_event_key, customer_email)
-     values ($1,$2,'paystack',$3,'paid',$4,$5,$6)`,
-    [randomUUID(), orderId, reference, amount, verified.eventKey, email],
-  );
+  await putOrder({
+    id: orderId,
+    customer_id: local.customer_id,
+    company_id: local.company_id,
+    kind: "renewal",
+    status: "paid",
+    amount_cents: amount,
+    fee_lines: [],
+    payload: {},
+    sample: false,
+  });
+  await putPayment({
+    id: randomUUID(),
+    order_id: orderId,
+    provider: "paystack",
+    provider_reference: reference,
+    status: "paid",
+    amount_cents: amount,
+    raw_event_key: verified.eventKey,
+    customer_email: email,
+  });
+}
+
+async function customerHasPaid(customerId: string): Promise<boolean> {
+  const orders = await listOrdersByCustomer(customerId);
+  for (const order of orders) {
+    const payment = await latestPayment(String(order.id));
+    if (payment?.status === "paid") return true;
+  }
+  return false;
 }
 
 async function applySubscriptionCreate(data: Record<string, unknown>): Promise<void> {
@@ -137,50 +158,56 @@ async function applySubscriptionCreate(data: Record<string, unknown>): Promise<v
   const token = text(data.email_token);
   const quantity = Number(data.quantity ?? 1) || 1;
   const status = text(data.status) || "active";
-  await sql(
-    `insert into paystack_subscription_state (subscription_code, email_token, plan_code, customer_email, status, quantity)
-     values ($1,$2,$3,$4,$5,$6)
-     on conflict (subscription_code) do update set email_token = excluded.email_token, plan_code = excluded.plan_code, customer_email = excluded.customer_email, status = excluded.status, quantity = excluded.quantity, updated_at = now()`,
-    [code, token, plan, email, status, quantity],
-  );
-  const local = await sqlOne<{ id: string; status: string }>(
-    `select s.id, s.status from subscriptions s
-     join customers c on c.id = s.customer_id
-     where (s.paystack_subscription_code = $1 or (s.paystack_subscription_code = '' and c.email = $2 and (s.paystack_plan_code = $3 or s.paystack_plan_code = '')))
-     order by s.created_at desc limit 1`,
-    [code, email, plan],
-  );
+  await putPaystackSubState({
+    subscription_code: code,
+    email_token: token,
+    plan_code: plan,
+    customer_email: email,
+    status,
+    quantity,
+  });
+  let local = await subscriptionByPaystackCode(code);
+  if (!local && email) {
+    const customer = await getCustomerByEmail(email);
+    if (customer) {
+      const subs = await listSubscriptionsByCustomer(String(customer.id));
+      local = subs.find((row) => !row.paystack_subscription_code && (!row.paystack_plan_code || row.paystack_plan_code === plan)) ?? null;
+    }
+  }
   if (!local) return;
-  const paid = await sqlOne<{ id: string }>(
-    `select p.id from payments p join orders o on o.id = p.order_id
-     join subscriptions s on s.customer_id = o.customer_id
-     where s.id = $1 and p.status = 'paid' limit 1`,
-    [local.id],
-  );
-  const next = paid ? applyLifecycle(local.status === "pending" ? "pending" : local.status, "subscription.create") : local.status === "active" ? "active" : "pending";
-  await sql(
-    `update subscriptions set paystack_subscription_code = $2, paystack_email_token = $3, paystack_plan_code = $4, quantity = $5, status = $6 where id = $1`,
-    [local.id, code, token, plan, quantity, next],
-  );
+  const paid = await customerHasPaid(String(local.customer_id));
+  const next = paid ? applyLifecycle(local.status === "pending" ? "pending" : String(local.status), "subscription.create") : local.status === "active" ? "active" : "pending";
+  await putSubscription({
+    ...local,
+    id: String(local.id),
+    paystack_subscription_code: code,
+    paystack_email_token: token,
+    paystack_plan_code: plan,
+    quantity,
+    status: next,
+  });
 }
 
 async function applySubscriptionLifecycle(event: string, data: Record<string, unknown>): Promise<void> {
   const subscription = nested(data, "subscription");
   const code = text(data.subscription_code) || text(subscription.subscription_code);
   if (!code) return;
-  const local = await sqlOne<{ id: string; status: string; customer_id: string; tier: string }>(
-    "select id, status, customer_id, tier from subscriptions where paystack_subscription_code = $1",
-    [code],
-  );
+  const local = await subscriptionByPaystackCode(code);
   if (!local) return;
   if (event === "invoice.update" && text(data.status) !== "success" && data.paid !== true) return;
-  const next = applyLifecycle(local.status, event === "invoice.update" ? "charge.success" : event);
-  await sql("update subscriptions set status = $2 where id = $1", [local.id, next]);
+  const next = applyLifecycle(String(local.status), event === "invoice.update" ? "charge.success" : event);
+  await putSubscription({ ...local, id: String(local.id), status: next });
   if (next === "past_due") {
-    await notifyCustomer(local.customer_id, { kind: "dunning", subscription: local.tier === "plus" ? "Plus" : "Base" });
+    await notifyCustomer(String(local.customer_id), { kind: "dunning", subscription: local.tier === "plus" ? "Plus" : "Base" });
   }
-  await sql(
-    "update paystack_subscription_state set status = $2, updated_at = now() where subscription_code = $1",
-    [code, next],
-  );
+  const state = await getPaystackSubState(code);
+  await putPaystackSubState({
+    ...(state ?? {}),
+    subscription_code: code,
+    status: next,
+    email_token: String(state?.email_token ?? local.paystack_email_token ?? ""),
+    plan_code: String(state?.plan_code ?? local.paystack_plan_code ?? ""),
+    customer_email: String(state?.customer_email ?? ""),
+    quantity: Number(state?.quantity ?? local.quantity ?? 1),
+  });
 }

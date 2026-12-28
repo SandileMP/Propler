@@ -1,4 +1,5 @@
 import { isValidSaId } from "../validation";
+import { ManualKycProvider } from "./manual";
 import type { KycProvider, KycResult, KycSubject, LivenessResult } from "./provider";
 
 /**
@@ -63,12 +64,14 @@ export class SampleKycProvider implements KycProvider {
 }
 
 export function getKycProvider(): KycProvider {
-  const selected = process.env.KYC_PROVIDER?.trim() || "sample";
-  if (process.env.LAUNCH_MODE === "live" && selected === "sample") {
-    throw new Error("The sample KYC adapter cannot run when launch mode is live.");
+  const selected = process.env.KYC_PROVIDER?.trim();
+  const live = process.env.CHECKOUT_ENABLED?.trim().toLowerCase() === "true" || process.env.LAUNCH_MODE === "live" || process.env.NODE_ENV === "production";
+  if (selected === "manual" || live) return new ManualKycProvider();
+  if (selected && selected !== "sample") {
+    throw new Error(`KYC provider "${selected}" is not wired yet. Set KYC_PROVIDER=manual for launch.`);
   }
-  if (selected !== "sample") {
-    throw new Error(`KYC provider "${selected}" is not wired yet. Set KYC_PROVIDER=sample or add an adapter.`);
+  if (live) {
+    throw new Error("The sample KYC adapter cannot run when checkout is enabled.");
   }
   return new SampleKycProvider();
 }

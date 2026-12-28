@@ -1,11 +1,37 @@
 import { randomUUID } from "node:crypto";
 import { offer } from "@/config/offer";
+import { productionRuntime } from "@/config/launch";
 import { checkoutTotal, pricing, type SubscriptionTier } from "@/config/pricing";
 import { productForTask, productForTier } from "@/config/catalogue";
 import { entitlementsFor } from "./subscriptions";
 import { audit, addEvent } from "./checkout";
 import { encryptField, contentHash } from "./crypto-fields";
-import { sql, sqlOne } from "./db";
+import {
+  claimPaymentPaid,
+  deleteChildren,
+  getApplication as readApplication,
+  getCustomer,
+  getInvitationByHash,
+  getKyc,
+  getOrder,
+  getPerson,
+  latestPayment,
+  listApplicationPeople,
+  listChildren,
+  putApplication,
+  putApplicationPerson,
+  putCompany,
+  putDomain,
+  putInvitation,
+  putKyc,
+  putMailbox,
+  putOrder,
+  putPayment,
+  putPerson,
+  putSubscription,
+  putTask,
+  type Row,
+} from "./data";
 import { getKycProvider } from "./kyc/sample";
 import { getPaymentProvider } from "./payments";
 import { canTransitionRegistration } from "./status";
@@ -39,43 +65,54 @@ function asNames(value: unknown): string[] {
   return [];
 }
 
+function toApplication(row: Row): Application {
+  return {
+    id: String(row.id),
+    customer_id: String(row.customer_id),
+    status: String(row.status ?? "draft"),
+    with_name: row.with_name !== false,
+    names: asNames(row.names),
+    fallback: String(row.fallback ?? ""),
+    eligibility: asObject(row.eligibility),
+    company_details: asObject(row.company_details),
+    data_version: Number(row.data_version ?? 1),
+  };
+}
+
 export async function createApplication(customerId: string): Promise<string> {
   const id = randomUUID();
-  await sql(
-    `insert into registration_applications (id, customer_id, status) values ($1, $2, 'draft')`,
-    [id, customerId],
-  );
+  await putApplication({
+    id,
+    customer_id: customerId,
+    status: "draft",
+    with_name: true,
+    names: [],
+    fallback: "",
+    eligibility: {},
+    company_details: {},
+    data_version: 1,
+  });
   return id;
 }
 
 export async function getApplication(id: string, customerId: string): Promise<Application | null> {
-  const row = await sqlOne<Application & { names: unknown; eligibility: unknown; company_details: unknown }>(
-    "select * from registration_applications where id = $1 and customer_id = $2",
-    [id, customerId],
-  );
-  if (!row) return null;
-  return {
-    ...row,
-    names: asNames(row.names),
-    eligibility: asObject(row.eligibility),
-    company_details: asObject(row.company_details),
-  };
+  const row = await readApplication(id);
+  if (!row || row.customer_id !== customerId) return null;
+  return toApplication(row);
 }
 
 export async function updateApplication(id: string, customerId: string, patch: Record<string, unknown>): Promise<void> {
-  const keys = Object.keys(patch);
-  const sets = keys.map((key, index) => `${key} = $${index + 3}`);
-  const values = keys.map((key) => {
-    const value = patch[key];
-    return value !== null && typeof value === "object" ? JSON.stringify(value) : value;
+  const row = await readApplication(id);
+  if (!row || row.customer_id !== customerId) return;
+  await putApplication({
+    ...row,
+    ...patch,
+    id,
+    customer_id: customerId,
+    data_version: Number(row.data_version ?? 1) + 1,
   });
-  await sql(
-    `update registration_applications set ${sets.join(", ")}, data_version = data_version + 1, updated_at = now() where id = $1 and customer_id = $2`,
-    [id, customerId, ...values],
-  );
-  // Director consents stay. Application-level consents are collected again after the details change.
-  await sql("delete from consents where application_id = $1 and kind <> 'director_consent'", [id]);
-  await sql("delete from mandates where application_id = $1", [id]);
+  await deleteChildren(`APP#${id}`, "CONSENT#", (item) => item.kind === "director_consent");
+  await deleteChildren(`APP#${id}`, "MANDATE#");
 }
 
 export async function addDirector(input: {
@@ -90,59 +127,79 @@ export async function addDirector(input: {
   postal: string;
 }): Promise<string> {
   const personId = randomUUID();
-  await sql(
-    `insert into people (id, customer_id, full_name, surname, id_ciphertext, id_hint, email, mobile, residential_address, postal_address, synthetic)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,true)`,
-    [
-      personId,
-      input.customerId,
-      input.fullName,
-      input.surname,
-      await encryptField(input.idNumber),
-      maskId(input.idNumber),
-      input.email,
-      input.mobile,
-      input.residential,
-      input.postal,
-    ],
-  );
-  await sql(
-    `insert into application_people (application_id, person_id, role) values ($1, $2, 'director')`,
-    [input.applicationId, personId],
-  );
+  await putPerson({
+    id: personId,
+    customer_id: input.customerId,
+    full_name: input.fullName,
+    surname: input.surname,
+    id_ciphertext: await encryptField(input.idNumber),
+    id_hint: maskId(input.idNumber),
+    email: input.email,
+    mobile: input.mobile,
+    residential_address: input.residential,
+    postal_address: input.postal,
+    synthetic: !productionRuntime(),
+  });
+  await putApplicationPerson(input.applicationId, personId, "director");
   const token = randomUUID();
-  await sql(
-    `insert into invitations (id, application_id, person_id, token_hash, expires_at)
-     values ($1, $2, $3, $4, now() + interval '7 days')`,
-    [randomUUID(), input.applicationId, personId, contentHash(token)],
-  );
-  await sql(
-    `insert into person_kyc (id, person_id, status, provider, reference) values ($1, $2, 'not_started', 'sample-kyc', $3)`,
-    [randomUUID(), personId, `pending-${personId.slice(0, 8)}`],
-  );
+  await putInvitation({
+    id: randomUUID(),
+    application_id: input.applicationId,
+    person_id: personId,
+    token_hash: contentHash(token),
+    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    completed_at: null,
+  });
+  await putKyc({
+    id: randomUUID(),
+    person_id: personId,
+    status: "not_started",
+    provider: productionRuntime() ? "manual-kyc" : "sample-kyc",
+    reference: `pending-${personId.slice(0, 8)}`,
+    liveness_status: "not_started",
+  });
   return token;
 }
 
 export async function listDirectors(applicationId: string) {
-  return sql<{ id: string; full_name: string; surname: string; id_hint: string; email: string; mobile: string }>(
-    `select p.id, p.full_name, p.surname, p.id_hint, p.email, p.mobile
-     from application_people ap join people p on p.id = ap.person_id
-     where ap.application_id = $1 and ap.role = 'director'`,
-    [applicationId],
-  );
+  const links = await listApplicationPeople(applicationId, "director");
+  const directors = [];
+  for (const link of links) {
+    const person = await getPerson(String(link.person_id));
+    if (!person) continue;
+    directors.push({
+      id: String(person.id),
+      full_name: String(person.full_name ?? ""),
+      surname: String(person.surname ?? ""),
+      id_hint: String(person.id_hint ?? ""),
+      email: String(person.email ?? ""),
+      mobile: String(person.mobile ?? ""),
+    });
+  }
+  return directors;
 }
 
 export async function invitationByToken(token: string) {
-  return sqlOne<{ id: string; application_id: string; person_id: string; expires_at: string; completed_at: string | null }>(
-    "select id, application_id, person_id, expires_at, completed_at from invitations where token_hash = $1",
-    [contentHash(token)],
-  );
+  const row = await getInvitationByHash(contentHash(token));
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    application_id: String(row.application_id),
+    person_id: String(row.person_id),
+    expires_at: String(row.expires_at),
+    completed_at: row.completed_at ? String(row.completed_at) : null,
+  };
 }
 
-export async function completeInviteKyc(token: string, idNumber: string, pep: boolean): Promise<"ok" | "invalid" | "failed"> {
+export async function completeInviteKyc(
+  token: string,
+  idNumber: string,
+  pep: boolean,
+  documents?: { idDocumentId?: string; selfieDocumentId?: string; proofOfAddressDocumentId?: string },
+): Promise<"ok" | "invalid" | "failed"> {
   const invite = await invitationByToken(token);
   if (!invite || invite.completed_at || new Date(invite.expires_at).getTime() < Date.now()) return "invalid";
-  const person = await sqlOne<{ full_name: string; surname: string }>("select full_name, surname from people where id = $1", [invite.person_id]);
+  const person = await getPerson(invite.person_id);
   if (!person) return "invalid";
   const subject = {
     fullName: `${person.full_name} ${person.surname}`,
@@ -152,55 +209,66 @@ export async function completeInviteKyc(token: string, idNumber: string, pep: bo
   const result = await getKycProvider().verify(subject);
   const liveness = await getKycProvider().startLiveness(subject);
   const status = result.status === "failed" || liveness.status === "failed" ? "failed" : "submitted";
-  await sql(
-    `update person_kyc set status = $2, reference = $3, liveness_status = $4, updated_at = now() where person_id = $1`,
-    [invite.person_id, pep && status !== "failed" ? "submitted" : status, result.reference, liveness.status],
-  );
+  const current = await getKyc(invite.person_id);
+  await putKyc({
+    ...(current ?? {}),
+    id: String(current?.id ?? randomUUID()),
+    person_id: invite.person_id,
+    status: pep && status !== "failed" ? "submitted" : status,
+    reference: result.reference,
+    liveness_status: liveness.status,
+    provider: result.provider,
+    pep,
+    id_document_id: documents?.idDocumentId ?? current?.id_document_id ?? "",
+    selfie_document_id: documents?.selfieDocumentId ?? current?.selfie_document_id ?? "",
+    proof_of_address_document_id: documents?.proofOfAddressDocumentId ?? current?.proof_of_address_document_id ?? "",
+  });
   if (status === "failed") return "failed";
-  await sql("update invitations set completed_at = now() where id = $1", [invite.id]);
+  const stored = await getInvitationByHash(contentHash(token));
+  if (stored) await putInvitation({ ...stored, id: String(stored.id), completed_at: new Date().toISOString() });
   return "ok";
 }
 
 export async function recordConsent(applicationId: string, signer: string, kind: string, version: string, body: string) {
-  await sql(
-    `insert into consents (id, application_id, kind, signer, document_version, content_hash) values ($1,$2,$3,$4,$5,$6)`,
-    [randomUUID(), applicationId, kind, signer, version, contentHash(body)],
-  );
+  const { putChild } = await import("./data");
+  await putChild(`APP#${applicationId}`, `CONSENT#${kind}#${signer}`, {
+    id: randomUUID(),
+    application_id: applicationId,
+    kind,
+    signer,
+    document_version: version,
+    content_hash: contentHash(body),
+  });
 }
 
 export async function recordMandate(applicationId: string, signer: string) {
-  const body = `mandate:${applicationId}:v1`;
-  await sql(
-    `insert into mandates (id, application_id, filing_types, signer, document_version, content_hash)
-     values ($1,$2,$3,$4,'v1',$5)`,
-    [randomUUID(), applicationId, "name_reservation,incorporation,initial_beneficial_ownership", signer, contentHash(body)],
-  );
+  const { putChild } = await import("./data");
+  await putChild(`APP#${applicationId}`, "MANDATE#v1", {
+    id: randomUUID(),
+    application_id: applicationId,
+    filing_types: "name_reservation,incorporation,initial_beneficial_ownership",
+    signer,
+    document_version: "v1",
+    content_hash: contentHash(`mandate:${applicationId}:v1`),
+  });
 }
 
 export async function checkoutBlocker(applicationId: string): Promise<string | null> {
   const directors = await listDirectors(applicationId);
   if (directors.length === 0) return "Add at least one director before payment.";
   for (const director of directors) {
-    const kyc = await sqlOne<{ status: string }>("select status from person_kyc where person_id = $1", [director.id]);
+    const kyc = await getKyc(director.id);
     if (kyc?.status !== "verified") return "Each director must complete their own identity check before payment.";
-    const consent = await sqlOne<{ id: string }>(
-      "select id from consents where application_id = $1 and signer = $2 and kind = 'director_consent'",
-      [applicationId, director.id],
-    );
+    const consents = await listChildren(`APP#${applicationId}`, "CONSENT#");
+    const consent = consents.find((row) => row.signer === director.id && row.kind === "director_consent");
     if (!consent) return "Each director must consent before payment.";
   }
-  const mandate = await sqlOne<{ id: string }>("select id from mandates where application_id = $1", [applicationId]);
-  if (!mandate) return "Record the filing mandate before payment.";
-  const holding = await sqlOne<{ id: string }>(
-    "select id from shareholdings where application_id = $1 and length(trim(holder_name)) > 1",
-    [applicationId],
-  );
-  if (!holding) return "Record the shareholder before payment.";
-  const owner = await sqlOne<{ id: string }>(
-    "select id from beneficial_owners where application_id = $1 and length(trim(full_name)) > 1",
-    [applicationId],
-  );
-  if (!owner) return "Record the beneficial owner before payment.";
+  const mandates = await listChildren(`APP#${applicationId}`, "MANDATE#");
+  if (mandates.length === 0) return "Record the filing mandate before payment.";
+  const holdings = await listChildren(`APP#${applicationId}`, "SHARE#");
+  if (!holdings.some((row) => String(row.holder_name ?? "").trim().length > 1)) return "Record the shareholder before payment.";
+  const owners = await listChildren(`APP#${applicationId}`, "BO#");
+  if (!owners.some((row) => String(row.full_name ?? "").trim().length > 1)) return "Record the beneficial owner before payment.";
   return null;
 }
 
@@ -223,33 +291,25 @@ export async function checkoutApplication(
     includesInitialBo: offer.registrationIncludesInitialBo,
     capturedAt: new Date().toISOString(),
   };
-  await sql(
-    `insert into orders (id, customer_id, application_id, kind, status, with_name, amount_cents, fee_lines, payload, price_snapshot, subscription_tier, product_code)
-     values ($1,$2,$3,'registration','awaiting_payment',$4,$5,$6::jsonb,$7::jsonb,$8::jsonb,$9,'registration')`,
-    [
-      orderId,
-      customerId,
-      application.id,
-      application.with_name,
-      totals.totalZar * 100,
-      JSON.stringify(totals.lines),
-      JSON.stringify({ applicationId: application.id, tier, domain, emailUsers }),
-      JSON.stringify(snapshot),
-      tier,
-    ],
-  );
-  await sql(
-    "update registration_applications set subscription_tier = $3, updated_at = now() where id = $1 and customer_id = $2",
-    [application.id, customerId, tier],
-  );
-  for (const line of totals.lines) {
-    await sql(
-      `insert into order_lines (id, order_id, code, label, amount_cents) values ($1,$2,$3,$4,$5)`,
-      [randomUUID(), orderId, line.id, line.label, line.amountZar * 100],
-    );
-  }
+  await putOrder({
+    id: orderId,
+    customer_id: customerId,
+    application_id: application.id,
+    kind: "registration",
+    status: "awaiting_payment",
+    with_name: application.with_name,
+    amount_cents: totals.totalZar * 100,
+    fee_lines: totals.lines,
+    payload: { applicationId: application.id, tier, domain, emailUsers },
+    price_snapshot: snapshot,
+    subscription_tier: tier,
+    product_code: "registration",
+    sample: false,
+  });
+  const app = await readApplication(application.id);
+  if (app) await putApplication({ ...app, id: application.id, subscription_tier: tier });
   const provider = getPaymentProvider();
-  const customer = await sqlOne<{ email: string }>("select email from customers where id = $1", [customerId]);
+  const customer = await getCustomer(customerId);
   const reference = provider.name === "paystack"
     ? `ord${orderId.replace(/-/g, "")}`
     : `SAMPLE-${orderId.replace(/-/g, "").slice(0, 12).toUpperCase()}`;
@@ -261,117 +321,142 @@ export async function checkoutApplication(
         currency: "ZAR",
         returnPath: `/app/orders/${orderId}`,
         reference,
+        email: String(customer?.email ?? ""),
       });
-  await sql(
-    `insert into payments (id, order_id, provider, provider_reference, status, amount_cents, customer_email) values ($1,$2,$3,$4,'pending',$5,$6)`,
-    [randomUUID(), orderId, provider.name, checkout.reference, totals.totalZar * 100, customer?.email ?? ""],
-  );
-  await sql("update registration_applications set status = 'awaiting_payment', updated_at = now() where id = $1", [application.id]);
+  await putPayment({
+    id: randomUUID(),
+    order_id: orderId,
+    provider: provider.name,
+    provider_reference: checkout.reference,
+    status: "pending",
+    amount_cents: totals.totalZar * 100,
+    customer_email: String(customer?.email ?? ""),
+  });
+  if (app) await putApplication({ ...app, id: application.id, status: "awaiting_payment", subscription_tier: tier });
   await addEvent(orderId, "awaiting_payment", "Checkout created. Payment is not verified yet.");
   await audit(orderId, customerId, "checkout_created", "Price snapshot stored. Nothing filed with CIPC.");
   return orderId;
 }
 
 export async function markPaidAndQueue(orderId: string, customerId: string): Promise<boolean> {
-  const order = await sqlOne<{ id: string; customer_id: string; amount_cents: number; application_id: string; status: string; payload: unknown; subscription_tier: string | null }>(
-    "select id, customer_id, amount_cents, application_id, status, payload, subscription_tier from orders where id = $1",
-    [orderId],
-  );
+  const order = await getOrder(orderId);
   if (!order || order.customer_id !== customerId) return false;
-  const payment = await sqlOne<{ id: string; provider_reference: string; status: string }>(
-    "select id, provider_reference, status from payments where order_id = $1 order by created_at desc limit 1",
-    [orderId],
-  );
+  const payment = await latestPayment(orderId);
   if (!payment) return false;
   if (payment.status === "paid" || order.status !== "awaiting_payment") {
     return payment.status === "paid" || order.status !== "awaiting_payment";
   }
-  const verified = await getPaymentProvider().verify(payment.provider_reference, order.amount_cents);
+  const verified = await getPaymentProvider().verify(String(payment.provider_reference), Number(order.amount_cents));
   if (verified.status !== "paid") return false;
-  const claimed = await sqlOne<{ id: string }>(
-    `update payments set status = 'paid', raw_event_key = $2, authorization_code = $3, customer_email = coalesce(nullif($4, ''), customer_email), updated_at = now()
-     where id = $1 and status = 'pending' returning id`,
-    [payment.id, verified.eventKey, verified.authorizationCode ?? "", verified.customerEmail ?? ""],
-  );
+  const claimed = await claimPaymentPaid(String(payment.id), {
+    raw_event_key: verified.eventKey,
+    authorization_code: verified.authorizationCode ?? "",
+    customer_email: verified.customerEmail || payment.customer_email || "",
+  });
   if (!claimed) return true;
-  await sql("update orders set status = 'kyc_review', updated_at = now() where id = $1 and status = 'awaiting_payment'", [orderId]);
+  await putOrder({ ...order, id: orderId, status: "kyc_review" });
   if (order.application_id) {
-    await sql("update registration_applications set status = 'kyc_review', updated_at = now() where id = $1", [order.application_id]);
+    const app = await readApplication(String(order.application_id));
+    if (app) await putApplication({ ...app, id: String(order.application_id), status: "kyc_review" });
   }
   await addEvent(orderId, "paid", "Payment verified");
   await addEvent(orderId, "kyc_review", "Waiting for KYC review before filing");
   await audit(orderId, "system", "payment_verified", verified.reference);
 
   const companyId = randomUUID();
-  await sql(
-    `insert into companies (id, customer_id, legal_name, status, sample) values ($1,$2,$3,'pending_registration',false)`,
-    [companyId, customerId, "Pending registration"],
-  );
-  await sql("update orders set company_id = $2 where id = $1", [orderId, companyId]);
+  await putCompany({
+    id: companyId,
+    customer_id: customerId,
+    legal_name: "Pending registration",
+    status: "pending_registration",
+    sample: false,
+  });
+  await putOrder({ ...(await getOrder(orderId))!, id: orderId, company_id: companyId, status: "kyc_review" });
   const tasks = [
     ["name_reservation", "ready"],
     ["incorporation", "blocked"],
     ["initial_beneficial_ownership", "scheduled"],
     ["sars_income_tax_number", "scheduled"],
   ] as const;
+  const due = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const sla = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
   for (const [kind, status] of tasks) {
-    await sql(
-      `insert into compliance_tasks (id, company_id, order_id, kind, status, due_on, product_code, sla_due_at) values ($1,$2,$3,$4,$5, current_date + 10, $6, now() + interval '2 days')`,
-      [randomUUID(), companyId, orderId, kind, status, productForTask(kind)?.code ?? "registration"],
-    );
+    await putTask({
+      id: randomUUID(),
+      company_id: companyId,
+      order_id: orderId,
+      kind,
+      status,
+      due_on: due,
+      product_code: productForTask(kind)?.code ?? "registration",
+      sla_due_at: sla,
+    });
   }
-  const payload = typeof order.payload === "string" ? JSON.parse(order.payload) as { tier?: string; domain?: boolean; emailUsers?: number } : (order.payload ?? {}) as { tier?: string; domain?: boolean; emailUsers?: number };
-  const tier = order.subscription_tier === "plus" || order.subscription_tier === "base" ? order.subscription_tier : payload.tier === "plus" || payload.tier === "base" ? payload.tier : null;
-  if (tier) {
-    await sql(
-      `insert into subscriptions (id, customer_id, company_id, status, price_cents, tier, entitlements, product_code)
-       values ($1,$2,$3,'active',$4,$5,$6::jsonb,$7)`,
-      [randomUUID(), customerId, companyId, pricing.tiers[tier as SubscriptionTier].annualZar * 100, tier, JSON.stringify(entitlementsFor(tier as SubscriptionTier)), productForTier(tier as SubscriptionTier).code],
-    );
+  const payload = asObject(order.payload);
+  const tier = order.subscription_tier === "plus" || order.subscription_tier === "base"
+    ? order.subscription_tier
+    : payload.tier === "plus" || payload.tier === "base" ? payload.tier : null;
+  if (tier === "base" || tier === "plus") {
+    await putSubscription({
+      id: randomUUID(),
+      customer_id: customerId,
+      company_id: companyId,
+      status: "active",
+      price_cents: pricing.tiers[tier as SubscriptionTier].annualZar * 100,
+      tier,
+      entitlements: entitlementsFor(tier as SubscriptionTier),
+      product_code: productForTier(tier as SubscriptionTier).code,
+      product_kind: "compliance",
+    });
     if (tier === "plus") {
-      await sql(
-        `insert into compliance_tasks (id, company_id, order_id, kind, status, due_on, product_code, sla_due_at) values ($1,$2,$3,'csd','awaiting_customer_data', current_date + 30, 'compliance-plus', now() + interval '2 days')`,
-        [randomUUID(), companyId, orderId],
-      );
+      await putTask({
+        id: randomUUID(),
+        company_id: companyId,
+        order_id: orderId,
+        kind: "csd",
+        status: "awaiting_customer_data",
+        due_on: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        product_code: "compliance-plus",
+        sla_due_at: sla,
+      });
     }
   }
-  if (payload.domain || (payload.emailUsers ?? 0) > 0) {
-    const application = order.application_id
-      ? await sqlOne<{ names: unknown }>("select names from registration_applications where id = $1", [order.application_id])
-      : null;
-    const names = Array.isArray(application?.names) ? application.names.map(String) : [];
+  if (payload.domain || Number(payload.emailUsers ?? 0) > 0) {
+    const application = order.application_id ? await readApplication(String(order.application_id)) : null;
+    const names = asNames(application?.names);
     const slug = (names[0] || "company").toLowerCase().replace(/[^a-z0-9]+/g, "") || "company";
     const domainId = randomUUID();
-    await sql(
-      `insert into domains (id, customer_id, company_id, domain_name, status, registrant_name)
-       values ($1,$2,$3,$4,'requested',$5)`,
-      [domainId, customerId, companyId, `${slug}.co.za`, names[0] || "Pending registration"],
-    );
-    if ((payload.emailUsers ?? 0) > 0) {
-      await sql(
-        `insert into mailboxes (id, domain_id, local_part, display_name, status) values ($1,$2,'hello',$3,'requested')`,
-        [randomUUID(), domainId, names[0] || "Pending registration"],
-      );
+    await putDomain({
+      id: domainId,
+      customer_id: customerId,
+      company_id: companyId,
+      domain_name: `${slug}.co.za`,
+      status: "requested",
+      registrant_name: names[0] || "Pending registration",
+    });
+    if (Number(payload.emailUsers ?? 0) > 0) {
+      await putMailbox({
+        id: randomUUID(),
+        domain_id: domainId,
+        local_part: "hello",
+        display_name: names[0] || "Pending registration",
+        status: "requested",
+      });
     }
   }
   return true;
 }
 
 export async function transitionOrder(orderId: string, to: string, actor: string, reason: string): Promise<string | null> {
-  const order = await sqlOne<{ status: string; with_name: boolean; application_id: string | null }>(
-    "select status, with_name, application_id from orders where id = $1",
-    [orderId],
-  );
+  const order = await getOrder(orderId);
   if (!order) return "Order not found";
-  if (!canTransitionRegistration(order.status, to, order.with_name)) {
+  if (!canTransitionRegistration(String(order.status), to, order.with_name !== false)) {
     return `Cannot move from ${order.status} to ${to}`;
   }
-  await sql(
-    "update orders set status = $2, exception_reason = $3, updated_at = now() where id = $1",
-    [orderId, to, reason],
-  );
+  await putOrder({ ...order, id: orderId, status: to, exception_reason: reason });
   if (order.application_id) {
-    await sql("update registration_applications set status = $2, updated_at = now() where id = $1", [order.application_id, to]);
+    const app = await readApplication(String(order.application_id));
+    if (app) await putApplication({ ...app, id: String(order.application_id), status: to });
   }
   await addEvent(orderId, to, reason || `Status changed to ${to}`);
   await audit(orderId, actor, "status_change", `${order.status} -> ${to}`);

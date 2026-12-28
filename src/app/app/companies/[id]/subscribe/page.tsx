@@ -2,7 +2,7 @@ import { pricing, provisionalNote, shownZar } from "@/config/pricing";
 import { SignInGate } from "@/components/SignInGate";
 import { activeSubscription } from "@/lib/subscriptions";
 import { requireCustomer } from "@/lib/require-customer";
-import { sqlOne } from "@/lib/db";
+import { getCompany } from "@/lib/data";
 import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +11,8 @@ export default async function SubscribePage({ params }: { params: Promise<{ id: 
   const session = await requireCustomer();
   if (!session) return <SignInGate />;
   const { id } = await params;
-  const company = await sqlOne<{ id: string }>("select id from companies where id = $1 and customer_id = $2", [id, session.customer.id]);
-  if (!company) return <div className="wrap"><H1>Company not found</H1></div>;
+  const company = await getCompany(id);
+  if (!company || String(company.customer_id) !== session.customer.id) return <div className="wrap"><H1>Company not found</H1></div>;
   const current = await activeSubscription(id);
   return (
     <div className="wrap">

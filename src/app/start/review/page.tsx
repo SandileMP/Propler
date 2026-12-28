@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { checkoutEnabled } from "@/config/launch";
 import { pricing } from "@/config/pricing";
-import { site } from "@/config/site";
 import { SignInGate } from "@/components/SignInGate";
 import { Placeholder } from "@/components/Placeholder";
 import { draftTotal, getOrCreateDraft } from "@/lib/checkout";
@@ -53,7 +52,8 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       </section>
       <form className="card" method="post" action="/api/checkout/verify-contact">
         <H2>Contact verification</H2>
-        <p>Sample one-time code. No SMS or email is sent. The sample code is {site.sampleOtp}.</p>
+        <p>We email a one-time code to confirm the contact address. Enter that code below.</p>
+        <button className="primary" type="submit" formAction="/api/checkout/send-code">Email me a code</button>
         <div className="field">
           <label htmlFor="contact_email">Contact email</label>
           <input id="contact_email" name="contact_email" type="email" defaultValue={draft.contact_email || session.viewer.email} required />
@@ -67,7 +67,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           <input id="otp" name="otp" inputMode="numeric" autoComplete="one-time-code" required />
         </div>
         <button className="primary" type="submit">Verify contact</button>
-        {draft.contact_verified || params.verified ? <p className="ok">Contact verified with the sample code.</p> : null}
+        {draft.contact_verified || params.verified ? <p className="ok">Contact verified.</p> : null}
       </form>
       <form className="card" method="post" action="/api/checkout/pay">
         <H2>Optional add-ons</H2>
@@ -91,7 +91,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           <input id="marketing" name="marketing" type="checkbox" value="yes" />
           <label htmlFor="marketing">Optional: send me marketing email. This is separate from the service.</label>
         </div>
-        <p>Payment method: sample checkout. Card and bank details are not collected. PayFast, Yoco or Ozow can replace this stub later.</p>
+        <p>Payment is collected by Paystack. An operator reviews the uploaded identity documents before filing. Nothing is submitted to CIPC automatically.</p>
         <button className="primary" type="submit">Pay {rand(totals.totalZar)}</button>
       </form>
     </div>

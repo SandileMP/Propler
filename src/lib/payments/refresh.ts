@@ -1,4 +1,4 @@
-import { sql, sqlOne } from "@/lib/db";
+import { listSubscriptionsByCustomer, putSubscription, subscriptionByPaystackCode } from "@/lib/data";
 import { applyLifecycle } from "./idempotency";
 import { paystackConfigured, paystackSecret } from "./paystack";
 
@@ -11,7 +11,7 @@ type RemoteSubscription = {
   customer?: { email?: string };
 };
 
-/** Pull subscription status from Paystack when a signed-in tester opens billing. Webhooks remain the primary path. */
+/** Pull subscription status from Paystack when a signed-in customer opens billing. Webhooks remain the primary path. */
 export async function refreshPaystackSubscriptions(customerId: string, email: string): Promise<void> {
   if (!paystackConfigured() || !email) return;
   const secret = paystackSecret();
@@ -20,14 +20,12 @@ export async function refreshPaystackSubscriptions(customerId: string, email: st
   });
   if (!response.ok) return;
   const body = (await response.json()) as { data?: { subscriptions?: RemoteSubscription[] } };
+  const localRows = await listSubscriptionsByCustomer(customerId);
   for (const remote of body.data?.subscriptions ?? []) {
     const code = remote.subscription_code ?? "";
     if (!code) continue;
-    const local = await sqlOne<{ id: string; status: string }>(
-      "select id, status from subscriptions where customer_id = $1 and paystack_subscription_code = $2",
-      [customerId, code],
-    );
-    if (!local) continue;
+    const local = localRows.find((row) => row.paystack_subscription_code === code) ?? await subscriptionByPaystackCode(code);
+    if (!local || local.customer_id !== customerId) continue;
     const mapped = remote.status === "cancelled" || remote.status === "completed"
       ? "subscription.disable"
       : remote.status === "non-renewing"
@@ -35,10 +33,13 @@ export async function refreshPaystackSubscriptions(customerId: string, email: st
         : remote.status === "attention"
           ? "invoice.payment_failed"
           : "charge.success";
-    const next = applyLifecycle(local.status, mapped);
-    await sql(
-      `update subscriptions set status = $2, paystack_email_token = coalesce(nullif($3, ''), paystack_email_token), quantity = $4 where id = $1`,
-      [local.id, next, remote.email_token ?? "", remote.quantity ?? 1],
-    );
+    const next = applyLifecycle(String(local.status), mapped);
+    await putSubscription({
+      ...local,
+      id: String(local.id),
+      status: next,
+      paystack_email_token: remote.email_token || local.paystack_email_token || "",
+      quantity: remote.quantity ?? local.quantity ?? 1,
+    });
   }
 }

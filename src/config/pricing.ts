@@ -89,7 +89,7 @@ export function officialZar(amountZar: number, period = ""): string {
 
 export function provisionalNote(): string | null {
   if (!pricing.pricesProvisional) return null;
-  return "Prices shown are launch pricing. Checkout opens soon.";
+  return "Prices shown are launch pricing.";
 }
 
 export function emailPriceLabel(): string {

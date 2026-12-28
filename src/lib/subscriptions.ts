@@ -1,5 +1,5 @@
 import { pricing, tierHas, type SubscriptionTier } from "@/config/pricing";
-import { sqlOne } from "./db";
+import { listSubscriptionsByCompany } from "./data";
 
 export type ActiveSubscription = {
   id: string;
@@ -9,15 +9,11 @@ export type ActiveSubscription = {
 };
 
 export async function activeSubscription(companyId: string): Promise<ActiveSubscription | null> {
-  const row = await sqlOne<ActiveSubscription>(
-    `select id, tier, status, price_cents from subscriptions
-     where company_id = $1 and status in ('active', 'cancel_at_period_end', 'past_due')
-     order by created_at desc limit 1`,
-    [companyId],
-  );
+  const rows = await listSubscriptionsByCompany(companyId);
+  const row = rows.find((item) => ["active", "cancel_at_period_end", "past_due"].includes(String(item.status)));
   if (!row) return null;
   const tier: SubscriptionTier = row.tier === "plus" ? "plus" : "base";
-  return { ...row, tier };
+  return { id: String(row.id), tier, status: String(row.status), price_cents: Number(row.price_cents ?? 0) };
 }
 
 export function entitlementsFor(tier: SubscriptionTier): readonly string[] {

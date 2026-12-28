@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { getIdentity, requireTeamRole } from "../../cursor/identity.js";
+import { sessionEmail } from "./session";
 
 export type Viewer =
   | {
@@ -15,7 +16,22 @@ export type Viewer =
     }
   | { verified: false; reason: string };
 
+function sessionViewer(email: string): Extract<Viewer, { verified: true }> {
+  return {
+    verified: true,
+    simulated: false,
+    sub: `email:${email}`,
+    email,
+    name: email,
+    kind: "person",
+    stage: "production",
+    appVisibility: "public",
+  };
+}
+
 export async function getViewer(): Promise<Viewer> {
+  const email = await sessionEmail().catch(() => null);
+  if (email) return sessionViewer(email);
   const identity = await getIdentity(await headers());
   if (!identity.verified) {
     return { verified: false, reason: identity.reason };
@@ -39,7 +55,6 @@ export async function requireViewer(): Promise<Extract<Viewer, { verified: true 
   return viewer;
 }
 
-/** Operators are team admins. The owner of a private app can open the queue so v1 can be tested. */
 export function isOperator(viewer: Viewer): boolean {
   if (!viewer.verified || viewer.kind !== "person") return false;
   if (viewer.appVisibility === "private") return true;

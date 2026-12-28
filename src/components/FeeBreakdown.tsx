@@ -1,3 +1,4 @@
+import { checkoutEnabled } from "@/config/launch";
 import { officialZar, provisionalNote, registrationFees, shownZar } from "@/config/pricing";
 import { H2 } from "@/components/Heading";
 
@@ -28,7 +29,7 @@ export function FeeBreakdown({ withName = true }: { withName?: boolean }) {
         </tbody>
       </table>
       {provisionalNote() ? <p className="note">{provisionalNote()}</p> : null}
-      <p className="note">The fee split and VAT treatment will be confirmed before checkout opens. Checkout opens soon.</p>
+      <p className="note">{checkoutEnabled() ? "The fee split and VAT treatment will be confirmed before filing." : "The fee split and VAT treatment will be confirmed before checkout opens. Checkout opens soon."}</p>
     </div>
   );
 }

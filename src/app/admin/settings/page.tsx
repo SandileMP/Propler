@@ -1,6 +1,5 @@
 import { brand } from "@/config/brand";
 import { launchMode } from "@/config/launch";
-import { offer } from "@/config/offer";
 import { pricing } from "@/config/pricing";
 import { Forbidden, SignInGate } from "@/components/SignInGate";
 import { requireStaff } from "@/lib/admin";

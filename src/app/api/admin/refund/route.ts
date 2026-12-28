@@ -1,8 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { requireStaff } from "@/lib/admin";
 import { csrfFailure } from "@/lib/csrf";
-import { sql, sqlOne } from "@/lib/db";
+import { getOrder, getPayment, putOrder, putPayment, putRefund } from "@/lib/data";
 import { canApproveRefund } from "@/lib/roles";
+
+function text(value: unknown): string {
+  return value == null ? "" : String(value);
+}
 
 export async function POST(request: Request) {
   const blocked = csrfFailure(request);
@@ -11,16 +15,29 @@ export async function POST(request: Request) {
   if (!staff || !canApproveRefund(staff.role)) return new Response("Forbidden", { status: 403 });
   const form = await request.formData();
   const paymentId = String(form.get("payment_id") ?? "");
-  const payment = await sqlOne<{ id: string; amount_cents: number; order_id: string }>(
-    "select id, amount_cents, order_id from payments where id = $1 and status = 'paid'",
-    [paymentId],
-  );
-  if (!payment) return new Response("Not found", { status: 404 });
-  await sql("update payments set status = 'refunded', updated_at = now() where id = $1", [paymentId]);
-  await sql(
-    "insert into refunds (id, payment_id, amount_cents, status, reason, approved_by) values ($1,$2,$3,'refunded','Sample refund',$4)",
-    [randomUUID(), paymentId, payment.amount_cents, staff.sub],
-  );
-  await sql("update orders set status = 'refunded', updated_at = now() where id = $1", [payment.order_id]);
+  const payment = await getPayment(paymentId);
+  if (!payment || text(payment.status) !== "paid") return new Response("Not found", { status: 404 });
+  await putPayment({
+    ...payment,
+    id: paymentId,
+    status: "refunded",
+  });
+  await putRefund({
+    id: randomUUID(),
+    payment_id: paymentId,
+    amount_cents: Number(payment.amount_cents ?? 0),
+    status: "refunded",
+    reason: "Sample refund",
+    approved_by: staff.sub,
+  });
+  const orderId = text(payment.order_id);
+  const order = orderId ? await getOrder(orderId) : null;
+  if (order) {
+    await putOrder({
+      ...order,
+      id: orderId,
+      status: "refunded",
+    });
+  }
   return Response.redirect(new URL("/admin/payments", request.url), 303);
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SignInGate } from "@/components/SignInGate";
-import { sqlOne } from "@/lib/db";
+import { getOrder } from "@/lib/data";
 import { requireCustomer } from "@/lib/require-customer";
 import { H1 } from "@/components/Heading";
 
@@ -11,14 +11,11 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ o
   const session = await requireCustomer();
   if (!session) return <SignInGate />;
   const { orderId } = await params;
-  const order = await sqlOne<{ id: string; status: string; customer_id: string }>(
-    "select id, status, customer_id from orders where id = $1",
-    [orderId],
-  );
-  if (!order || order.customer_id !== session.customer.id) {
+  const order = await getOrder(orderId);
+  if (!order || String(order.customer_id) !== session.customer.id) {
     return <div className="wrap"><H1>Order not found</H1></div>;
   }
-  const paid = order.status !== "awaiting_payment";
+  const paid = String(order.status ?? "") !== "awaiting_payment";
   return (
     <div className="wrap">
       <H1>{paid ? "Payment verified" : "Payment pending"}</H1>

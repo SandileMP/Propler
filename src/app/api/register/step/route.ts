@@ -9,7 +9,7 @@ import {
   updateApplication,
 } from "@/lib/registration";
 import { csrfFailure } from "@/lib/csrf";
-import { sql } from "@/lib/db";
+import { deleteChildren, putChild } from "@/lib/data";
 import { requireCustomer } from "@/lib/require-customer";
 import { cleanText, isEmail, isSaMobile, isValidSaId } from "@/lib/validation";
 
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
 
   if (step === "directors") {
     const idNumber = cleanText(form.get("id_number"), 13);
-    if (!isValidSaId(idNumber)) return back("Use a synthetic ID number that passes the checksum.");
+    if (!isValidSaId(idNumber)) return back("The South African ID number failed the format or checksum check.");
     const token = await addDirector({
       customerId: session.customer.id,
       applicationId: id,
@@ -86,16 +86,26 @@ export async function POST(request: Request) {
     if (!Number.isInteger(shares) || shares <= 0) return back("Issued shares must be a positive whole number.");
     if (holder.length < 2) return back("Enter the shareholder name.");
     if (beneficialOwner.length < 2) return back("Enter the beneficial owner name.");
-    await sql("delete from shareholdings where application_id = $1", [id]);
-    await sql(
-      "insert into shareholdings (id, application_id, holder_name, share_count, synthetic) values ($1,$2,$3,$4,true)",
-      [randomUUID(), id, holder, shares],
-    );
-    await sql("delete from beneficial_owners where application_id = $1", [id]);
-    await sql(
-      "insert into beneficial_owners (id, application_id, full_name, control_basis, synthetic) values ($1,$2,$3,'shares',true)",
-      [randomUUID(), id, beneficialOwner],
-    );
+    await deleteChildren(`APP#${id}`, "SHARE#");
+    const shareId = randomUUID();
+    await putChild(`APP#${id}`, `SHARE#${shareId}`, {
+      id: shareId,
+      application_id: id,
+      holder_name: holder,
+      share_count: shares,
+      synthetic: false,
+      entity: "shareholding",
+    });
+    await deleteChildren(`APP#${id}`, "BO#");
+    const ownerId = randomUUID();
+    await putChild(`APP#${id}`, `BO#${ownerId}`, {
+      id: ownerId,
+      application_id: id,
+      full_name: beneficialOwner,
+      control_basis: "shares",
+      synthetic: false,
+      entity: "beneficial_owner",
+    });
     await updateApplication(id, session.customer.id, {
       company_details: {
         activity: cleanText(form.get("activity"), 300),

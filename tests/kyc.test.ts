@@ -18,11 +18,14 @@ test("sandbox KYC fails a bad checksum and sends a passing check to liveness rev
   assert.equal(liveness.status, "review");
 });
 
-test("live launch mode refuses the sample KYC adapter", () => {
+test("live launch mode uses manual KYC and does not auto-verify", async () => {
   const previous = process.env.LAUNCH_MODE;
   process.env.LAUNCH_MODE = "live";
   try {
-    assert.throws(() => getKycProvider(), /sample KYC adapter cannot run/);
+    const provider = getKycProvider();
+    assert.equal(provider.name, "manual-kyc");
+    const result = await provider.verify({ fullName: "Real Director", idKind: "sa_id", idNumber: "8001015009087" });
+    assert.equal(result.status, "review");
   } finally {
     if (previous === undefined) delete process.env.LAUNCH_MODE;
     else process.env.LAUNCH_MODE = previous;

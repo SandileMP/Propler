@@ -1,5 +1,5 @@
 import { SignInGate } from "@/components/SignInGate";
-import { sql, sqlOne } from "@/lib/db";
+import { getOrder, listOrderEvents } from "@/lib/data";
 import { formatDateTime, rand } from "@/lib/format";
 import { requireCustomer } from "@/lib/require-customer";
 import { H1 } from "@/components/Heading";
@@ -10,25 +10,21 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const session = await requireCustomer();
   if (!session) return <SignInGate />;
   const { id } = await params;
-  const order = await sqlOne<{ id: string; status: string; amount_cents: number; exception_reason: string; customer_id: string }>(
-    "select id, status, amount_cents, exception_reason, customer_id from orders where id = $1",
-    [id],
-  );
-  if (!order || order.customer_id !== session.customer.id) return <div className="wrap"><H1>Order not found</H1></div>;
-  const events = await sql<{ status: string; label: string; created_at: string }>(
-    "select status, label, created_at from order_events where order_id = $1 order by created_at",
-    [id],
-  );
+  const order = await getOrder(id);
+  if (!order || String(order.customer_id) !== session.customer.id) return <div className="wrap"><H1>Order not found</H1></div>;
+  const events = await listOrderEvents(id);
+  const status = String(order.status ?? "");
+  const exceptionReason = String(order.exception_reason ?? "");
   return (
     <div className="wrap">
       <H1>Registration status</H1>
-      <p><span className="status">{order.status}</span> · {rand(order.amount_cents / 100)}</p>
-      {order.status === "awaiting_payment" ? <p><a href={`/start/pay/${order.id}`}>Continue to payment</a></p> : null}
-      {order.exception_reason ? <p className="note">{order.exception_reason}</p> : null}
+      <p><span className="status">{status}</span> · {rand(Number(order.amount_cents ?? 0) / 100)}</p>
+      {status === "awaiting_payment" ? <p><a href={`/start/pay/${order.id}`}>Continue to payment</a></p> : null}
+      {exceptionReason ? <p className="note">{exceptionReason}</p> : null}
       <p>Registered is shown only after staff record the outcome. This timeline does not mean a government portal was contacted automatically.</p>
       <ol className="timeline">
         {events.map((event) => (
-          <li key={`${event.created_at}-${event.status}`}><strong>{event.label}</strong><br /><span className="muted">{formatDateTime(event.created_at)}</span></li>
+          <li key={`${String(event.created_at ?? "")}-${String(event.status ?? "")}`}><strong>{String(event.label ?? "")}</strong><br /><span className="muted">{formatDateTime(String(event.created_at ?? ""))}</span></li>
         ))}
       </ol>
     </div>

@@ -7,11 +7,15 @@ const nextConfig = {
   trailingSlash: staticExport,
   skipTrailingSlashRedirect: !staticExport,
   images: staticExport ? { unoptimized: true } : undefined,
+  outputFileTracingIncludes: {
+    "/*": ["./content/seo/**/*"],
+  },
   serverExternalPackages: [
-    "@electric-sql/pglite",
-    "pg",
+    "@aws-sdk/client-dynamodb",
+    "@aws-sdk/lib-dynamodb",
     "@aws-sdk/client-s3",
     "@aws-sdk/client-sesv2",
+    "@aws-sdk/client-secrets-manager",
     "@aws-sdk/s3-request-presigner",
   ],
 };

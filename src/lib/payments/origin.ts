@@ -1,8 +1,11 @@
-/** Absolute origin Paystack can redirect back to. Brand domain is not the live host yet. */
+import { siteOrigin } from "@/config/origin";
+
+/** Absolute origin Paystack can redirect back to. */
 export function paymentOrigin(): string {
   const fromEnv = process.env.SITE_ORIGIN?.trim().replace(/\/$/, "");
   if (fromEnv) return fromEnv;
   if ((process.env.CURSOR_APP_ID?.trim() ?? "") !== "") return "https://business-setup.apps.grok.bot";
+  if (process.env.NODE_ENV === "production") return siteOrigin();
   return "http://127.0.0.1:3000";
 }
 

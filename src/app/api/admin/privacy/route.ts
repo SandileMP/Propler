@@ -1,9 +1,13 @@
 import { requireStaff } from "@/lib/admin";
 import { writeAudit } from "@/lib/audit";
 import { csrfFailure } from "@/lib/csrf";
-import { sql, sqlOne } from "@/lib/db";
+import { getPrivacyRequest, putPrivacyRequest } from "@/lib/data";
 import { deleteCustomerData, exportCustomerData } from "@/lib/privacy";
 import { canDeletePersonalData } from "@/lib/roles";
+
+function text(value: unknown): string {
+  return value == null ? "" : String(value);
+}
 
 export async function POST(request: Request) {
   const blocked = csrfFailure(request);
@@ -13,24 +17,37 @@ export async function POST(request: Request) {
   const form = await request.formData();
   const id = String(form.get("request_id") ?? "");
   const action = String(form.get("action") ?? "");
-  const row = await sqlOne<{ id: string; customer_id: string; kind: string; status: string }>(
-    "select id, customer_id, kind, status from privacy_requests where id = $1",
-    [id],
-  );
+  const row = await getPrivacyRequest(id);
   if (!row) return new Response("Not found", { status: 404 });
+  const completedAt = new Date().toISOString();
   if (action === "export") {
-    const exported = await exportCustomerData(row.customer_id);
-    await sql("update privacy_requests set status = 'completed', completed_at = now(), operator_sub = $2, export_json = $3::jsonb where id = $1", [
+    const exported = await exportCustomerData(text(row.customer_id));
+    await putPrivacyRequest({
+      ...row,
       id,
-      staff.sub,
-      JSON.stringify(exported),
-    ]);
+      status: "completed",
+      completed_at: completedAt,
+      operator_sub: staff.sub,
+      export_json: exported,
+    });
   } else if (action === "delete") {
     if (!canDeletePersonalData(staff.role)) return new Response("Only an admin can delete personal data", { status: 403 });
-    await deleteCustomerData(row.customer_id);
-    await sql("update privacy_requests set status = 'completed', completed_at = now(), operator_sub = $2 where id = $1", [id, staff.sub]);
+    await deleteCustomerData(text(row.customer_id));
+    await putPrivacyRequest({
+      ...row,
+      id,
+      status: "completed",
+      completed_at: completedAt,
+      operator_sub: staff.sub,
+    });
   } else if (action === "close") {
-    await sql("update privacy_requests set status = 'completed', completed_at = now(), operator_sub = $2 where id = $1", [id, staff.sub]);
+    await putPrivacyRequest({
+      ...row,
+      id,
+      status: "completed",
+      completed_at: completedAt,
+      operator_sub: staff.sub,
+    });
   } else {
     return new Response("Unknown action", { status: 400 });
   }
@@ -39,7 +56,7 @@ export async function POST(request: Request) {
     action: `privacy_${action}`,
     entityType: "privacy_request",
     entityId: id,
-    before: { status: row.status },
+    before: { status: text(row.status) },
     after: { status: "completed" },
   });
   return Response.redirect(new URL("/admin/privacy", request.url), 303);

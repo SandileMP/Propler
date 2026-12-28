@@ -1,19 +1,23 @@
 import { Forbidden, SignInGate } from "@/components/SignInGate";
 import { requireStaff } from "@/lib/admin";
 import { getViewer } from "@/lib/auth";
-import { sql } from "@/lib/db";
+import { listCustomers } from "@/lib/data";
 import { H1 } from "@/components/Heading";
 
 export const dynamic = "force-dynamic";
 
+function text(value: unknown): string {
+  return value == null ? "" : String(value);
+}
+
 export default async function AdminCustomersPage() {
   if (!(await getViewer()).verified) return <SignInGate />;
   if (!(await requireStaff())) return <Forbidden />;
-  const rows = await sql<{ display_name: string; email: string }>("select display_name, email from customers order by created_at desc limit 100");
+  const rows = await listCustomers(100);
   return (
     <div className="wrap">
       <H1>Customers</H1>
-      <ul>{rows.map((row) => <li key={row.email + row.display_name}>{row.display_name} · {row.email}</li>)}</ul>
+      <ul>{rows.map((row) => <li key={text(row.id) || text(row.email) + text(row.display_name)}>{text(row.display_name)} · {text(row.email)}</li>)}</ul>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { SignInGate } from "@/components/SignInGate";
-import { sql } from "@/lib/db";
+import { listCompaniesByCustomer, listOrdersByCustomer } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 import { requireCustomer } from "@/lib/require-customer";
 import { roleFor } from "@/lib/roles";
@@ -11,19 +11,13 @@ export const dynamic = "force-dynamic";
 export default async function AppHomePage() {
   const session = await requireCustomer();
   if (!session) return <SignInGate />;
-  const orders = await sql<{ id: string; status: string; created_at: string }>(
-    "select id, status, created_at from orders where customer_id = $1 order by created_at desc",
-    [session.customer.id],
-  );
-  const companies = await sql<{ id: string; legal_name: string; status: string; sample: boolean }>(
-    "select id, legal_name, status, sample from companies where customer_id = $1 order by created_at desc",
-    [session.customer.id],
-  );
+  const orders = await listOrdersByCustomer(session.customer.id);
+  const companies = await listCompaniesByCustomer(session.customer.id);
   const role = roleFor(await getViewer());
   return (
     <div className="wrap">
       <H1>Your account</H1>
-      <p>Signed in as {session.viewer.name || "account holder"}. Sample companies are labelled.</p>
+      <p>Signed in as {session.viewer.name || "account holder"}.</p>
       <div className="actions">
         <a className="btn btn-primary" href="/app/register/new">Start a registration</a>
         <a className="btn btn-secondary" href="/app/companies/existing">Add an existing company</a>
@@ -33,7 +27,7 @@ export default async function AppHomePage() {
       {orders.length === 0 ? <p>No orders yet.</p> : (
         <ul>
           {orders.map((order) => (
-            <li key={order.id}><a href={`/app/orders/${order.id}`}>{order.status}</a> · {formatDate(order.created_at)}</li>
+            <li key={order.id}><a href={`/app/orders/${order.id}`}>{String(order.status)}</a> · {formatDate(String(order.created_at ?? ""))}</li>
           ))}
         </ul>
       )}
@@ -41,8 +35,8 @@ export default async function AppHomePage() {
       <ul>
         {companies.map((company) => (
           <li key={company.id}>
-            <a href={`/app/companies/${company.id}`}>{company.legal_name}</a>
-            {company.sample ? " · sample" : ""} · {company.status}
+            <a href={`/app/companies/${company.id}`}>{String(company.legal_name ?? "")}</a>
+            {Boolean(company.sample) ? " · sample" : ""} · {String(company.status ?? "")}
           </li>
         ))}
       </ul>

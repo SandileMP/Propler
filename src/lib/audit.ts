@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { sql } from "./db";
+import { writeAuditRow } from "./data";
 
 export async function writeAudit(input: {
   actor: string;
@@ -11,19 +11,15 @@ export async function writeAudit(input: {
   before?: unknown;
   after?: unknown;
 }): Promise<void> {
-  await sql(
-    `insert into audit_events (id, order_id, actor_sub, action, detail, entity_type, entity_id, before_json, after_json)
-     values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb)`,
-    [
-      randomUUID(),
-      input.orderId ?? null,
-      input.actor,
-      input.action,
-      input.detail ?? "",
-      input.entityType ?? "",
-      input.entityId ?? "",
-      JSON.stringify(input.before ?? {}),
-      JSON.stringify(input.after ?? {}),
-    ],
-  );
+  await writeAuditRow({
+    id: randomUUID(),
+    order_id: input.orderId ?? null,
+    actor_sub: input.actor,
+    action: input.action,
+    detail: input.detail ?? "",
+    entity_type: input.entityType ?? "",
+    entity_id: input.entityId ?? "",
+    before_json: input.before ?? {},
+    after_json: input.after ?? {},
+  });
 }

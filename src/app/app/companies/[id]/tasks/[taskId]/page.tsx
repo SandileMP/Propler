@@ -1,7 +1,7 @@
 import { taskLabel } from "@/config/catalogue";
 import { pricing } from "@/config/pricing";
 import { SignInGate } from "@/components/SignInGate";
-import { sqlOne } from "@/lib/db";
+import { getCompany, getTask } from "@/lib/data";
 import { requireCustomer } from "@/lib/require-customer";
 import { activeSubscription } from "@/lib/subscriptions";
 import { H1, H2 } from "@/components/Heading";
@@ -12,20 +12,20 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   const session = await requireCustomer();
   if (!session) return <SignInGate />;
   const { id, taskId } = await params;
-  const task = await sqlOne<{ id: string; kind: string; status: string; customer_note: string; company_id: string }>(
-    `select t.id, t.kind, t.status, t.customer_note, t.company_id
-     from compliance_tasks t join companies c on c.id = t.company_id
-     where t.id = $1 and c.customer_id = $2`,
-    [taskId, session.customer.id],
-  );
-  if (!task || task.company_id !== id) return <div className="wrap"><H1>Task not found</H1></div>;
+  const task = await getTask(taskId);
+  const company = task ? await getCompany(String(task.company_id ?? "")) : null;
+  if (!task || !company || String(company.customer_id) !== session.customer.id || String(task.company_id) !== id) {
+    return <div className="wrap"><H1>Task not found</H1></div>;
+  }
   const subscription = await activeSubscription(id);
   const plus = subscription?.tier === "plus";
-  const csd = task.kind === "csd";
+  const kind = String(task.kind ?? "");
+  const csd = kind === "csd";
+  const customerNote = String(task.customer_note ?? "");
   return (
     <div className="wrap">
-      <H1>{taskLabel(task.kind)}</H1>
-      <p>Status: {task.status}</p>
+      <H1>{taskLabel(kind)}</H1>
+      <p>Status: {String(task.status ?? "")}</p>
       {csd && !plus ? (
         <div className="card">
           <H2>CSD on {pricing.tiers.base.name}</H2>
@@ -44,13 +44,13 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
             <li>Record the supplier number here when CSD issues it, and upload the CSD report.</li>
           </ol>
           <form method="post" action="/api/csd">
-            <input type="hidden" name="task_id" value={task.id} />
+            <input type="hidden" name="task_id" value={String(task.id)} />
             <div className="field"><label htmlFor="supplier_number">Supplier number</label><input id="supplier_number" name="supplier_number" required /></div>
             <button className="primary" type="submit">Record supplier number</button>
           </form>
         </div>
       ) : null}
-      {!csd ? <p>{task.customer_note || "Staff will update this task after any required approval."}</p> : null}
+      {!csd ? <p>{customerNote || "Staff will update this task after any required approval."}</p> : null}
     </div>
   );
 }

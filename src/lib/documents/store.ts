@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { sql, sqlOne } from "@/lib/db";
+import { getDocument, putDocument } from "@/lib/data";
 import { getDocumentStorage } from "./index";
 import { documentObjectKey } from "./keys";
 import { scanDocument } from "./scan";
@@ -20,6 +20,22 @@ export type DocumentRecord = {
   scan_status: string;
 };
 
+function asRecord(row: Record<string, unknown>): DocumentRecord {
+  const content = row.content;
+  return {
+    id: String(row.id),
+    customer_id: String(row.customer_id),
+    filename: String(row.filename ?? ""),
+    mime: String(row.mime ?? ""),
+    byte_size: Number(row.byte_size ?? 0),
+    content: Buffer.isBuffer(content) ? content : content ? Buffer.from(content as Uint8Array) : null,
+    storage_provider: String(row.storage_provider ?? ""),
+    storage_key: row.storage_key ? String(row.storage_key) : null,
+    upload_status: String(row.upload_status ?? ""),
+    scan_status: String(row.scan_status ?? ""),
+  };
+}
+
 export async function saveUploadedDocument(input: {
   customerId: string;
   kind: string;
@@ -37,19 +53,43 @@ export async function saveUploadedDocument(input: {
   if (storage.name === "s3") {
     const key = documentObjectKey(input.customerId, id, filename);
     await storage.put({ key, body: input.bytes, contentType: input.mime });
-    await sql(
-      `insert into documents (id, customer_id, kind, filename, mime, byte_size, content, uploaded_by, storage_provider, storage_key, upload_status, scan_status, scan_detail)
-       values ($1,$2,$3,$4,$5,$6,null,$7,'s3',$8,'ready',$9,$10)`,
-      [id, input.customerId, input.kind, filename, input.mime, input.bytes.length, input.uploadedBy, key, scan.status, scan.detail],
-    );
-    await sql("update documents set order_id = $2, company_id = $3 where id = $1", [id, input.orderId ?? null, input.companyId ?? null]);
+    await putDocument({
+      id,
+      customer_id: input.customerId,
+      order_id: input.orderId ?? null,
+      company_id: input.companyId ?? null,
+      kind: input.kind,
+      filename,
+      mime: input.mime,
+      byte_size: input.bytes.length,
+      content: null,
+      uploaded_by: input.uploadedBy,
+      storage_provider: "s3",
+      storage_key: key,
+      upload_status: "ready",
+      scan_status: scan.status,
+      scan_detail: scan.detail,
+    });
     return id;
   }
-  await sql(
-    `insert into documents (id, customer_id, order_id, company_id, kind, filename, mime, byte_size, content, uploaded_by, storage_provider, upload_status, scan_status, scan_detail)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'database','ready',$11,$12)`,
-    [id, input.customerId, input.orderId ?? null, input.companyId ?? null, input.kind, filename, input.mime, input.bytes.length, input.bytes, input.uploadedBy, scan.status, scan.detail],
-  );
+  if (process.env.NODE_ENV === "production") throw new Error("Document storage must be S3 in production");
+  await putDocument({
+    id,
+    customer_id: input.customerId,
+    order_id: input.orderId ?? null,
+    company_id: input.companyId ?? null,
+    kind: input.kind,
+    filename,
+    mime: input.mime,
+    byte_size: input.bytes.length,
+    content: input.bytes,
+    uploaded_by: input.uploadedBy,
+    storage_provider: "memory",
+    storage_key: null,
+    upload_status: "ready",
+    scan_status: scan.status,
+    scan_detail: scan.detail,
+  });
   return id;
 }
 
@@ -64,9 +104,6 @@ export async function readDocumentBytes(doc: DocumentRecord): Promise<Buffer> {
 }
 
 export async function loadDocument(id: string): Promise<DocumentRecord | null> {
-  return sqlOne<DocumentRecord>(
-    `select id, customer_id, filename, mime, byte_size, content, storage_provider, storage_key, upload_status, scan_status
-     from documents where id = $1`,
-    [id],
-  );
+  const row = await getDocument(id);
+  return row ? asRecord(row) : null;
 }

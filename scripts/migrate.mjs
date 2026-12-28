@@ -1,40 +1,74 @@
-import { readdir, readFile } from "node:fs/promises";
-import pg from "pg";
+import { DynamoDBClient, CreateTableCommand, DescribeTableCommand, UpdateContinuousBackupsCommand, UpdateTimeToLiveCommand } from "@aws-sdk/client-dynamodb";
 
-const url = process.env.DATABASE_URL?.trim() ?? "";
-const files = (await readdir("migrations").catch(() => []))
-  .filter((f) => f.endsWith(".sql"))
-  .sort();
-if (url === "" || files.length === 0) {
-  console.log("migrate: nothing to do");
-  process.exit(0);
+const table = process.env.DYNAMODB_TABLE?.trim() ?? "";
+if (!table) {
+  console.log("migrate: DYNAMODB_TABLE is not set");
+  process.exit(process.env.NODE_ENV === "production" ? 1 : 0);
 }
-const client = new pg.Client({
-  connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url,
-  ssl: process.env.DATABASE_SSL === "require" ? { rejectUnauthorized: true } : undefined,
+
+const client = new DynamoDBClient({
+  region: process.env.AWS_REGION?.trim() || "af-south-1",
+  ...(process.env.DYNAMODB_ENDPOINT?.trim() ? { endpoint: process.env.DYNAMODB_ENDPOINT.trim() } : {}),
 });
-await client.connect();
-try {
-  await client.query("set lock_timeout = '60s'");
-  await client.query("select pg_advisory_lock(7272741)");
-  await client.query(
-    "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
-  );
-  const done = new Set(
-    (await client.query("select name from schema_migrations")).rows.map((r) => r.name),
-  );
-  for (const file of files.filter((f) => !done.has(f))) {
-    await client.query("begin");
-    try {
-      await client.query(await readFile(`migrations/${file}`, "utf8"));
-      await client.query("insert into schema_migrations (name) values ($1)", [file]);
-      await client.query("commit");
-      console.log(`migrate: applied ${file}`);
-    } catch (error) {
-      await client.query("rollback");
-      throw error;
-    }
+
+async function exists() {
+  try {
+    await client.send(new DescribeTableCommand({ TableName: table }));
+    return true;
+  } catch (error) {
+    if (error && typeof error === "object" && "name" in error && error.name === "ResourceNotFoundException") return false;
+    throw error;
   }
-} finally {
-  await client.end();
+}
+
+if (!(await exists())) {
+  await client.send(new CreateTableCommand({
+    TableName: table,
+    BillingMode: "PAY_PER_REQUEST",
+    AttributeDefinitions: [
+      { AttributeName: "pk", AttributeType: "S" },
+      { AttributeName: "sk", AttributeType: "S" },
+      { AttributeName: "gsi1pk", AttributeType: "S" },
+      { AttributeName: "gsi1sk", AttributeType: "S" },
+      { AttributeName: "gsi2pk", AttributeType: "S" },
+      { AttributeName: "gsi2sk", AttributeType: "S" },
+      { AttributeName: "gsi3pk", AttributeType: "S" },
+      { AttributeName: "gsi3sk", AttributeType: "S" },
+    ],
+    KeySchema: [
+      { AttributeName: "pk", KeyType: "HASH" },
+      { AttributeName: "sk", KeyType: "RANGE" },
+    ],
+    GlobalSecondaryIndexes: ["gsi1", "gsi2", "gsi3"].map((name) => ({
+      IndexName: name,
+      KeySchema: [
+        { AttributeName: `${name}pk`, KeyType: "HASH" },
+        { AttributeName: `${name}sk`, KeyType: "RANGE" },
+      ],
+      Projection: { ProjectionType: "ALL" },
+    })),
+  }));
+  console.log(`migrate: created ${table}`);
+} else {
+  console.log(`migrate: ${table} already exists`);
+}
+
+try {
+  await client.send(new UpdateContinuousBackupsCommand({
+    TableName: table,
+    PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true },
+  }));
+  console.log("migrate: point-in-time recovery enabled");
+} catch (error) {
+  console.log(`migrate: PITR not changed (${error instanceof Error ? error.message : "unavailable"})`);
+}
+
+try {
+  await client.send(new UpdateTimeToLiveCommand({
+    TableName: table,
+    TimeToLiveSpecification: { Enabled: true, AttributeName: "ttl" },
+  }));
+  console.log("migrate: TTL enabled on ttl");
+} catch (error) {
+  console.log(`migrate: TTL not changed (${error instanceof Error ? error.message : "unavailable"})`);
 }

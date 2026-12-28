@@ -1,5 +1,5 @@
 import { csrfFailure } from "@/lib/csrf";
-import { sql, sqlOne } from "@/lib/db";
+import { getSubscription, listSubscriptionsByCustomer, putSubscription } from "@/lib/data";
 import { disablePaystackSubscription, paystackConfigured } from "@/lib/payments/paystack";
 import { requireCustomer } from "@/lib/require-customer";
 
@@ -10,28 +10,24 @@ export async function POST(request: Request) {
   if (!session) return new Response("Sign in required", { status: 401 });
   const form = await request.formData();
   const subscriptionId = String(form.get("subscription_id") ?? "");
-  const row = subscriptionId
-    ? await sqlOne<{ id: string; paystack_subscription_code: string; paystack_email_token: string; status: string }>(
-        "select id, paystack_subscription_code, paystack_email_token, status from subscriptions where id = $1 and customer_id = $2",
-        [subscriptionId, session.customer.id],
-      )
-    : null;
-  if (subscriptionId && !row) return new Response("Not found", { status: 404 });
+  const row = subscriptionId ? await getSubscription(subscriptionId) : null;
+  if (subscriptionId && (!row || row.customer_id !== session.customer.id)) return new Response("Not found", { status: 404 });
   const targets = row
     ? [row]
-    : await sql<{ id: string; paystack_subscription_code: string; paystack_email_token: string; status: string }>(
-        "select id, paystack_subscription_code, paystack_email_token, status from subscriptions where customer_id = $1 and status in ('active', 'past_due')",
-        [session.customer.id],
-      );
+    : (await listSubscriptionsByCustomer(session.customer.id)).filter((item) => item.status === "active" || item.status === "past_due");
   for (const target of targets) {
     if (target.status !== "active" && target.status !== "past_due") continue;
     if (paystackConfigured()) {
-      await disablePaystackSubscription(target.paystack_subscription_code, target.paystack_email_token);
+      await disablePaystackSubscription(String(target.paystack_subscription_code ?? ""), String(target.paystack_email_token ?? ""));
     }
-    await sql(
-      "update subscriptions set status = 'cancel_at_period_end' where id = $1 and customer_id = $2 and status in ('active', 'past_due')",
-      [target.id, session.customer.id],
-    );
+    const current = await getSubscription(String(target.id));
+    if (!current || current.customer_id !== session.customer.id) continue;
+    if (current.status !== "active" && current.status !== "past_due") continue;
+    await putSubscription({
+      ...current,
+      id: String(current.id),
+      status: "cancel_at_period_end",
+    });
   }
   return Response.redirect(new URL("/app/billing", request.url), 303);
 }

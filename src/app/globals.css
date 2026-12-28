@@ -296,8 +296,7 @@ th { font-size: 14px; }
   background: transparent;
 }
 .cookie-banner {
-  position: sticky;
-  bottom: 0;
+  position: static;
   background: var(--bg);
   border-top: 1px solid var(--border);
   padding: 12px var(--gutter);
