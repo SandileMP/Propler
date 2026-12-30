@@ -1,6 +1,9 @@
+diff --git a/infra/propler-infra/app.tf b/infra/propler-infra/app.tf
+index d8b23c8..7bd7098 100644
 --- a/infra/propler-infra/app.tf
 +++ b/infra/propler-infra/app.tf
-@@ resource "aws_route53_record" "ses_spf" {
+@@ -276,7 +276,10 @@ resource "aws_route53_record" "ses_spf" {
+   name    = var.domain
    type    = "TXT"
    ttl     = 300
 -  records = ["v=spf1 include:amazonses.com ~all"]
@@ -9,3 +12,5 @@
 +    "google-site-verification=bjKNZmr3b6eLO_vAgLy3wU5bJxG3MZ02UclOkrmac4E",
 +  ]
  }
+ 
+ resource "aws_route53_record" "ses_dmarc" {
