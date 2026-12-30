@@ -41,14 +41,14 @@ resource "aws_iam_role_policy" "build" {
 resource "aws_codebuild_project" "image" {
   name          = "openclaw-image"
   service_role  = aws_iam_role.build.arn
-  build_timeout = 40
+  build_timeout = 60
 
   artifacts { type = "NO_ARTIFACTS" }
 
   environment {
-    type            = "ARM_CONTAINER"
-    compute_type    = "BUILD_GENERAL1_SMALL"
-    image           = "aws/codebuild/amazonlinux-aarch64-standard:3.0"
+    type            = "LINUX_CONTAINER" # no ARM build hosts in af-south-1
+    compute_type    = "BUILD_GENERAL1_MEDIUM"
+    image           = "aws/codebuild/amazonlinux-x86_64-standard:5.0"
     privileged_mode = true
   }
 
@@ -65,8 +65,9 @@ resource "aws_codebuild_project" "image" {
           commands:
             - aws s3 cp --recursive s3://${aws_s3_bucket.this["blueprints"].id}/build/image/ image/
             - aws ecr get-login-password | docker login --username AWS --password-stdin ${local.account}.dkr.ecr.${local.region}.amazonaws.com
-            - docker build -t ${aws_ecr_repository.runtime.repository_url}:${var.image_tag} image
-            - docker push ${aws_ecr_repository.runtime.repository_url}:${var.image_tag}
+            - docker run --privileged --rm tonistiigi/binfmt:qemu-v9.2.2 --install arm64
+            - docker buildx create --use
+            - docker buildx build --platform linux/arm64 --push -t ${aws_ecr_repository.runtime.repository_url}:${var.image_tag} image
     YAML
   }
 }

@@ -12,7 +12,7 @@
 
 ## Order
 
-1. Create the state bucket (`identity/README.md`, step 2).
+1. State bucket `openclaw-tfstate-564663679712` exists (created 30 December 2026).
 2. `cd platform`, copy `terraform.tfvars.example` to `terraform.tfvars`, fill it in, `terraform init`, `terraform apply`.
    Both services start at 0 tasks.
 3. `aws codebuild start-build --region af-south-1 --project-name openclaw-image`
