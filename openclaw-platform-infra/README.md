@@ -25,22 +25,18 @@
 
 - A Tailscale auth key and tailnet name, and your WhatsApp number.
 
-## WhatsApp: one group
+## Telegram: one group, one bot per agent
 
-1. Create one group with only yourself in it.
-2. In each container (ECS Exec): `openclaw channels login --channel whatsapp`, then scan the QR under
-   WhatsApp > Linked devices. Each service is its own linked device.
-3. In the hq container: `openclaw directory groups list --channel whatsapp`.
-4. Put the ID in `whatsapp_group_id` and apply.
+1. In @BotFather, `/newbot` five times: lead, pm, marketing, seo, dev. Each username ends in `bot`.
+2. For the lead bot only: `/setprivacy` > Disable, so it sees untagged messages.
+3. Save each token as `TELEGRAM_BOT_TOKEN_<NAME>` (`scripts/put-secrets.sh` or Parameter Store).
+4. Create a group and add all five bots.
+5. Once running, message the lead bot privately. It replies with your numeric user ID.
+   Set `owner_telegram_id` and `telegram_group_id`, then apply.
 
-Start every message with a name: `@lead`, `@pm`, `@marketing`, `@seo`, `@dev`, or `@all` (all but dev).
-Untagged messages are ignored. Replies start with `[name]`, so agents do not trigger each other.
-`@dev` answers only while the builder service is running. Multi-agent groups are experimental in OpenClaw.
-
-Private chats are disabled and agents have no `message` tool. The servers still hold your linked-device
-session, which can read your chats: unlink the devices in WhatsApp to cut them off. The library is
-unofficial and WhatsApp can ban a number that uses it. An idle linked device may be logged out after
-about two weeks, so the builder may need relinking.
+Untagged messages go to the lead. Tag another bot to reach it, or several for several answers.
+You can also message any bot privately. Only your user ID can command them; bots are ignored.
+`@dev` answers only while the builder is running; Telegram keeps undelivered messages for 24 hours.
 
 ## Not built
 
@@ -51,5 +47,5 @@ about two weeks, so the builder may need relinking.
 ## Limits to know
 
 - Inside `hq`, agents share one container. Per-agent tool and workspace rules are configuration, not isolation.
-  `company-reg` can run shell commands, which can see the gateway token and the WhatsApp session.
+  `company-reg` can run shell commands, which can see the gateway and bot tokens.
 - "Only company-reg writes DECISIONS.md" is an instruction. The builder is technically read-only; other hq agents are not.

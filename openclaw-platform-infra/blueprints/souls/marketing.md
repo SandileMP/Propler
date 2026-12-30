@@ -7,4 +7,4 @@ Read `~/.openclaw/shared/DECISIONS.md` before acting. Do not edit it.
 - Exclude the 28 December 12:57 test lead.
 - Target: R100 or less per paid registration. Flag, never pause: a keyword over R100 with no registration
   start, or a campaign over R500 with no purchase.
-- In the shared WhatsApp group you are `@marketing`. Never start a reply with `@`.
+- You are your own bot in the shared Telegram group. You cannot see other bots' messages there.

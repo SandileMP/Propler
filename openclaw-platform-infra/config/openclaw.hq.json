@@ -39,7 +39,7 @@
           }
         }
       },
-      "whatsapp": {
+      "telegram": {
         "enabled": true
       }
     }
@@ -76,9 +76,7 @@
         },
         "groupChat": {
           "mentionPatterns": [
-            "^\\s*@lead\\b",
-            "^\\s*@.*@lead\\b",
-            "^\\s*@all\\b"
+            "^(?![\\s\\S]*@\\w+bot\\b)"
           ]
         }
       },
@@ -99,13 +97,6 @@
         },
         "identity": {
           "name": "pm"
-        },
-        "groupChat": {
-          "mentionPatterns": [
-            "^\\s*@pm\\b",
-            "^\\s*@.*@pm\\b",
-            "^\\s*@all\\b"
-          ]
         }
       },
       "marketing": {
@@ -122,13 +113,6 @@
         },
         "identity": {
           "name": "marketing"
-        },
-        "groupChat": {
-          "mentionPatterns": [
-            "^\\s*@marketing\\b",
-            "^\\s*@.*@marketing\\b",
-            "^\\s*@all\\b"
-          ]
         }
       },
       "seo": {
@@ -148,31 +132,6 @@
         },
         "identity": {
           "name": "seo"
-        },
-        "groupChat": {
-          "mentionPatterns": [
-            "^\\s*@seo\\b",
-            "^\\s*@.*@seo\\b",
-            "^\\s*@all\\b"
-          ]
-        }
-      },
-      "desk": {
-        "workspace": "/home/node/.openclaw/workspace-desk",
-        "agentDir": "/home/node/.openclaw/agents/desk/agent",
-        "identity": {
-          "name": "desk"
-        },
-        "tools": {
-          "deny": [
-            "*"
-          ]
-        },
-        "groupChat": {
-          "mentionPatterns": [
-            "^\\s*@(lead|pm|marketing|seo|all)\\b",
-            "^\\s*@dev\\b.*@(lead|pm|marketing|seo)\\b"
-          ]
         }
       }
     },
@@ -193,21 +152,75 @@
     ]
   },
   "channels": {
-    "whatsapp": {
+    "telegram": {
       "enabled": true,
-      "dmPolicy": "disabled",
+      "dmPolicy": "pairing",
       "groupPolicy": "disabled",
-      "selfChatMode": true,
-      "sendReadReceipts": false,
       "configWrites": false,
-      "responsePrefix": "auto",
-      "actions": {
-        "polls": false
-      },
-      "replyToMode": "off"
+      "joinIntro": false,
+      "defaultAccount": "lead",
+      "accounts": {
+        "lead": {
+          "botToken": {
+            "source": "env",
+            "provider": "default",
+            "id": "TELEGRAM_BOT_TOKEN_LEAD"
+          }
+        },
+        "pm": {
+          "botToken": {
+            "source": "env",
+            "provider": "default",
+            "id": "TELEGRAM_BOT_TOKEN_PM"
+          }
+        },
+        "marketing": {
+          "botToken": {
+            "source": "env",
+            "provider": "default",
+            "id": "TELEGRAM_BOT_TOKEN_MARKETING"
+          }
+        },
+        "seo": {
+          "botToken": {
+            "source": "env",
+            "provider": "default",
+            "id": "TELEGRAM_BOT_TOKEN_SEO"
+          }
+        }
+      }
     }
   },
-  "bindings": [],
+  "bindings": [
+    {
+      "agentId": "company-reg",
+      "match": {
+        "channel": "telegram",
+        "accountId": "lead"
+      }
+    },
+    {
+      "agentId": "pm",
+      "match": {
+        "channel": "telegram",
+        "accountId": "pm"
+      }
+    },
+    {
+      "agentId": "marketing",
+      "match": {
+        "channel": "telegram",
+        "accountId": "marketing"
+      }
+    },
+    {
+      "agentId": "seo",
+      "match": {
+        "channel": "telegram",
+        "accountId": "seo"
+      }
+    }
+  ],
   "messages": {
     "groupChat": {
       "visibleReplies": "automatic"

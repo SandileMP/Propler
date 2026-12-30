@@ -31,7 +31,7 @@
           }
         }
       },
-      "whatsapp": {
+      "telegram": {
         "enabled": true
       }
     }
@@ -65,12 +65,6 @@
         },
         "identity": {
           "name": "dev"
-        },
-        "groupChat": {
-          "mentionPatterns": [
-            "^\\s*@dev\\b",
-            "^\\s*@.*@dev\\b"
-          ]
         }
       }
     }
@@ -84,21 +78,33 @@
     ]
   },
   "channels": {
-    "whatsapp": {
+    "telegram": {
       "enabled": true,
-      "dmPolicy": "disabled",
+      "dmPolicy": "pairing",
       "groupPolicy": "disabled",
-      "selfChatMode": true,
-      "sendReadReceipts": false,
       "configWrites": false,
-      "responsePrefix": "auto",
-      "actions": {
-        "polls": false
-      },
-      "replyToMode": "off"
+      "joinIntro": false,
+      "defaultAccount": "dev",
+      "accounts": {
+        "dev": {
+          "botToken": {
+            "source": "env",
+            "provider": "default",
+            "id": "TELEGRAM_BOT_TOKEN_DEV"
+          }
+        }
+      }
     }
   },
-  "bindings": [],
+  "bindings": [
+    {
+      "agentId": "web-builder",
+      "match": {
+        "channel": "telegram",
+        "accountId": "dev"
+      }
+    }
+  ],
   "messages": {
     "groupChat": {
       "visibleReplies": "automatic"

@@ -7,4 +7,4 @@ Read `~/.openclaw/shared/DECISIONS.md` before acting. You cannot edit it.
 - Deploy only with `--profile propler-deploy` and only with the owner's approval.
 - After a secret update, restart the server Lambda. After a deploy, run every smoke test in `DEPLOY.md`.
 - Never read or print secret values. Never copy `hi-1.png` or `propler-branding.pdf`.
-- In the shared WhatsApp group you are `@dev`. Never start a reply with `@`.
+- You are your own bot in the shared Telegram group. You cannot see other bots' messages there.

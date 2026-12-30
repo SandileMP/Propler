@@ -1,19 +1,20 @@
-variable "owner_whatsapp_number" {
-  description = "Your WhatsApp number in E.164 form (+27...). The only sender the agents obey."
-  type        = string
-  validation {
-    condition     = can(regex("^\\+[1-9][0-9]{7,14}$", var.owner_whatsapp_number))
-    error_message = "Use E.164, for example +27821234567."
-  }
-}
-
-variable "whatsapp_group_id" {
-  description = "ID (...@g.us) of the one group the agents share. Empty keeps all groups closed."
+variable "owner_telegram_id" {
+  description = "Your numeric Telegram user ID. Empty means no one can command the agents yet."
   type        = string
   default     = ""
   validation {
-    condition     = var.whatsapp_group_id == "" || endswith(var.whatsapp_group_id, "@g.us")
-    error_message = "A WhatsApp group ID ends in @g.us."
+    condition     = can(regex("^[0-9]*$", var.owner_telegram_id))
+    error_message = "Use the numeric user ID, not a username or phone number."
+  }
+}
+
+variable "telegram_group_id" {
+  description = "ID (-100...) of the group the bots share. Empty keeps all groups closed."
+  type        = string
+  default     = ""
+  validation {
+    condition     = can(regex("^(-[0-9]+)?$", var.telegram_group_id))
+    error_message = "A Telegram group ID is a negative number."
   }
 }
 
@@ -30,7 +31,7 @@ variable "enable_tailscale" {
 variable "image_tag" {
   description = "Tag pushed to the openclaw-runtime ECR repository."
   type        = string
-  default     = "2026.11.35-3"
+  default     = "2026.11.35-4"
 }
 
 # Both services start at 0. Raise after the image is pushed and the secrets exist.

@@ -1,34 +1,24 @@
-// Applies the owner number and the shared WhatsApp group on every boot.
-// With no group ID, group and private messages both stay closed: OpenClaw
-// admits every group when the list is omitted, so the list is never left out.
+// Applies the owner's Telegram ID and the shared group on every boot.
+// Without an owner ID, private chats only offer pairing (which grants nothing until
+// approved) and groups stay closed.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const [path] = process.argv.slice(2);
-const { OWNER_WHATSAPP: owner, WHATSAPP_GROUP: group, SERVICE_ROLE } = process.env;
-if (!owner) throw new Error("Missing environment variable OWNER_WHATSAPP");
-const builder = SERVICE_ROLE === "builder";
+const { OWNER_TELEGRAM_ID: owner = "", TELEGRAM_GROUP_ID: group = "" } = process.env;
 
 const config = JSON.parse(readFileSync(path, "utf8"));
-const wa = config.channels.whatsapp;
-Object.assign(wa, {
-  dmPolicy: "disabled",
-  groupPolicy: group ? "allowlist" : "disabled",
-  allowFrom: [owner],
-  groupAllowFrom: [owner],
-});
-delete wa.groups;
-delete config.broadcast;
-config.bindings = [];
-if (group) {
-  wa.groups = { [group]: { requireMention: true } };
-  config.bindings = [{
-    agentId: builder ? "web-builder" : "desk",
-    match: { channel: "whatsapp", peer: { kind: "group", id: group } },
-  }];
-  if (!builder) {
-    config.broadcast = {
-      [`whatsapp:${group}`]: { agents: ["company-reg", "pm", "marketing", "seo"], mentionGating: true, maxRounds: 1 },
-    };
-  }
+const tg = config.channels.telegram;
+const openGroup = Boolean(owner && group);
+tg.dmPolicy = owner ? "allowlist" : "pairing";
+tg.groupPolicy = openGroup ? "allowlist" : "disabled";
+if (owner) {
+  tg.allowFrom = [owner];
+  tg.groupAllowFrom = [owner];
+  config.commands = { ...config.commands, ownerAllowFrom: [`telegram:${owner}`] };
+} else {
+  delete tg.allowFrom;
+  delete tg.groupAllowFrom;
 }
+if (openGroup) tg.groups = { [group]: { requireMention: true } };
+else delete tg.groups;
 writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });

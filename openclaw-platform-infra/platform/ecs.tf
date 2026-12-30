@@ -16,8 +16,8 @@ resource "aws_cloudwatch_log_group" "this" {
 locals {
   image = "${aws_ecr_repository.runtime.repository_url}:${var.image_tag}"
   secrets = {
-    hq      = ["OPENCLAW_GATEWAY_TOKEN"]
-    builder = ["OPENCLAW_GATEWAY_TOKEN", "GITHUB_TOKEN"]
+    hq      = ["OPENCLAW_GATEWAY_TOKEN", "TELEGRAM_BOT_TOKEN_LEAD", "TELEGRAM_BOT_TOKEN_PM", "TELEGRAM_BOT_TOKEN_MARKETING", "TELEGRAM_BOT_TOKEN_SEO"]
+    builder = ["OPENCLAW_GATEWAY_TOKEN", "GITHUB_TOKEN", "TELEGRAM_BOT_TOKEN_DEV"]
   }
   size = { hq = var.hq_size, builder = var.builder_size }
   volumes = {
@@ -32,8 +32,8 @@ locals {
       BLUEPRINT_BUCKET  = aws_s3_bucket.this["blueprints"].id
       BACKUP_BUCKET     = aws_s3_bucket.this["backups"].id
       TENANT_TABLE      = aws_dynamodb_table.tenants.name
-      OWNER_WHATSAPP    = var.owner_whatsapp_number
-      WHATSAPP_GROUP    = var.whatsapp_group_id
+      OWNER_TELEGRAM_ID = var.owner_telegram_id
+      TELEGRAM_GROUP_ID = var.telegram_group_id
       CONTROL_UI_ORIGIN = "https://openclaw-propler.${var.tailnet_domain}"
       READONLY_ROLE_ARN = aws_iam_role.readonly_ops.arn
       DEPLOY_ROLE_ARN   = s == "builder" ? aws_iam_role.deploy.arn : ""
