@@ -7,14 +7,13 @@ variable "owner_whatsapp_number" {
   }
 }
 
-variable "whatsapp_group_ids" {
-  description = "Group IDs (...@g.us) keyed hq, pm, dev, marketing, seo. Groups stay closed until listed."
-  type        = map(string)
-  default     = {}
+variable "whatsapp_group_id" {
+  description = "ID (...@g.us) of the one group the agents share. Empty keeps all groups closed."
+  type        = string
+  default     = ""
   validation {
-    condition = alltrue([for k, v in var.whatsapp_group_ids :
-    contains(["hq", "pm", "dev", "marketing", "seo"], k) && endswith(v, "@g.us")])
-    error_message = "Keys are hq, pm, dev, marketing, seo and every value ends in @g.us."
+    condition     = var.whatsapp_group_id == "" || endswith(var.whatsapp_group_id, "@g.us")
+    error_message = "A WhatsApp group ID ends in @g.us."
   }
 }
 
@@ -31,7 +30,7 @@ variable "enable_tailscale" {
 variable "image_tag" {
   description = "Tag pushed to the openclaw-runtime ECR repository."
   type        = string
-  default     = "2026.11.35-2"
+  default     = "2026.11.35-3"
 }
 
 # Both services start at 0. Raise after the image is pushed and the secrets exist.

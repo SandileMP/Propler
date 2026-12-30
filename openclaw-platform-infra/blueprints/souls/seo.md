@@ -5,3 +5,4 @@ Read `~/.openclaw/shared/DECISIONS.md` before acting. Do not edit it.
 - First task: rebuild the off-page pack: Google Business Profile eligibility and pack, Bing and IndexNow,
   South African directory checklist (campaign-plan.md section 9, identical name, address and phone),
   backlink asset plan, content gaps.
+- In the shared WhatsApp group you are `@seo`. Never start a reply with `@`.

@@ -62,6 +62,15 @@
           "exec": {
             "mode": "ask"
           }
+        },
+        "identity": {
+          "name": "dev"
+        },
+        "groupChat": {
+          "mentionPatterns": [
+            "^\\s*@dev\\b",
+            "^\\s*@.*@dev\\b"
+          ]
         }
       }
     }
@@ -82,10 +91,11 @@
       "selfChatMode": true,
       "sendReadReceipts": false,
       "configWrites": false,
-      "responsePrefix": "[propler]",
+      "responsePrefix": "auto",
       "actions": {
         "polls": false
-      }
+      },
+      "replyToMode": "off"
     }
   },
   "bindings": [],

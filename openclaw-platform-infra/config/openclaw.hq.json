@@ -70,6 +70,16 @@
           "exec": {
             "mode": "ask"
           }
+        },
+        "identity": {
+          "name": "lead"
+        },
+        "groupChat": {
+          "mentionPatterns": [
+            "^\\s*@lead\\b",
+            "^\\s*@.*@lead\\b",
+            "^\\s*@all\\b"
+          ]
         }
       },
       "pm": {
@@ -86,6 +96,16 @@
             "exec",
             "process"
           ]
+        },
+        "identity": {
+          "name": "pm"
+        },
+        "groupChat": {
+          "mentionPatterns": [
+            "^\\s*@pm\\b",
+            "^\\s*@.*@pm\\b",
+            "^\\s*@all\\b"
+          ]
         }
       },
       "marketing": {
@@ -98,6 +118,16 @@
           "deny": [
             "exec",
             "process"
+          ]
+        },
+        "identity": {
+          "name": "marketing"
+        },
+        "groupChat": {
+          "mentionPatterns": [
+            "^\\s*@marketing\\b",
+            "^\\s*@.*@marketing\\b",
+            "^\\s*@all\\b"
           ]
         }
       },
@@ -114,6 +144,34 @@
           "deny": [
             "exec",
             "process"
+          ]
+        },
+        "identity": {
+          "name": "seo"
+        },
+        "groupChat": {
+          "mentionPatterns": [
+            "^\\s*@seo\\b",
+            "^\\s*@.*@seo\\b",
+            "^\\s*@all\\b"
+          ]
+        }
+      },
+      "desk": {
+        "workspace": "/home/node/.openclaw/workspace-desk",
+        "agentDir": "/home/node/.openclaw/agents/desk/agent",
+        "identity": {
+          "name": "desk"
+        },
+        "tools": {
+          "deny": [
+            "*"
+          ]
+        },
+        "groupChat": {
+          "mentionPatterns": [
+            "^\\s*@(lead|pm|marketing|seo|all)\\b",
+            "^\\s*@dev\\b.*@(lead|pm|marketing|seo)\\b"
           ]
         }
       }
@@ -142,10 +200,11 @@
       "selfChatMode": true,
       "sendReadReceipts": false,
       "configWrites": false,
-      "responsePrefix": "[propler]",
+      "responsePrefix": "auto",
       "actions": {
         "polls": false
-      }
+      },
+      "replyToMode": "off"
     }
   },
   "bindings": [],

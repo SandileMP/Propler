@@ -33,7 +33,7 @@ locals {
       BACKUP_BUCKET     = aws_s3_bucket.this["backups"].id
       TENANT_TABLE      = aws_dynamodb_table.tenants.name
       OWNER_WHATSAPP    = var.owner_whatsapp_number
-      WHATSAPP_GROUPS   = jsonencode(var.whatsapp_group_ids)
+      WHATSAPP_GROUP    = var.whatsapp_group_id
       CONTROL_UI_ORIGIN = "https://openclaw-propler.${var.tailnet_domain}"
       READONLY_ROLE_ARN = aws_iam_role.readonly_ops.arn
       DEPLOY_ROLE_ARN   = s == "builder" ? aws_iam_role.deploy.arn : ""

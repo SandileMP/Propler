@@ -1,4 +1,4 @@
 owner_whatsapp_number = "+27000000000"
 tailnet_domain        = "tail0000.ts.net"
 # Fill in after linking WhatsApp:
-# whatsapp_group_ids = { hq = "1203630000000@g.us", pm = "...", dev = "...", marketing = "...", seo = "..." }
+# whatsapp_group_id = "1203630000000@g.us"
