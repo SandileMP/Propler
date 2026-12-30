@@ -12,10 +12,15 @@ tsconfig.tsbuildinfo
 .DS_Store
 .env
 .env.*
+.env*
 !.env.example
 **/.terraform/
+.terraform/
 *.tfstate
 *.tfstate.*
+*.tfstate*
+*.tfplan
+tfplan
 *.tfvars
 !*.tfvars.example
 crash.log
@@ -23,5 +28,7 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
+.secrets/
+*.zip
 infra/modules/inbound-mail/lambda/forward.zip
 
