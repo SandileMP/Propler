@@ -1,0 +1,233 @@
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "loopback",
+    "port": 18789,
+    "auth": {
+      "mode": "token",
+      "token": {
+        "source": "env",
+        "provider": "default",
+        "id": "OPENCLAW_GATEWAY_TOKEN"
+      }
+    },
+    "trustedProxies": [
+      "127.0.0.1"
+    ],
+    "controlUi": {
+      "allowedOrigins": [
+        "__CONTROL_UI_ORIGIN__"
+      ]
+    }
+  },
+  "discovery": {
+    "mdns": {
+      "mode": "off"
+    }
+  },
+  "session": {
+    "dmScope": "per-channel-peer"
+  },
+  "plugins": {
+    "entries": {
+      "amazon-bedrock": {
+        "enabled": true,
+        "config": {
+          "discovery": {
+            "enabled": true,
+            "region": "af-south-1"
+          }
+        }
+      },
+      "slack": {
+        "enabled": true
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "amazon-bedrock/global.anthropic.claude-haiku-5-5"
+      },
+      "contextPruning": {
+        "mode": "cache-ttl"
+      },
+      "compaction": {
+        "mode": "safeguard"
+      },
+      "sandbox": {
+        "mode": "off"
+      }
+    },
+    "entries": {
+      "company-reg": {
+        "workspace": "/home/node/.openclaw/workspace-company-reg",
+        "agentDir": "/home/node/.openclaw/agents/company-reg/agent",
+        "model": {
+          "primary": "amazon-bedrock/global.anthropic.claude-sonnet-5-6"
+        },
+        "tools": {
+          "exec": {
+            "mode": "ask"
+          }
+        }
+      },
+      "pm": {
+        "workspace": "/home/node/.openclaw/workspace-pm",
+        "agentDir": "/home/node/.openclaw/agents/pm/agent",
+        "model": {
+          "primary": "amazon-bedrock/global.anthropic.claude-haiku-5-5",
+          "fallbacks": [
+            "amazon-bedrock/global.anthropic.claude-sonnet-5-6"
+          ]
+        },
+        "tools": {
+          "deny": [
+            "exec",
+            "process"
+          ]
+        }
+      },
+      "marketing": {
+        "workspace": "/home/node/.openclaw/workspace-marketing",
+        "agentDir": "/home/node/.openclaw/agents/marketing/agent",
+        "model": {
+          "primary": "amazon-bedrock/global.anthropic.claude-sonnet-5-6"
+        },
+        "tools": {
+          "deny": [
+            "exec",
+            "process"
+          ]
+        }
+      },
+      "seo": {
+        "workspace": "/home/node/.openclaw/workspace-seo",
+        "agentDir": "/home/node/.openclaw/agents/seo/agent",
+        "model": {
+          "primary": "amazon-bedrock/global.anthropic.claude-haiku-5-5",
+          "fallbacks": [
+            "amazon-bedrock/global.anthropic.claude-sonnet-5-6"
+          ]
+        },
+        "tools": {
+          "deny": [
+            "exec",
+            "process"
+          ]
+        }
+      }
+    },
+    "ownership": "explicit"
+  },
+  "tools": {
+    "agentToAgent": {
+      "enabled": true,
+      "allow": [
+        "company-reg",
+        "pm",
+        "marketing",
+        "seo"
+      ]
+    }
+  },
+  "channels": {
+    "slack": {
+      "enabled": true,
+      "mode": "socket",
+      "botToken": {
+        "source": "env",
+        "provider": "default",
+        "id": "SLACK_BOT_TOKEN"
+      },
+      "appToken": {
+        "source": "env",
+        "provider": "default",
+        "id": "SLACK_APP_TOKEN"
+      },
+      "dmPolicy": "allowlist",
+      "allowFrom": [
+        "__OWNER_SLACK_ID__"
+      ],
+      "groupPolicy": "allowlist",
+      "channels": {
+        "__CH_HQ__": {
+          "enabled": true,
+          "requireMention": false,
+          "users": [
+            "__OWNER_SLACK_ID__"
+          ]
+        },
+        "__CH_PM__": {
+          "enabled": true,
+          "requireMention": false,
+          "users": [
+            "__OWNER_SLACK_ID__"
+          ]
+        },
+        "__CH_MARKETING__": {
+          "enabled": true,
+          "requireMention": false,
+          "users": [
+            "__OWNER_SLACK_ID__"
+          ]
+        },
+        "__CH_SEO__": {
+          "enabled": true,
+          "requireMention": false,
+          "users": [
+            "__OWNER_SLACK_ID__"
+          ]
+        }
+      }
+    }
+  },
+  "bindings": [
+    {
+      "agentId": "company-reg",
+      "match": {
+        "channel": "slack",
+        "peer": {
+          "kind": "channel",
+          "id": "__CH_HQ__"
+        }
+      }
+    },
+    {
+      "agentId": "pm",
+      "match": {
+        "channel": "slack",
+        "peer": {
+          "kind": "channel",
+          "id": "__CH_PM__"
+        }
+      }
+    },
+    {
+      "agentId": "marketing",
+      "match": {
+        "channel": "slack",
+        "peer": {
+          "kind": "channel",
+          "id": "__CH_MARKETING__"
+        }
+      }
+    },
+    {
+      "agentId": "seo",
+      "match": {
+        "channel": "slack",
+        "peer": {
+          "kind": "channel",
+          "id": "__CH_SEO__"
+        }
+      }
+    },
+    {
+      "agentId": "company-reg",
+      "match": {
+        "channel": "slack"
+      }
+    }
+  ]
+}

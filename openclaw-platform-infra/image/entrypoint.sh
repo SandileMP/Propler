@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# First boot seeds config and workspaces. Existing files are never overwritten.
+set -euo pipefail
+state=/home/node/.openclaw
+umask 077
+
+export AWS_CONFIG_FILE=/tmp/aws-config
+{
+  printf '[profile propler-readonly]\nregion = af-south-1\ncredential_source = EcsContainer\nrole_arn = %s\n' "$READONLY_ROLE_ARN"
+  if [ -n "${DEPLOY_ROLE_ARN:-}" ]; then
+    printf '[profile propler-deploy]\nregion = af-south-1\ncredential_source = EcsContainer\nrole_arn = %s\n' "$DEPLOY_ROLE_ARN"
+  fi
+} > "$AWS_CONFIG_FILE"
+
+seed=$(mktemp -d)
+aws s3 cp --only-show-errors --recursive "s3://$BLUEPRINT_BUCKET/$TENANT_ID/v1/" "$seed/"
+
+if [ "$SERVICE_ROLE" = builder ]; then
+  agents="web-builder"
+else
+  agents="company-reg pm marketing seo social"
+  [ -f "$state/shared/DECISIONS.md" ] || cp "$seed/DECISIONS.md" "$state/shared/DECISIONS.md"
+fi
+for agent in $agents; do
+  mkdir -p "$state/workspace-$agent"
+  [ -f "$state/workspace-$agent/SOUL.md" ] || cp "$seed/souls/$agent.md" "$state/workspace-$agent/SOUL.md"
+done
+
+# The marker is written last, so a failed first boot is retried.
+if [ ! -f "$state/.seeded" ]; then
+  overrides=$(aws dynamodb get-item --table-name "$TENANT_TABLE" --key "{\"tenant_id\":{\"S\":\"$TENANT_ID\"}}" --output json \
+    | jq -c '(.Item.models.M // {}) | with_entries(.value = .value.S)')
+  openclaw plugins install "npm:@openclaw/slack@2026.11.35"
+  openclaw plugins install "npm:@openclaw/amazon-bedrock-provider@2026.11.35"
+  rm -f "$state/openclaw.json"
+  node /usr/local/lib/openclaw-render.mjs "$seed/openclaw.$SERVICE_ROLE.json" "$state/openclaw.json" "$overrides"
+  touch "$state/.seeded"
+fi
+rm -rf "$seed"
+
+if [ -n "${GITHUB_TOKEN:-}" ]; then
+  git config --global credential.https://github.com.helper '!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f'
+fi
+
+exec node /app/docker-entrypoint.mjs "$@"

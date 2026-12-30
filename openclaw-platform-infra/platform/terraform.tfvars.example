@@ -1,0 +1,9 @@
+owner_slack_user_id = "U0000000000"
+slack_channel_ids = {
+  hq        = "C0000000001"
+  pm        = "C0000000002"
+  dev       = "C0000000003"
+  marketing = "C0000000004"
+  seo       = "C0000000005"
+}
+tailnet_domain = "tail0000.ts.net"

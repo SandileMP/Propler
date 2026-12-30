@@ -1,0 +1,112 @@
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "loopback",
+    "port": 18789,
+    "auth": {
+      "mode": "token",
+      "token": {
+        "source": "env",
+        "provider": "default",
+        "id": "OPENCLAW_GATEWAY_TOKEN"
+      }
+    }
+  },
+  "discovery": {
+    "mdns": {
+      "mode": "off"
+    }
+  },
+  "session": {
+    "dmScope": "per-channel-peer"
+  },
+  "plugins": {
+    "entries": {
+      "amazon-bedrock": {
+        "enabled": true,
+        "config": {
+          "discovery": {
+            "enabled": true,
+            "region": "af-south-1"
+          }
+        }
+      },
+      "slack": {
+        "enabled": true
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "amazon-bedrock/global.anthropic.claude-haiku-5-5"
+      },
+      "contextPruning": {
+        "mode": "cache-ttl"
+      },
+      "compaction": {
+        "mode": "safeguard"
+      },
+      "sandbox": {
+        "mode": "off"
+      }
+    },
+    "entries": {
+      "web-builder": {
+        "workspace": "/home/node/.openclaw/workspace-web-builder",
+        "agentDir": "/home/node/.openclaw/agents/web-builder/agent",
+        "model": {
+          "primary": "amazon-bedrock/global.anthropic.claude-sonnet-5-6"
+        },
+        "tools": {
+          "exec": {
+            "mode": "ask"
+          }
+        }
+      }
+    }
+  },
+  "tools": {
+    "agentToAgent": {
+      "enabled": false
+    }
+  },
+  "channels": {
+    "slack": {
+      "enabled": true,
+      "mode": "socket",
+      "botToken": {
+        "source": "env",
+        "provider": "default",
+        "id": "SLACK_BOT_TOKEN"
+      },
+      "appToken": {
+        "source": "env",
+        "provider": "default",
+        "id": "SLACK_APP_TOKEN"
+      },
+      "dmPolicy": "allowlist",
+      "allowFrom": [
+        "__OWNER_SLACK_ID__"
+      ],
+      "groupPolicy": "allowlist",
+      "channels": {
+        "__CH_DEV__": {
+          "enabled": true,
+          "requireMention": false,
+          "users": [
+            "__OWNER_SLACK_ID__"
+          ]
+        }
+      }
+    }
+  },
+  "bindings": [
+    {
+      "agentId": "web-builder",
+      "match": {
+        "channel": "slack"
+      }
+    }
+  ]
+}

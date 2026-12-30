@@ -1,0 +1,11 @@
+--- a/infra/propler-infra/app.tf
++++ b/infra/propler-infra/app.tf
+@@ resource "aws_route53_record" "ses_spf" {
+   type    = "TXT"
+   ttl     = 300
+-  records = ["v=spf1 include:amazonses.com ~all"]
++  records = [
++    "v=spf1 include:amazonses.com ~all",
++    "google-site-verification=bjKNZmr3b6eLO_vAgLy3wU5bJxG3MZ02UclOkrmac4E",
++  ]
+ }
