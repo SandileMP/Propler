@@ -16,8 +16,8 @@ resource "aws_cloudwatch_log_group" "this" {
 locals {
   image = "${aws_ecr_repository.runtime.repository_url}:${var.image_tag}"
   secrets = {
-    hq      = ["SLACK_BOT_TOKEN", "SLACK_APP_TOKEN", "OPENCLAW_GATEWAY_TOKEN"]
-    builder = ["SLACK_BOT_TOKEN", "SLACK_APP_TOKEN", "OPENCLAW_GATEWAY_TOKEN", "GITHUB_TOKEN"]
+    hq      = ["OPENCLAW_GATEWAY_TOKEN"]
+    builder = ["OPENCLAW_GATEWAY_TOKEN", "GITHUB_TOKEN"]
   }
   size = { hq = var.hq_size, builder = var.builder_size }
   volumes = {
@@ -32,12 +32,8 @@ locals {
       BLUEPRINT_BUCKET  = aws_s3_bucket.this["blueprints"].id
       BACKUP_BUCKET     = aws_s3_bucket.this["backups"].id
       TENANT_TABLE      = aws_dynamodb_table.tenants.name
-      OWNER_SLACK_ID    = var.owner_slack_user_id
-      CH_HQ             = var.slack_channel_ids["hq"]
-      CH_PM             = var.slack_channel_ids["pm"]
-      CH_DEV            = var.slack_channel_ids["dev"]
-      CH_MARKETING      = var.slack_channel_ids["marketing"]
-      CH_SEO            = var.slack_channel_ids["seo"]
+      OWNER_WHATSAPP    = var.owner_whatsapp_number
+      WHATSAPP_GROUPS   = jsonencode(var.whatsapp_group_ids)
       CONTROL_UI_ORIGIN = "https://openclaw-propler.${var.tailnet_domain}"
       READONLY_ROLE_ARN = aws_iam_role.readonly_ops.arn
       DEPLOY_ROLE_ARN   = s == "builder" ? aws_iam_role.deploy.arn : ""

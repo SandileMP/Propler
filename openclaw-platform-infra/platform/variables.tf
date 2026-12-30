@@ -1,18 +1,20 @@
-variable "owner_slack_user_id" {
-  description = "The only Slack user allowed to talk to the agents (U...)."
+variable "owner_whatsapp_number" {
+  description = "Your WhatsApp number in E.164 form (+27...). The only sender the agents obey."
   type        = string
   validation {
-    condition     = can(regex("^U[A-Z0-9]{6,}$", var.owner_slack_user_id))
-    error_message = "Use a Slack member ID, which starts with U."
+    condition     = can(regex("^\\+[1-9][0-9]{7,14}$", var.owner_whatsapp_number))
+    error_message = "Use E.164, for example +27821234567."
   }
 }
 
-variable "slack_channel_ids" {
-  description = "Slack channel IDs (C...), keyed hq, pm, dev, marketing, seo."
+variable "whatsapp_group_ids" {
+  description = "Group IDs (...@g.us) keyed hq, pm, dev, marketing, seo. Groups stay closed until listed."
   type        = map(string)
+  default     = {}
   validation {
-    condition     = length(setsubtract(["hq", "pm", "dev", "marketing", "seo"], keys(var.slack_channel_ids))) == 0
-    error_message = "Provide hq, pm, dev, marketing and seo."
+    condition = alltrue([for k, v in var.whatsapp_group_ids :
+    contains(["hq", "pm", "dev", "marketing", "seo"], k) && endswith(v, "@g.us")])
+    error_message = "Keys are hq, pm, dev, marketing, seo and every value ends in @g.us."
   }
 }
 
@@ -29,7 +31,7 @@ variable "enable_tailscale" {
 variable "image_tag" {
   description = "Tag pushed to the openclaw-runtime ECR repository."
   type        = string
-  default     = "2026.11.35-1"
+  default     = "2026.11.35-2"
 }
 
 # Both services start at 0. Raise after the image is pushed and the secrets exist.

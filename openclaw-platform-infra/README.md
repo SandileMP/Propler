@@ -23,8 +23,20 @@
 
 ## You need
 
-- Two Slack apps with Socket Mode (hq and builder). One app cannot be shared: Slack would split events between the two.
-- A Slack member ID and five channel IDs. A Tailscale auth key and tailnet name.
+- A Tailscale auth key and tailnet name, and your WhatsApp number.
+
+## WhatsApp (personal number)
+
+1. Create the groups hq, pm, dev, marketing and seo with only yourself in them.
+2. In each container (ECS Exec): `openclaw channels login --channel whatsapp`, then scan the QR under
+   WhatsApp > Linked devices. Each service is its own linked device.
+3. In the hq container: `openclaw directory groups list --channel whatsapp`.
+4. Put the IDs in `whatsapp_group_ids`, apply, and the services restart with those groups open.
+
+Private chats are disabled. No group is admitted unless listed. Agents have no `message` tool.
+The servers still hold your linked-device session, which can read your chats: unlink the devices in
+WhatsApp to cut them off. The library is unofficial and WhatsApp can ban a number that uses it.
+An idle linked device may be logged out after about two weeks, so the builder may need relinking.
 
 ## Not built
 
@@ -35,5 +47,5 @@
 ## Limits to know
 
 - Inside `hq`, agents share one container. Per-agent tool and workspace rules are configuration, not isolation.
-  `company-reg` can run shell commands, which can see the Slack and gateway tokens.
+  `company-reg` can run shell commands, which can see the gateway token and the WhatsApp session.
 - "Only company-reg writes DECISIONS.md" is an instruction. The builder is technically read-only; other hq agents are not.

@@ -1,9 +1,4 @@
-owner_slack_user_id = "U0000000000"
-slack_channel_ids = {
-  hq        = "C0000000001"
-  pm        = "C0000000002"
-  dev       = "C0000000003"
-  marketing = "C0000000004"
-  seo       = "C0000000005"
-}
-tailnet_domain = "tail0000.ts.net"
+owner_whatsapp_number = "+27000000000"
+tailnet_domain        = "tail0000.ts.net"
+# Fill in after linking WhatsApp:
+# whatsapp_group_ids = { hq = "1203630000000@g.us", pm = "...", dev = "...", marketing = "...", seo = "..." }

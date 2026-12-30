@@ -30,13 +30,16 @@ done
 if [ ! -f "$state/.seeded" ]; then
   overrides=$(aws dynamodb get-item --table-name "$TENANT_TABLE" --key "{\"tenant_id\":{\"S\":\"$TENANT_ID\"}}" --output json \
     | jq -c '(.Item.models.M // {}) | with_entries(.value = .value.S)')
-  openclaw plugins install "npm:@openclaw/slack@2026.11.35"
+  openclaw plugins install "npm:@openclaw/whatsapp@2026.11.35"
   openclaw plugins install "npm:@openclaw/amazon-bedrock-provider@2026.11.35"
   rm -f "$state/openclaw.json"
   node /usr/local/lib/openclaw-render.mjs "$seed/openclaw.$SERVICE_ROLE.json" "$state/openclaw.json" "$overrides"
   touch "$state/.seeded"
 fi
 rm -rf "$seed"
+
+# Every boot: who may talk to the agents, and in which groups.
+node /usr/local/lib/openclaw-channel.mjs "$state/openclaw.json"
 
 if [ -n "${GITHUB_TOKEN:-}" ]; then
   git config --global credential.https://github.com.helper '!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f'

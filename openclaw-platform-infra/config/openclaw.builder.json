@@ -31,7 +31,7 @@
           }
         }
       },
-      "slack": {
+      "whatsapp": {
         "enabled": true
       }
     }
@@ -69,44 +69,35 @@
   "tools": {
     "agentToAgent": {
       "enabled": false
-    }
+    },
+    "deny": [
+      "message"
+    ]
   },
   "channels": {
-    "slack": {
+    "whatsapp": {
       "enabled": true,
-      "mode": "socket",
-      "botToken": {
-        "source": "env",
-        "provider": "default",
-        "id": "SLACK_BOT_TOKEN"
-      },
-      "appToken": {
-        "source": "env",
-        "provider": "default",
-        "id": "SLACK_APP_TOKEN"
-      },
-      "dmPolicy": "allowlist",
-      "allowFrom": [
-        "__OWNER_SLACK_ID__"
-      ],
-      "groupPolicy": "allowlist",
-      "channels": {
-        "__CH_DEV__": {
-          "enabled": true,
-          "requireMention": false,
-          "users": [
-            "__OWNER_SLACK_ID__"
-          ]
-        }
+      "dmPolicy": "disabled",
+      "groupPolicy": "disabled",
+      "selfChatMode": true,
+      "sendReadReceipts": false,
+      "configWrites": false,
+      "responsePrefix": "[propler]",
+      "actions": {
+        "polls": false
       }
     }
   },
-  "bindings": [
-    {
-      "agentId": "web-builder",
-      "match": {
-        "channel": "slack"
-      }
+  "bindings": [],
+  "messages": {
+    "groupChat": {
+      "visibleReplies": "automatic"
     }
-  ]
+  },
+  "approvals": {
+    "exec": {
+      "enabled": true,
+      "mode": "session"
+    }
+  }
 }

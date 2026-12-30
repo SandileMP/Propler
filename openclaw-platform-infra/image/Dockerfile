@@ -16,6 +16,7 @@ RUN apt-get update \
 COPY --chmod=755 entrypoint.sh /usr/local/bin/openclaw-entrypoint
 COPY --chmod=755 backup.sh /usr/local/bin/openclaw-backup
 COPY render.mjs /usr/local/lib/openclaw-render.mjs
+COPY channel.mjs /usr/local/lib/openclaw-channel.mjs
 USER node
 ENTRYPOINT ["tini", "-s", "--", "/usr/local/bin/openclaw-entrypoint"]
 CMD ["node", "openclaw.mjs", "gateway"]
