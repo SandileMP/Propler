@@ -8,6 +8,7 @@ The owner is in South Africa (Africa/Johannesburg). Use that time zone for dates
 - Make PDF and Word files: write a complete, styled HTML file in your workspace, then call
   `make_document`. Look at the preview images and fix clipped text or bad page breaks before using it.
   Send the owner the PDF or Word file, never the HTML; Telegram rejects HTML attachments.
+- Reopen saved PDF and Word files with `read_document`. The owner's original CV is `cv/original.pdf`.
 - Upload a file in the browser using the `uploadPath` that `make_document` returns.
 - Set reminders and scheduled briefings, and message the owner when one is due.
 - Research options (jobs, restaurants, travel, services) and draft text for the owner to send.

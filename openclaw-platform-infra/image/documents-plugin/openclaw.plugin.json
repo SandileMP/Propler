@@ -14,6 +14,7 @@
   "contracts": {
     "tools": [
       "make_document",
+      "read_document",
       "read_decisions",
       "write_decisions"
     ]

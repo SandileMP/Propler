@@ -9,7 +9,7 @@ const PRIVATE = new Set(["gmail_search", "gmail_read", "calendar_events"]);
 // All that may run after private data has been read in the same turn. The last row only
 // dispatches other tools, which are checked again under their own names.
 const LOCAL = new Set([
-  ...PRIVATE, "read", "write", "edit", "make_document", "pdf", "image", "memory_search", "memory_get",
+  ...PRIVATE, "read", "write", "edit", "make_document", "read_document", "pdf", "image", "memory_search", "memory_get",
   "dispatch_action", "tool_search", "tool_describe",
 ]);
 const SECURITY =

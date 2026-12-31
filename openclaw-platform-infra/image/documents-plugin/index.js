@@ -9,6 +9,7 @@ import { defineToolPlugin } from "openclaw/plugin-sdk/tool-plugin";
 
 const run = promisify(execFile);
 const UPLOADS = "/tmp/openclaw/uploads"; // The only folder the browser tool may upload from.
+const INBOUND = "/home/node/.openclaw/media/inbound"; // Files sent in Telegram.
 const DECISIONS = "/home/node/.openclaw/shared/DECISIONS.md";
 const MAX_HTML = 5 * 1024 * 1024;
 
@@ -82,6 +83,29 @@ async function htmlToPdf(html, output) {
   }
 }
 
+const readParameters = {
+  type: "object",
+  additionalProperties: false,
+  required: ["path"],
+  properties: { path: { type: "string", description: "Workspace path of a .pdf or .docx file." } },
+};
+const readDescription =
+  "Read the text of a saved PDF or Word file in your workspace. The personal assistant may also give the " +
+  "full path of a file the owner sent it earlier (under media/inbound).";
+
+async function extract(workspace, agentId, file) {
+  const root = agentId === "assistant" && path.resolve(workspace, file).startsWith(`${INBOUND}/`) ? INBOUND : workspace;
+  const from = await inWorkspace(root, file);
+  const kind = path.extname(from).toLowerCase();
+  const limits = { timeout: 60_000, maxBuffer: 20 * 1024 * 1024 };
+  let text;
+  if (kind === ".pdf") text = (await run("pdftotext", ["-layout", from, "-"], limits)).stdout;
+  else if (kind === ".docx") text = (await run("pandoc", ["--sandbox", "-f", "docx", "-t", "plain", from], limits)).stdout;
+  else throw new Error("Only .pdf and .docx files can be read.");
+  if (!text.trim()) throw new Error("No text found. It may be a scan.");
+  return { text: text.slice(0, 40_000), truncated: text.length > 40_000 };
+}
+
 async function convert(workspace, { source, output }) {
   const from = await inWorkspace(workspace, source);
   const to = await inWorkspace(workspace, output);
@@ -141,6 +165,27 @@ export default defineToolPlugin({
           async execute(_id, params) {
             const details = await convert(workspace, params);
             return { content: [{ type: "text", text: JSON.stringify(details, null, 2) }], details };
+          },
+        };
+      },
+    }),
+    tool({
+      name: "read_document",
+      label: "Read document",
+      description: readDescription,
+      parameters: readParameters,
+      workspaceAccess: "execute",
+      factory({ toolContext }) {
+        const { workspaceDir, agentId } = toolContext;
+        if (!workspaceDir) return null;
+        return {
+          name: "read_document",
+          label: "Read document",
+          description: readDescription,
+          parameters: readParameters,
+          async execute(_id, params) {
+            const details = await extract(workspaceDir, agentId, params.path);
+            return { content: [{ type: "text", text: details.text }], details };
           },
         };
       },
