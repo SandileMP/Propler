@@ -5,7 +5,7 @@
 
 ## Shape
 
-- `hq` service: company-reg, pm, marketing, seo, plus a Tailscale sidecar and a daily backup container.
+- `hq` service (EC2): company-reg, pm, marketing, seo, and a daily backup container. Tailscale is off.
 - `builder` service: web-builder only, with its own task role and volume. Start it when needed.
   It is the only task that can assume `propler-web-builder-deploy-role`.
 - `social` has a `SOUL.md` and no agent.
@@ -44,11 +44,12 @@ You can also message any bot privately. Only your user ID can command them; bots
 - Multi-tenant ingress (ALB, CloudFront, Cognito). Resource names carry the tenant, but there is no toggle.
 - The SES DKIM watch cron.
 
-## Known problem: state on EFS
+## Where state lives
 
-OpenClaw asks for local disk; its state is SQLite and EFS is NFS. On Fargate the first boot's repair pass
-did not finish, so the service starts the gateway directly, and startup still took about 16 minutes with a
-model-catalog worker timing out. Move the state to local disk before relying on it.
+`hq` runs on one `t4g.medium` with its own encrypted gp3 disk (`/data`), backed up daily. OpenClaw's state is
+SQLite and needs a local disk; on EFS a start took about 16 minutes. `builder` still uses Fargate and EFS,
+so it has the same problem and reads an EFS copy of `shared/DECISIONS.md` that `hq` no longer writes.
+Move it to the server before using it.
 
 ## Limits to know
 

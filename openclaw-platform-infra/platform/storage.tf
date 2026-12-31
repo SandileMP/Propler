@@ -79,7 +79,7 @@ resource "aws_backup_selection" "efs" {
   name         = "efs"
   plan_id      = aws_backup_plan.this.id
   iam_role_arn = aws_iam_role.backup.arn
-  resources    = [aws_efs_file_system.this.arn]
+  resources    = [aws_efs_file_system.this.arn, aws_ebs_volume.data.arn]
 }
 
 resource "aws_dynamodb_table" "tenants" {

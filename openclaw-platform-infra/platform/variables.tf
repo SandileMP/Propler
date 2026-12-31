@@ -49,7 +49,7 @@ variable "builder_desired_count" {
 
 variable "hq_size" {
   type    = object({ cpu = number, memory = number })
-  default = { cpu = 1024, memory = 4096 }
+  default = { cpu = 2048, memory = 3584 }
 }
 
 variable "builder_size" {
@@ -65,4 +65,9 @@ variable "alert_email" {
 variable "monthly_budget_usd" {
   type    = number
   default = 150
+}
+
+variable "host_instance_type" {
+  type    = string
+  default = "t4g.medium"
 }

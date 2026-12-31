@@ -54,7 +54,7 @@ locals {
     essential = true
     # Wrapped in a shell so the upstream entrypoint skips its "doctor" repair pass,
     # which did not finish on EFS. Fresh state needs no repair; run it by hand on upgrades.
-    command          = ["sh", "-c", "exec node /app/openclaw.mjs gateway"]
+    command          = s == "builder" ? ["sh", "-c", "exec node /app/openclaw.mjs gateway"] : ["node", "openclaw.mjs", "gateway"]
     environment      = local.common_env[s]
     secrets          = [for n in local.secrets[s] : { name = n, valueFrom = "${local.ssm}/${s}/${n}" }]
     linuxParameters  = { initProcessEnabled = true }
@@ -112,8 +112,8 @@ locals {
 resource "aws_ecs_task_definition" "this" {
   for_each                 = local.services
   family                   = each.key == "hq" ? "openclaw-tenant-propler" : "openclaw-tenant-propler-builder"
-  requires_compatibilities = ["FARGATE"]
-  network_mode             = "awsvpc"
+  requires_compatibilities = [each.key == "hq" ? "EC2" : "FARGATE"]
+  network_mode             = each.key == "hq" ? "bridge" : "awsvpc"
   cpu                      = local.size[each.key].cpu
   memory                   = local.size[each.key].memory
   execution_role_arn       = aws_iam_role.execution.arn
@@ -122,15 +122,27 @@ resource "aws_ecs_task_definition" "this" {
     cpu_architecture        = "ARM64"
     operating_system_family = "LINUX"
   }
-  ephemeral_storage { size_in_gib = 40 }
+  dynamic "ephemeral_storage" {
+    for_each = each.key == "builder" ? [1] : []
+    content { size_in_gib = 40 }
+  }
 
   container_definitions = jsonencode(concat(
     [local.openclaw[each.key], local.backup[each.key]],
     [for t in [local.tailscale] : t if each.key == "hq" && var.enable_tailscale],
   ))
 
+  # hq uses folders on the server's own disk; builder still uses EFS.
   dynamic "volume" {
-    for_each = local.volumes[each.key]
+    for_each = each.key == "hq" ? local.volumes["hq"] : []
+    content {
+      name      = volume.value
+      host_path = "/data/${volume.value}"
+    }
+  }
+
+  dynamic "volume" {
+    for_each = each.key == "builder" ? local.volumes["builder"] : []
     content {
       name = volume.value
       efs_volume_configuration {
@@ -151,8 +163,8 @@ resource "aws_ecs_service" "this" {
   cluster                = aws_ecs_cluster.this.id
   task_definition        = aws_ecs_task_definition.this[each.key].arn
   desired_count          = each.key == "hq" ? var.hq_desired_count : var.builder_desired_count
-  launch_type            = "FARGATE"
-  platform_version       = "1.4.0"
+  launch_type            = each.key == "hq" ? "EC2" : "FARGATE"
+  platform_version       = each.key == "hq" ? null : "1.4.0"
   enable_execute_command = true
   propagate_tags         = "SERVICE"
 
@@ -165,11 +177,14 @@ resource "aws_ecs_service" "this" {
     rollback = false
   }
 
-  network_configuration {
-    subnets          = aws_subnet.public[*].id
-    security_groups  = [aws_security_group.task.id]
-    assign_public_ip = true
+  dynamic "network_configuration" {
+    for_each = each.key == "builder" ? [1] : []
+    content {
+      subnets          = aws_subnet.public[*].id
+      security_groups  = [aws_security_group.task.id]
+      assign_public_ip = true
+    }
   }
 
-  depends_on = [aws_efs_mount_target.this, aws_iam_role_policy.task, aws_iam_role_policy.execution]
+  depends_on = [aws_volume_attachment.data, aws_efs_mount_target.this, aws_iam_role_policy.task, aws_iam_role_policy.execution]
 }
