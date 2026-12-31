@@ -16,7 +16,10 @@ resource "aws_cloudwatch_log_group" "this" {
 locals {
   image = "${aws_ecr_repository.runtime.repository_url}:${var.image_tag}"
   secrets = {
-    hq      = ["OPENCLAW_GATEWAY_TOKEN", "TELEGRAM_BOT_TOKEN_LEAD", "TELEGRAM_BOT_TOKEN_PM", "TELEGRAM_BOT_TOKEN_MARKETING", "TELEGRAM_BOT_TOKEN_SEO"]
+    hq = concat(
+      ["OPENCLAW_GATEWAY_TOKEN", "TELEGRAM_BOT_TOKEN_LEAD", "TELEGRAM_BOT_TOKEN_PM", "TELEGRAM_BOT_TOKEN_MARKETING", "TELEGRAM_BOT_TOKEN_SEO"],
+      local.assistant_enabled ? ["TELEGRAM_BOT_TOKEN_ASSISTANT"] : [],
+    )
     builder = ["OPENCLAW_GATEWAY_TOKEN", "GITHUB_TOKEN", "TELEGRAM_BOT_TOKEN_DEV"]
   }
   size = { hq = var.hq_size, builder = var.builder_size }

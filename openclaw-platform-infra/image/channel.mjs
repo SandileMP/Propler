@@ -21,4 +21,27 @@ if (owner) {
 }
 if (openGroup) tg.groups = { [group]: { requireMention: true } };
 else delete tg.groups;
+// The personal assistant exists only once its bot token does. It is added here, on every
+// boot, because openclaw.json itself is rendered only once.
+if (process.env.TELEGRAM_BOT_TOKEN_ASSISTANT) {
+  config.agents.entries.assistant ??= {
+    workspace: "/home/node/.openclaw/workspace-assistant",
+    agentDir: "/home/node/.openclaw/agents/assistant/agent",
+    model: { primary: "amazon-bedrock/global.anthropic.claude-sonnet-5-6" },
+    // No shell: it reads untrusted web pages. Not part of agent-to-agent.
+    tools: { deny: ["exec", "process"] },
+    identity: { name: "assistant" },
+  };
+  tg.accounts.assistant = {
+    botToken: { source: "env", provider: "default", id: "TELEGRAM_BOT_TOKEN_ASSISTANT" },
+    groupPolicy: "disabled",
+  };
+  if (!config.bindings.some((b) => b.agentId === "assistant")) {
+    config.bindings.push({ agentId: "assistant", match: { channel: "telegram", accountId: "assistant" } });
+  }
+  config.browser = { headless: true, noSandbox: true, ...config.browser };
+  if (process.env.WEB_SEARCH_PROVIDER) {
+    config.tools.web = { ...config.tools.web, search: { provider: process.env.WEB_SEARCH_PROVIDER } };
+  }
+}
 writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });

@@ -18,7 +18,7 @@ aws s3 cp --only-show-errors --recursive "s3://$BLUEPRINT_BUCKET/$TENANT_ID/v1/"
 if [ "$SERVICE_ROLE" = builder ]; then
   agents="web-builder"
 else
-  agents="company-reg pm marketing seo social"
+  agents="company-reg pm marketing seo social assistant"
   [ -f "$state/shared/DECISIONS.md" ] || cp "$seed/DECISIONS.md" "$state/shared/DECISIONS.md"
 fi
 for agent in $agents; do
@@ -36,6 +36,14 @@ if [ ! -f "$state/.seeded" ]; then
   touch "$state/.seeded"
 fi
 rm -rf "$seed"
+
+# Key-free web search for the assistant. A failed install is retried next boot.
+if [ -n "${TELEGRAM_BOT_TOKEN_ASSISTANT:-}" ]; then
+  if [ -f "$state/.search-installed" ] || openclaw plugins install "npm:@openclaw/duckduckgo-plugin@2026.11.35"; then
+    touch "$state/.search-installed"
+    export WEB_SEARCH_PROVIDER=duckduckgo
+  fi
+fi
 
 # Every boot: who may talk to the agents, and in which groups.
 node /usr/local/lib/openclaw-channel.mjs "$state/openclaw.json"

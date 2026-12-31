@@ -39,6 +39,14 @@ Untagged messages go to the lead. Tag another bot to reach it, or several for se
 You can also message any bot privately. Only your user ID can command them; bots are ignored.
 `@dev` answers only while the builder is running; Telegram keeps undelivered messages for 24 hours.
 
+## Personal assistant
+
+A fifth bot, private chat only, with web search (DuckDuckGo, no key) and the browser, no shell, and no
+email or account access. It is added on boot when the String parameter
+`/openclaw/tenants/propler/settings/assistant_enabled` is `true` and
+`hq/TELEGRAM_BOT_TOKEN_ASSISTANT` exists. Its "ask first" rule is an instruction in its SOUL.md, not an
+enforced control. All agents share one container, so this is not a hard wall for private data.
+
 ## Not built
 
 - Google Ads and Search Console MCP servers: no server has been chosen or reviewed yet. GitHub MCP is also not configured.
