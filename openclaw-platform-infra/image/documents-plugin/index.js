@@ -1,7 +1,7 @@
 // Turns an HTML file in the agent's workspace into a PDF or Word document.
 // Exists so that agents without a shell can produce files.
 import { execFile } from "node:child_process";
-import { copyFile, mkdir, readFile, realpath, rm, stat } from "node:fs/promises";
+import { copyFile, mkdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -9,6 +9,7 @@ import { defineToolPlugin } from "openclaw/plugin-sdk/tool-plugin";
 
 const run = promisify(execFile);
 const UPLOADS = "/tmp/openclaw/uploads"; // The only folder the browser tool may upload from.
+const DECISIONS = "/home/node/.openclaw/shared/DECISIONS.md";
 const MAX_HTML = 5 * 1024 * 1024;
 
 const parameters = {
@@ -140,6 +141,46 @@ export default defineToolPlugin({
           async execute(_id, params) {
             const details = await convert(workspace, params);
             return { content: [{ type: "text", text: JSON.stringify(details, null, 2) }], details };
+          },
+        };
+      },
+    }),
+    // Agents are confined to their own folders, so the shared decisions log needs its own door.
+    tool({
+      name: "read_decisions",
+      label: "Read decisions",
+      description: "Read DECISIONS.md, the Propler decisions log shared by the company agents.",
+      parameters: { type: "object", additionalProperties: false, properties: {} },
+      workspaceAccess: false,
+      execute: () => readFile(DECISIONS, "utf8"),
+    }),
+    tool({
+      name: "write_decisions",
+      label: "Write decisions",
+      description: "Replace DECISIONS.md with new full content. Read it first and keep everything still in force.",
+      parameters: {
+        type: "object",
+        additionalProperties: false,
+        required: ["content"],
+        properties: { content: { type: "string", minLength: 1 } },
+      },
+      workspaceAccess: false,
+      factory({ toolContext }) {
+        if (toolContext.agentId !== "company-reg") return null;
+        return {
+          name: "write_decisions",
+          label: "Write decisions",
+          description: "Replace DECISIONS.md with new full content. Read it first and keep everything still in force.",
+          parameters: {
+            type: "object",
+            additionalProperties: false,
+            required: ["content"],
+            properties: { content: { type: "string", minLength: 1 } },
+          },
+          async execute(_id, { content }) {
+            await copyFile(DECISIONS, `${DECISIONS}.previous`);
+            await writeFile(DECISIONS, content);
+            return { content: [{ type: "text", text: "Saved. The old version is in DECISIONS.md.previous." }], details: {} };
           },
         };
       },

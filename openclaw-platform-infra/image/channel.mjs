@@ -21,11 +21,21 @@ if (owner) {
 }
 if (openGroup) tg.groups = { [group]: { requireMention: true } };
 else delete tg.groups;
-// The document tool ships in the image, so its path is refreshed on every boot.
-const documents = "/usr/local/lib/openclaw-documents";
-const paths = config.plugins.load?.paths ?? [];
-config.plugins.load = { ...config.plugins.load, paths: [...new Set([...paths, documents])] };
+// Plugins that ship in the image. Their paths are refreshed on every boot.
+const lib = "/usr/local/lib/openclaw-";
+const google = Boolean(process.env.GOOGLE_REFRESH_TOKEN);
+const others = (config.plugins.load?.paths ?? []).filter((p) => !p.startsWith(lib));
+config.plugins.load = {
+  ...config.plugins.load,
+  paths: [...others, `${lib}documents`, ...(google ? [`${lib}google`] : [])],
+};
 config.plugins.entries.documents = { enabled: true };
+if (google) config.plugins.entries["google-readonly"] = { enabled: true };
+else delete config.plugins.entries["google-readonly"];
+
+// Each agent's file tools stay in its own folder, so none can read another's files or this
+// process's secrets.
+config.tools.fs = { ...config.tools.fs, workspaceOnly: true };
 
 // The personal assistant exists only once its bot token does. It is added here, on every
 // boot, because openclaw.json itself is rendered only once.

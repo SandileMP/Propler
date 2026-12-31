@@ -47,7 +47,16 @@ email or account access. All agents can turn HTML into PDF or Word with the `mak
 `/openclaw/tenants/propler/settings/assistant_enabled` is `true` and
 `hq/TELEGRAM_BOT_TOKEN_ASSISTANT` exists. It submits job applications
 on employer sites without asking, and asks first for anything else. These are instructions in its
-SOUL.md (re-applied on every boot), not enforced controls. All agents share one container, so this is not a hard wall for private data.
+SOUL.md (re-applied on every boot), not enforced controls. Every agent's file tools are confined to its own
+folder. All agents still share one container, so a shell command you approve for the lead could cross that line.
+
+### Gmail and Calendar
+
+`image/google-plugin` gives the assistant alone read-only Gmail and Calendar. It withholds sign-in codes and
+password resets, and blocks web, scheduling and messaging tools for the rest of any turn that read them.
+To connect: create a Google "Desktop app" OAuth client, save `hq/GOOGLE_CLIENT_ID` and
+`hq/GOOGLE_CLIENT_SECRET`, run `scripts/google-connect.mjs`, save its output as `hq/GOOGLE_REFRESH_TOKEN`, set
+the String parameter `settings/google_enabled` to `true`, then apply.
 
 ## Not built
 

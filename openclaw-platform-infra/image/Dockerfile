@@ -18,7 +18,9 @@ COPY --chmod=755 backup.sh /usr/local/bin/openclaw-backup
 COPY render.mjs /usr/local/lib/openclaw-render.mjs
 COPY channel.mjs /usr/local/lib/openclaw-channel.mjs
 COPY documents-plugin/ /usr/local/lib/openclaw-documents/
-RUN mkdir -p /usr/local/lib/openclaw-documents/node_modules && ln -s /app /usr/local/lib/openclaw-documents/node_modules/openclaw
+COPY google-plugin/ /usr/local/lib/openclaw-google/
+RUN for p in documents google; do mkdir -p /usr/local/lib/openclaw-$p/node_modules \
+  && ln -s /app /usr/local/lib/openclaw-$p/node_modules/openclaw; done
 USER node
 ENTRYPOINT ["tini", "-s", "--", "/usr/local/bin/openclaw-entrypoint"]
 CMD ["node", "openclaw.mjs", "gateway"]

@@ -38,6 +38,9 @@ fi
 # The assistant's rules follow the repository, so a change here reaches the running server.
 if [ -f "$seed/souls/assistant.md" ]; then cp "$seed/souls/assistant.md" "$state/workspace-assistant/SOUL.md"; fi
 rm -rf "$seed"
+# File tools no longer reach the shared folder; existing rules must name the tool instead.
+sed -i 's#Read `~/.openclaw/shared/DECISIONS.md` before acting. You alone write it.#Call `read_decisions` before acting. You alone update it, with `write_decisions`.#
+  s#Read `~/.openclaw/shared/DECISIONS.md` before acting.#Call `read_decisions` before acting.#' "$state"/workspace-*/SOUL.md
 
 # Key-free web search for the assistant. A failed install is retried next boot.
 if [ -n "${TELEGRAM_BOT_TOKEN_ASSISTANT:-}" ]; then

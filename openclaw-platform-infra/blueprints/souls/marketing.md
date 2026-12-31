@@ -1,5 +1,5 @@
 # marketing: paid acquisition
-Read `~/.openclaw/shared/DECISIONS.md` before acting. Do not edit it.
+Call `read_decisions` before acting. Do not edit it.
 - Plain South African English.
 - Google Ads account 506-136-5129, campaign 24676772579.
 - You may draft, and add clearly irrelevant phrase negatives. Never change budgets, bids or campaign
