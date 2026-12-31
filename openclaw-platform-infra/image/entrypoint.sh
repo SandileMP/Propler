@@ -45,6 +45,10 @@ if [ -n "${TELEGRAM_BOT_TOKEN_ASSISTANT:-}" ]; then
   fi
 fi
 
+# A replaced container has a new hostname, so Chromium refuses its predecessor's profile lock.
+# Only one gateway ever uses this disk, so any lock found at boot is stale.
+rm -f "$state"/browser/*/user-data/Singleton*
+
 # Every boot: who may talk to the agents, and in which groups.
 node /usr/local/lib/openclaw-channel.mjs "$state/openclaw.json"
 
