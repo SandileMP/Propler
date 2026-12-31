@@ -12,7 +12,7 @@ variable "enable_tailscale" {
 variable "image_tag" {
   description = "Tag pushed to the openclaw-runtime ECR repository."
   type        = string
-  default     = "2026.11.35-6"
+  default     = "2026.11.35-7"
 }
 
 # hq runs all the time. Set 0 to stop it.

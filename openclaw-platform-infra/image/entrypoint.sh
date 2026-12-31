@@ -35,6 +35,8 @@ if [ ! -f "$state/.seeded" ]; then
   node /usr/local/lib/openclaw-render.mjs "$seed/openclaw.$SERVICE_ROLE.json" "$state/openclaw.json" "$overrides"
   touch "$state/.seeded"
 fi
+# The assistant's rules follow the repository, so a change here reaches the running server.
+if [ -f "$seed/souls/assistant.md" ]; then cp "$seed/souls/assistant.md" "$state/workspace-assistant/SOUL.md"; fi
 rm -rf "$seed"
 
 # Key-free web search for the assistant. A failed install is retried next boot.
