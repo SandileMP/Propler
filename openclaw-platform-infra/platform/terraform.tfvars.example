@@ -1,4 +1,2 @@
 tailnet_domain = "tail0000.ts.net"
 # Fill in once the bots are running:
-# owner_telegram_id = "123456789"
-# telegram_group_id = "-1001234567890"

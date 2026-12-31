@@ -32,7 +32,8 @@
 3. Save each token as `TELEGRAM_BOT_TOKEN_<NAME>` (`scripts/put-secrets.sh` or Parameter Store).
 4. Create a group and add all five bots.
 5. Once running, message the lead bot privately. It replies with your numeric user ID.
-   Set `owner_telegram_id` and `telegram_group_id`, then apply.
+   Save it, and the group's ID, as String parameters under `/openclaw/tenants/propler/settings/`
+   (`owner_telegram_id`, `telegram_group_id`), then apply.
 
 Untagged messages go to the lead. Tag another bot to reach it, or several for several answers.
 You can also message any bot privately. Only your user ID can command them; bots are ignored.

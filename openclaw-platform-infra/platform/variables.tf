@@ -1,23 +1,3 @@
-variable "owner_telegram_id" {
-  description = "Your numeric Telegram user ID. Empty means no one can command the agents yet."
-  type        = string
-  default     = ""
-  validation {
-    condition     = can(regex("^[0-9]*$", var.owner_telegram_id))
-    error_message = "Use the numeric user ID, not a username or phone number."
-  }
-}
-
-variable "telegram_group_id" {
-  description = "ID (-100...) of the group the bots share. Empty keeps all groups closed."
-  type        = string
-  default     = ""
-  validation {
-    condition     = can(regex("^(-[0-9]+)?$", var.telegram_group_id))
-    error_message = "A Telegram group ID is a negative number."
-  }
-}
-
 variable "tailnet_domain" {
   description = "Tailnet DNS name, for example tail1234.ts.net."
   type        = string
