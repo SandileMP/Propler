@@ -5,7 +5,7 @@ USER root
 ARG TERRAFORM_VERSION=1.14.3
 ARG TERRAFORM_SHA256=fb5b004070e5e438214a74ddca321c22246f799e5cbe1ee9df582528e953f8cc
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl git jq unzip \
+  && apt-get install -y --no-install-recommends ca-certificates curl git jq pandoc poppler-utils unzip \
   && curl -fsSLo /tmp/tf.zip "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_arm64.zip" \
   && echo "${TERRAFORM_SHA256}  /tmp/tf.zip" | sha256sum -c - \
   && unzip -q /tmp/tf.zip terraform -d /usr/local/bin \
@@ -17,6 +17,8 @@ COPY --chmod=755 entrypoint.sh /usr/local/bin/openclaw-entrypoint
 COPY --chmod=755 backup.sh /usr/local/bin/openclaw-backup
 COPY render.mjs /usr/local/lib/openclaw-render.mjs
 COPY channel.mjs /usr/local/lib/openclaw-channel.mjs
+COPY documents-plugin/ /usr/local/lib/openclaw-documents/
+RUN mkdir -p /usr/local/lib/openclaw-documents/node_modules && ln -s /app /usr/local/lib/openclaw-documents/node_modules/openclaw
 USER node
 ENTRYPOINT ["tini", "-s", "--", "/usr/local/bin/openclaw-entrypoint"]
 CMD ["node", "openclaw.mjs", "gateway"]

@@ -1,6 +1,6 @@
 # Builds the ARM64 image inside the account: aws codebuild start-build --project-name openclaw-image
 resource "aws_s3_object" "image_context" {
-  for_each    = fileset("${path.module}/../image", "*")
+  for_each    = fileset("${path.module}/../image", "**")
   bucket      = aws_s3_bucket.this["blueprints"].id
   key         = "build/image/${each.value}"
   source      = "${path.module}/../image/${each.value}"

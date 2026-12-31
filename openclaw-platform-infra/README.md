@@ -42,7 +42,8 @@ You can also message any bot privately. Only your user ID can command them; bots
 ## Personal assistant
 
 A fifth bot, private chat only, with web search (DuckDuckGo, no key) and the browser, no shell, and no
-email or account access. It is added on boot when the String parameter
+email or account access. All agents can turn HTML into PDF or Word with the `make_document` tool
+(`image/documents-plugin`). The assistant is added on boot when the String parameter
 `/openclaw/tenants/propler/settings/assistant_enabled` is `true` and
 `hq/TELEGRAM_BOT_TOKEN_ASSISTANT` exists. It submits job applications
 on employer sites without asking, and asks first for anything else. These are instructions in its

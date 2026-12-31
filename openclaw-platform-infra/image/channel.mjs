@@ -21,6 +21,12 @@ if (owner) {
 }
 if (openGroup) tg.groups = { [group]: { requireMention: true } };
 else delete tg.groups;
+// The document tool ships in the image, so its path is refreshed on every boot.
+const documents = "/usr/local/lib/openclaw-documents";
+const paths = config.plugins.load?.paths ?? [];
+config.plugins.load = { ...config.plugins.load, paths: [...new Set([...paths, documents])] };
+config.plugins.entries.documents = { enabled: true };
+
 // The personal assistant exists only once its bot token does. It is added here, on every
 // boot, because openclaw.json itself is rendered only once.
 if (process.env.TELEGRAM_BOT_TOKEN_ASSISTANT) {
