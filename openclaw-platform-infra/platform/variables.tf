@@ -24,8 +24,9 @@ variable "tailnet_domain" {
 }
 
 variable "enable_tailscale" {
-  type    = bool
-  default = true
+  description = "Private web dashboard. Needs hq/TS_AUTHKEY and a real tailnet_domain."
+  type        = bool
+  default     = false
 }
 
 variable "image_tag" {
@@ -34,10 +35,10 @@ variable "image_tag" {
   default     = "2026.11.35-4"
 }
 
-# Both services start at 0. Raise after the image is pushed and the secrets exist.
+# hq runs all the time. Set 0 to stop it.
 variable "hq_desired_count" {
   type    = number
-  default = 0
+  default = 1
 }
 
 variable "builder_desired_count" {

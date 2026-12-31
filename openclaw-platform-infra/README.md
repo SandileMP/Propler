@@ -44,6 +44,12 @@ You can also message any bot privately. Only your user ID can command them; bots
 - Multi-tenant ingress (ALB, CloudFront, Cognito). Resource names carry the tenant, but there is no toggle.
 - The SES DKIM watch cron.
 
+## Known problem: state on EFS
+
+OpenClaw asks for local disk; its state is SQLite and EFS is NFS. On Fargate the first boot's repair pass
+did not finish, so the service starts the gateway directly, and startup still took about 16 minutes with a
+model-catalog worker timing out. Move the state to local disk before relying on it.
+
 ## Limits to know
 
 - Inside `hq`, agents share one container. Per-agent tool and workspace rules are configuration, not isolation.

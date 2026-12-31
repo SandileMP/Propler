@@ -49,9 +49,12 @@ locals {
   } }
 
   openclaw = { for s in local.services : s => {
-    name             = "openclaw"
-    image            = local.image
-    essential        = true
+    name      = "openclaw"
+    image     = local.image
+    essential = true
+    # Wrapped in a shell so the upstream entrypoint skips its "doctor" repair pass,
+    # which did not finish on EFS. Fresh state needs no repair; run it by hand on upgrades.
+    command          = ["sh", "-c", "exec node /app/openclaw.mjs gateway"]
     environment      = local.common_env[s]
     secrets          = [for n in local.secrets[s] : { name = n, valueFrom = "${local.ssm}/${s}/${n}" }]
     linuxParameters  = { initProcessEnabled = true }
@@ -62,8 +65,8 @@ locals {
     ]
     healthCheck = {
       command     = ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:18789/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))\""]
-      interval    = 30
-      retries     = 5
+      interval    = 60
+      retries     = 10
       startPeriod = 300
       timeout     = 10
     }
