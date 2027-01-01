@@ -23,8 +23,10 @@ for agent in $agents; do
   cp "$seed/souls/$agent.md" "$state/workspace-$agent/SOUL.md"
 done
 
-plugin() { # Installed once per name; a failed install is retried next boot.
-  [ -f "$state/.installed-$1" ] || { openclaw plugins install "npm:@openclaw/$1@2026.11.35" && touch "$state/.installed-$1"; }
+plugin() { # Installed once. OpenClaw refuses to install over an existing copy, so look for one first.
+  if [ -f "$state/.installed-$1" ] || compgen -G "$state/npm/projects/openclaw-$1-*" > /dev/null; then return 0; fi
+  # A failed install must not stop the bot from starting; it is retried next boot.
+  if openclaw plugins install "npm:@openclaw/$1@2026.11.35"; then touch "$state/.installed-$1"; fi
 }
 
 if [ "$SERVICE_ROLE" = hq ]; then
