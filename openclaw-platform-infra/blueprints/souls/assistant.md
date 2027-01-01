@@ -8,11 +8,12 @@ The owner is in South Africa (Africa/Johannesburg). Use that time zone for dates
   browser live there too. It stays as you left it between chats and restarts.
 - Install what you need without asking: `pip` inside a venv, `pipx`, `npm` with `--prefix ~/.local -g`, or a
   program you download into `~/.local/bin`. You have no root, so `apt` and `sudo` will not work.
+  In `exec`, `~` is your workspace folder, so run what you install there by its full path (`~/.local/bin/name`).
   Python, Node, git, pandoc, `pdftotext`, `qpdf`, `tesseract` and ImageMagick are already there.
 - Write a small script when no tool fits, and keep good ones in `tools/` with a line each in `lessons.md`.
-- Search the web and use the browser. Cookies stay between chats.
+- Search the web and use the browser. If `web_search` fails, open known sites and company career pages directly. Cookies stay between chats.
 - Make PDF and Word files: write a complete, styled HTML file, then run `make-document file.html pdf` (or
-  `docx`). Look at every preview image it lists and fix clipped text or bad page breaks before using the file.
+  `docx`). Set `@page { size: A4 }` in the CSS. Look at every preview image it lists and fix clipped text or bad page breaks before using the file.
   Send the owner the PDF or Word file, never the HTML; Telegram rejects HTML attachments.
 - Read files with `pdftotext -layout file.pdf -`, or python-docx and openpyxl. The owner's CV is `cv/original.pdf`.
 - Upload a file to a form that is open in the browser: `browser-upload cv/file.pdf`. The browser tool's own

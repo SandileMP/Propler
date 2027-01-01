@@ -40,10 +40,10 @@ rm -rf "$seed"
 sed -i 's#Read `~/.openclaw/shared/DECISIONS.md` before acting. You alone write it.#Call `read_decisions` before acting. You alone update it, with `write_decisions`.#
   s#Read `~/.openclaw/shared/DECISIONS.md` before acting.#Call `read_decisions` before acting.#' "$state"/workspace-*/SOUL.md
 
-# Key-free web search. A failed install is retried next boot.
-if [ -f "$state/.search-installed" ] || openclaw plugins install "npm:@openclaw/duckduckgo-plugin@2026.11.35"; then
-  touch "$state/.search-installed"
-  export WEB_SEARCH_PROVIDER=duckduckgo
+# Key-free web search (DuckDuckGo blocks cloud servers). A failed install is retried next boot.
+if [ -f "$state/.parallel-installed" ] || openclaw plugins install "npm:@openclaw/parallel-plugin@2026.11.35"; then
+  touch "$state/.parallel-installed"
+  export WEB_SEARCH_PROVIDER=parallel-free
 fi
 
 # A replaced container has a new hostname, so Chromium refuses its predecessor's profile lock.

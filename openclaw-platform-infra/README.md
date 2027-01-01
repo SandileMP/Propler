@@ -51,6 +51,8 @@ does can reach Propler's agents, secrets or roles. Two containers run there:
 
 `config/openclaw.assistant.json` and `blueprints/souls/assistant.md` are re-applied on every gateway start; the
 bot cannot change them. `sandbox.prune` must stay at 0: the default deletes its files after a day without use.
+Terraform keeps CPU credits at `standard` so a runaway program cannot add cost; a newly built server therefore starts
+slowly for its first hours unless credits are set to `unlimited` for a day.
 The bot's own shell can do anything the internet allows, so "ask before sending or spending" is an instruction
 in its SOUL.md, not an enforced control.
 

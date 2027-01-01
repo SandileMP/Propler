@@ -14,8 +14,11 @@ if [ ! -f "$state/.moved" ]; then
 fi
 if [ ! -f "$state/.plugins-installed" ]; then
   openclaw plugins install "npm:@openclaw/amazon-bedrock-provider@2026.11.35"
-  openclaw plugins install "npm:@openclaw/duckduckgo-plugin@2026.11.35"
   touch "$state/.plugins-installed"
+fi
+if [ ! -f "$state/.parallel-installed" ]; then
+  openclaw plugins install "npm:@openclaw/parallel-plugin@2026.11.35"
+  touch "$state/.parallel-installed"
 fi
 
 aws s3 cp --only-show-errors "$blueprints/souls/assistant.md" "$state/workspace-assistant/SOUL.md"

@@ -184,7 +184,7 @@ resource "aws_instance" "assistant" {
       chown 1000:1000 /data/keys-gateway/*
     fi
     dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
-    chmod 600 /swapfile && mkswap -q /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab
     printf 'ECS_CLUSTER=${aws_ecs_cluster.assistant.name}\nECS_ENABLE_TASK_IAM_ROLE=true\nECS_ENABLE_AWSLOGS_EXECUTIONROLE_OVERRIDE=true\n' >> /etc/ecs/ecs.config
   SH
 
@@ -212,7 +212,7 @@ resource "aws_ecs_task_definition" "assistant_gateway" {
     image             = local.image
     essential         = true
     memoryReservation = 1024
-    memory            = 2048
+    memory            = 2816
     entryPoint        = ["tini", "-s", "--", "/usr/local/bin/openclaw-assistant"]
     command           = ["node", "openclaw.mjs", "gateway"]
     # The Docker bridge address of this same server, where the computer listens.

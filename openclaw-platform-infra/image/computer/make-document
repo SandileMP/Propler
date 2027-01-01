@@ -7,8 +7,17 @@ out="${in%.*}.$format"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 to_pdf() {
+  # A4 unless the page sets its own size: the earlier rule loses to any @page rule in the file.
+  python3 - "$1" > "$(dirname "$1")/.print-$$.html" <<'PY'
+import re, sys
+html = open(sys.argv[1], encoding="utf-8").read()
+m = re.match(r"\s*<!doctype[^>]*>", html, re.I)
+end = m.end() if m else 0
+print(html[:end] + "<style>@page{size:A4}</style>" + html[end:])
+PY
   timeout 90 "${CHROMIUM:-chromium}" --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage \
-    --user-data-dir="$tmp/profile" --no-pdf-header-footer --print-to-pdf="$2" "file://$1" >/dev/null 2>&1
+    --user-data-dir="$tmp/profile" --no-pdf-header-footer --print-to-pdf="$2" "file://$(dirname "$1")/.print-$$.html" >/dev/null 2>&1 || true
+  rm -f "$(dirname "$1")/.print-$$.html"
   [ -s "$2" ]
 }
 case "$format" in
@@ -20,7 +29,8 @@ case "$format" in
     pdf="$tmp/preview.pdf"; to_pdf "$tmp/preview.html" "$pdf" ;;
   *) echo "Format must be pdf or docx." >&2; exit 2 ;;
 esac
-rm -f "${in%.*}"-preview-*.png
-pdftoppm -r 70 -png -l 5 "$pdf" "${in%.*}-preview"
+preview="${in%.*}-$format-preview"
+rm -f "$preview"-*.png
+pdftoppm -r 70 -png -l 5 "$pdf" "$preview"
 echo "Made $out ($(stat -c %s "$out") bytes, $(pdfinfo "$pdf" | awk '/^Pages/{print $2}') page(s))"
-ls "${in%.*}"-preview-*.png
+ls "$preview"-*.png

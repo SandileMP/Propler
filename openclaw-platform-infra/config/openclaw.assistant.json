@@ -36,7 +36,7 @@
           }
         }
       },
-      "duckduckgo": {
+      "parallel": {
         "enabled": true
       },
       "telegram": {
@@ -141,7 +141,7 @@
     },
     "web": {
       "search": {
-        "provider": "duckduckgo"
+        "provider": "parallel-free"
       }
     }
   },
