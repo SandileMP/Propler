@@ -268,7 +268,7 @@ resource "aws_route53_record" "ses_dkim" {
   name    = "${aws_sesv2_email_identity.domain.dkim_signing_attributes[0].tokens[count.index]}._domainkey.${var.domain}"
   type    = "CNAME"
   ttl     = 300
-  records = ["${aws_sesv2_email_identity.domain.dkim_signing_attributes[0].tokens[count.index]}.dkim.amazonses.com"]
+  records = ["${aws_sesv2_email_identity.domain.dkim_signing_attributes[0].tokens[count.index]}.dkim.af-south-1.amazonses.com"]
 }
 
 resource "aws_route53_record" "ses_spf" {
