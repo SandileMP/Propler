@@ -1,6 +1,6 @@
 {
-  "id": "google-readonly",
-  "name": "Google (read-only)",
+  "id": "assistant-guard",
+  "name": "Assistant guard",
   "description": "Read-only Gmail and Calendar for the personal assistant.",
   "version": "1.0.0",
   "configSchema": { "type": "object", "properties": {}, "additionalProperties": false },

@@ -1,4 +1,4 @@
-// Read-only Gmail and Calendar for the personal assistant only.
+// Loaded only by the personal assistant's own gateway. Read-only Gmail and Calendar for the personal assistant only.
 // Google enforces read-only through the token's scopes. This file adds two limits of its own:
 // sign-in codes and reset links are withheld, and a turn that reads mail or calendar loses
 // every tool that could carry the content out.
@@ -9,7 +9,7 @@ const PRIVATE = new Set(["gmail_search", "gmail_read", "calendar_events"]);
 // All that may run after private data has been read in the same turn. The last row only
 // dispatches other tools, which are checked again under their own names.
 const LOCAL = new Set([
-  ...PRIVATE, "read", "write", "edit", "make_document", "read_document", "pdf", "image", "memory_search", "memory_get",
+  ...PRIVATE, "read", "write", "edit", "apply_patch", "image", "view_image",
   "dispatch_action", "tool_search", "tool_describe",
 ]);
 const SECURITY =
@@ -84,7 +84,7 @@ const tools = [
     label: "Search Gmail",
     description:
       "Search the owner's Gmail (read-only) with Gmail search syntax, for example 'is:unread newer_than:1d'. " +
-      "Returns sender, subject and snippet, newest first. After any Gmail or calendar tool, web, browser, " +
+      "Returns sender, subject and snippet, newest first. After any Gmail or calendar tool, web, browser, shell, " +
       "scheduling and messaging tools stay locked until the owner's next message, so use those first.",
     parameters: {
       type: "object",
@@ -151,11 +151,11 @@ const tools = [
 ];
 
 export default definePluginEntry({
-  id: "google-readonly",
-  name: "Google (read-only)",
+  id: "assistant-guard",
+  name: "Assistant guard",
   description: "Read-only Gmail and Calendar for the personal assistant.",
   register(api) {
-    for (const { run, ...tool } of tools) {
+    for (const { run, ...tool } of process.env.GOOGLE_REFRESH_TOKEN ? tools : []) {
       api.registerTool(
         ({ agentId }) =>
           agentId === AGENT

@@ -68,6 +68,7 @@ resource "aws_codebuild_project" "image" {
             - docker run --privileged --rm tonistiigi/binfmt:qemu-v9.2.2 --install arm64
             - docker buildx create --use
             - docker buildx build --platform linux/arm64 --push -t ${aws_ecr_repository.runtime.repository_url}:${var.image_tag} image
+            - docker buildx build --platform linux/arm64 --push -t ${aws_ecr_repository.runtime.repository_url}:${var.image_tag}-computer image/computer
     YAML
   }
 }

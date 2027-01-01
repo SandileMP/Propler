@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""browser-upload FILE [--page TEXT] [--input N]
+
+Puts a file from this computer into a file field of a page that is open in the browser.
+--page picks a page or frame whose address contains TEXT; --input picks one field from the list.
+"""
+import argparse, json, os, sys, urllib.request
+import websocket
+
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("file")
+ap.add_argument("--page", default="")
+ap.add_argument("--input", type=int)
+args = ap.parse_args()
+path = os.path.realpath(args.file)
+if not os.path.isfile(path):
+    sys.exit(f"No such file: {path}")
+
+
+class Tab:
+    def __init__(self, url):
+        self.ws = websocket.create_connection(url, suppress_origin=True, timeout=20)
+        self.n = 0
+
+    def call(self, method, **params):
+        self.n += 1
+        self.ws.send(json.dumps({"id": self.n, "method": method, "params": params}))
+        while True:
+            reply = json.loads(self.ws.recv())
+            if reply.get("id") == self.n:
+                if "error" in reply:
+                    raise RuntimeError(reply["error"]["message"])
+                return reply["result"]
+
+
+def fields(node):
+    attrs = node.get("attributes", [])
+    attrs = dict(zip(attrs[::2], attrs[1::2]))
+    if node.get("nodeName") == "INPUT" and attrs.get("type", "").lower() == "file":
+        yield node["backendNodeId"], attrs
+    for key in ("children", "shadowRoots"):
+        for child in node.get(key, []):
+            yield from fields(child)
+    if "contentDocument" in node:
+        yield from fields(node["contentDocument"])
+
+
+with urllib.request.urlopen("http://127.0.0.1:18800/json/list", timeout=10) as r:
+    targets = [t for t in json.load(r) if t["type"] in ("page", "iframe") and args.page in t["url"]]
+found = []
+for t in targets:
+    if "webSocketDebuggerUrl" not in t:
+        continue
+    tab = Tab(t["webSocketDebuggerUrl"])
+    for node, attrs in fields(tab.call("DOM.getDocument", depth=-1, pierce=True)["root"]):
+        found.append((tab, node, t["url"], attrs))
+if not found:
+    sys.exit("No file field on any matching open page. Open the form first; some show the field only after a click.")
+if len(found) > 1 and args.input is None:
+    print("Several file fields. Run again with --input N:")
+    for i, (_, _, url, a) in enumerate(found):
+        print(i, url[:120], {k: a[k] for k in ("id", "name", "accept", "aria-label") if k in a})
+    sys.exit(3)
+if not 0 <= (args.input or 0) < len(found):
+    sys.exit("No field with that number.")
+tab, node, url, attrs = found[args.input or 0]
+tab.call("DOM.setFileInputFiles", files=[path], backendNodeId=node)
+obj = tab.call("DOM.resolveNode", backendNodeId=node)["object"]["objectId"]
+got = tab.call("Runtime.callFunctionOn", objectId=obj, returnByValue=True,
+               functionDeclaration="function(){return [...this.files].map(f=>f.name+' '+f.size+' bytes').join(', ')}")
+print("Field now holds:", got["result"]["value"] or "nothing (the page may have taken the file already; check it)")
+print("Page:", url)

@@ -39,21 +39,28 @@ Untagged messages go to the lead. Tag another bot to reach it, or several for se
 You can also message any bot privately. Only your user ID can command them; bots are ignored.
 `@dev` answers only while the builder is running; Telegram keeps undelivered messages for 24 hours.
 
-## Personal assistant
+## Personal assistant (own server)
 
-A fifth bot, private chat only, with web search (DuckDuckGo, no key) and the browser, no shell, and no
-email or account access. All agents can turn HTML into PDF or Word with the `make_document` tool
-(`image/documents-plugin`). The assistant is added on boot when the String parameter
-`/openclaw/tenants/propler/settings/assistant_enabled` is `true` and
-`hq/TELEGRAM_BOT_TOKEN_ASSISTANT` exists. It submits job applications
-on employer sites without asking, and asks first for anything else. These are instructions in its
-SOUL.md (re-applied on every boot), not enforced controls. Every agent's file tools are confined to its own
-folder. All agents still share one container, so a shell command you approve for the lead could cross that line.
+`platform/assistant.tf` gives the assistant its own `t4g.medium`, disk, ECS cluster and IAM roles, so nothing it
+does can reach Propler's agents, secrets or roles. Two containers run there:
+
+- `gateway` (`image/assistant.sh`): OpenClaw, the Telegram token, the rules and the Google token. No shell for the bot.
+- `computer` (`image/computer/`): the bot's shell, files and browser as the unprivileged user `bot`, with no
+  secrets and no AWS credentials. Its home folder persists. OpenClaw reaches it over SSH (its `ssh` sandbox
+  backend); the keys are made on the server's own disk at first boot and never leave it.
+
+`config/openclaw.assistant.json` and `blueprints/souls/assistant.md` are re-applied on every gateway start; the
+bot cannot change them. `sandbox.prune` must stay at 0: the default deletes its files after a day without use.
+The bot's own shell can do anything the internet allows, so "ask before sending or spending" is an instruction
+in its SOUL.md, not an enforced control.
+
+It runs when the String parameter `settings/assistant_enabled` is `true`. Its bot and Google values keep their
+original names under `hq/`; only `assistant/OPENCLAW_GATEWAY_TOKEN` is separate.
 
 ### Gmail and Calendar
 
-`image/google-plugin` gives the assistant alone read-only Gmail and Calendar. It withholds sign-in codes and
-password resets, and blocks web, scheduling and messaging tools for the rest of any turn that read them.
+`image/assistant-plugin` adds read-only Gmail and Calendar. It withholds sign-in codes and password resets, and
+blocks web, shell, scheduling and messaging tools for the rest of any turn that read them.
 To connect: create a Google "Desktop app" OAuth client, save `hq/GOOGLE_CLIENT_ID` and
 `hq/GOOGLE_CLIENT_SECRET`, run `scripts/google-connect.mjs`, save its output as `hq/GOOGLE_REFRESH_TOKEN`, set
 the String parameter `settings/google_enabled` to `true`, then apply.

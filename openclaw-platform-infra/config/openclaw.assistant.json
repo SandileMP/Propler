@@ -1,0 +1,176 @@
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "loopback",
+    "port": 18789,
+    "auth": {
+      "mode": "token",
+      "token": {
+        "source": "env",
+        "provider": "default",
+        "id": "OPENCLAW_GATEWAY_TOKEN"
+      }
+    }
+  },
+  "discovery": {
+    "mdns": {
+      "mode": "off"
+    }
+  },
+  "session": {
+    "dmScope": "per-channel-peer"
+  },
+  "plugins": {
+    "load": {
+      "paths": [
+        "/usr/local/lib/openclaw-assistant"
+      ]
+    },
+    "entries": {
+      "amazon-bedrock": {
+        "enabled": true,
+        "config": {
+          "discovery": {
+            "enabled": true,
+            "region": "af-south-1"
+          }
+        }
+      },
+      "duckduckgo": {
+        "enabled": true
+      },
+      "telegram": {
+        "enabled": true
+      },
+      "assistant-guard": {
+        "enabled": true
+      }
+    }
+  },
+  "browser": {
+    "enabled": true,
+    "defaultProfile": "computer",
+    "profiles": {
+      "computer": {
+        "cdpUrl": "http://127.0.0.1:18800",
+        "attachOnly": true
+      }
+    }
+  },
+  "agents": {
+    "ownership": "explicit",
+    "defaults": {
+      "model": {
+        "primary": "amazon-bedrock/global.anthropic.claude-sonnet-5-6"
+      },
+      "contextPruning": {
+        "mode": "cache-ttl"
+      },
+      "compaction": {
+        "mode": "safeguard"
+      }
+    },
+    "entries": {
+      "assistant": {
+        "workspace": "/home/node/.openclaw/workspace-assistant",
+        "agentDir": "/home/node/.openclaw/agents/assistant/agent",
+        "model": {
+          "primary": "amazon-bedrock/global.anthropic.claude-sonnet-5-6"
+        },
+        "identity": {
+          "name": "assistant"
+        },
+        "sandbox": {
+          "mode": "all",
+          "backend": "ssh",
+          "scope": "agent",
+          "workspaceAccess": "rw",
+          "browser": {
+            "allowHostControl": true
+          },
+          "ssh": {
+            "target": "bot@computer:2222",
+            "workspaceRoot": "/home/bot/openclaw",
+            "strictHostKeyChecking": true,
+            "updateHostKeys": false,
+            "identityFile": "/run/computer/client",
+            "knownHostsFile": "/run/computer/known_hosts"
+          },
+          "prune": {
+            "idleHours": 0,
+            "maxAgeDays": 0
+          }
+        }
+      }
+    }
+  },
+  "tools": {
+    "allow": [
+      "exec",
+      "process",
+      "read",
+      "write",
+      "edit",
+      "apply_patch",
+      "browser",
+      "web_search",
+      "web_fetch",
+      "automations",
+      "view_image",
+      "image",
+      "gmail_search",
+      "gmail_read",
+      "calendar_events"
+    ],
+    "sandbox": {
+      "tools": {
+        "allow": [
+          "*"
+        ]
+      }
+    },
+    "elevated": {
+      "enabled": false
+    },
+    "exec": {
+      "host": "sandbox",
+      "mode": "full"
+    },
+    "fs": {
+      "workspaceOnly": true
+    },
+    "web": {
+      "search": {
+        "provider": "duckduckgo"
+      }
+    }
+  },
+  "channels": {
+    "telegram": {
+      "enabled": true,
+      "dmPolicy": "pairing",
+      "groupPolicy": "disabled",
+      "configWrites": false,
+      "joinIntro": false,
+      "defaultAccount": "assistant",
+      "accounts": {
+        "assistant": {
+          "botToken": {
+            "source": "env",
+            "provider": "default",
+            "id": "TELEGRAM_BOT_TOKEN_ASSISTANT"
+          }
+        }
+      }
+    }
+  },
+  "bindings": [
+    {
+      "agentId": "assistant",
+      "match": {
+        "channel": "telegram",
+        "accountId": "assistant"
+      }
+    }
+  ]
+}

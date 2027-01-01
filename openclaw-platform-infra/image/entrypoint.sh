@@ -18,7 +18,7 @@ aws s3 cp --only-show-errors --recursive "s3://$BLUEPRINT_BUCKET/$TENANT_ID/v1/"
 if [ "$SERVICE_ROLE" = builder ]; then
   agents="web-builder"
 else
-  agents="company-reg pm marketing seo social assistant"
+  agents="company-reg pm marketing seo social"
   [ -f "$state/shared/DECISIONS.md" ] || cp "$seed/DECISIONS.md" "$state/shared/DECISIONS.md"
 fi
 for agent in $agents; do
@@ -35,19 +35,15 @@ if [ ! -f "$state/.seeded" ]; then
   node /usr/local/lib/openclaw-render.mjs "$seed/openclaw.$SERVICE_ROLE.json" "$state/openclaw.json" "$overrides"
   touch "$state/.seeded"
 fi
-# The assistant's rules follow the repository, so a change here reaches the running server.
-if [ -f "$seed/souls/assistant.md" ]; then cp "$seed/souls/assistant.md" "$state/workspace-assistant/SOUL.md"; fi
 rm -rf "$seed"
 # File tools no longer reach the shared folder; existing rules must name the tool instead.
 sed -i 's#Read `~/.openclaw/shared/DECISIONS.md` before acting. You alone write it.#Call `read_decisions` before acting. You alone update it, with `write_decisions`.#
   s#Read `~/.openclaw/shared/DECISIONS.md` before acting.#Call `read_decisions` before acting.#' "$state"/workspace-*/SOUL.md
 
-# Key-free web search for the assistant. A failed install is retried next boot.
-if [ -n "${TELEGRAM_BOT_TOKEN_ASSISTANT:-}" ]; then
-  if [ -f "$state/.search-installed" ] || openclaw plugins install "npm:@openclaw/duckduckgo-plugin@2026.11.35"; then
-    touch "$state/.search-installed"
-    export WEB_SEARCH_PROVIDER=duckduckgo
-  fi
+# Key-free web search. A failed install is retried next boot.
+if [ -f "$state/.search-installed" ] || openclaw plugins install "npm:@openclaw/duckduckgo-plugin@2026.11.35"; then
+  touch "$state/.search-installed"
+  export WEB_SEARCH_PROVIDER=duckduckgo
 fi
 
 # A replaced container has a new hostname, so Chromium refuses its predecessor's profile lock.

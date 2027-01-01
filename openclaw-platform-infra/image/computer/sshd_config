@@ -1,0 +1,18 @@
+# Only the assistant's gateway connects. Both keys are mounted read-only from the server's disk.
+Port 2222
+HostKey /run/keys/host_key
+AuthorizedKeysFile /run/keys/authorized_keys
+AllowUsers bot
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM no
+# The gateway reaches the browser's control port through this connection and nothing else.
+AllowTcpForwarding local
+PermitOpen 127.0.0.1:18800
+AllowAgentForwarding no
+X11Forwarding no
+MaxSessions 100
+MaxStartups 100
+SetEnv PATH=/home/bot/.local/bin:/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 TZ=Africa/Johannesburg
+Subsystem sftp internal-sftp

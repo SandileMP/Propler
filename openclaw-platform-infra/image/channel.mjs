@@ -23,41 +23,22 @@ if (openGroup) tg.groups = { [group]: { requireMention: true } };
 else delete tg.groups;
 // Plugins that ship in the image. Their paths are refreshed on every boot.
 const lib = "/usr/local/lib/openclaw-";
-const google = Boolean(process.env.GOOGLE_REFRESH_TOKEN);
 const others = (config.plugins.load?.paths ?? []).filter((p) => !p.startsWith(lib));
-config.plugins.load = {
-  ...config.plugins.load,
-  paths: [...others, `${lib}documents`, ...(google ? [`${lib}google`] : [])],
-};
+config.plugins.load = { ...config.plugins.load, paths: [...others, `${lib}documents`] };
 config.plugins.entries.documents = { enabled: true };
-if (google) config.plugins.entries["google-readonly"] = { enabled: true };
-else delete config.plugins.entries["google-readonly"];
 
 // Each agent's file tools stay in its own folder, so none can read another's files or this
 // process's secrets.
 config.tools.fs = { ...config.tools.fs, workspaceOnly: true };
 
-// The personal assistant exists only once its bot token does. It is added here, on every
-// boot, because openclaw.json itself is rendered only once.
-if (process.env.TELEGRAM_BOT_TOKEN_ASSISTANT) {
-  config.agents.entries.assistant ??= {
-    workspace: "/home/node/.openclaw/workspace-assistant",
-    agentDir: "/home/node/.openclaw/agents/assistant/agent",
-    model: { primary: "amazon-bedrock/global.anthropic.claude-sonnet-5-6" },
-    // No shell: it reads untrusted web pages. Not part of agent-to-agent.
-    tools: { deny: ["exec", "process"] },
-    identity: { name: "assistant" },
-  };
-  tg.accounts.assistant = {
-    botToken: { source: "env", provider: "default", id: "TELEGRAM_BOT_TOKEN_ASSISTANT" },
-    groupPolicy: "disabled",
-  };
-  if (!config.bindings.some((b) => b.agentId === "assistant")) {
-    config.bindings.push({ agentId: "assistant", match: { channel: "telegram", accountId: "assistant" } });
-  }
-  config.browser = { headless: true, noSandbox: true, ...config.browser };
-  if (process.env.WEB_SEARCH_PROVIDER) {
-    config.tools.web = { ...config.tools.web, search: { provider: process.env.WEB_SEARCH_PROVIDER } };
-  }
+config.browser = { headless: true, noSandbox: true, ...config.browser };
+if (process.env.WEB_SEARCH_PROVIDER) {
+  config.tools.web = { ...config.tools.web, search: { provider: process.env.WEB_SEARCH_PROVIDER } };
 }
+
+// The personal assistant moved to its own server. Remove what earlier boots added here.
+delete config.plugins.entries["google-readonly"];
+delete config.agents.entries.assistant;
+delete tg.accounts.assistant;
+config.bindings = config.bindings.filter((b) => b.agentId !== "assistant");
 writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });

@@ -1,0 +1,17 @@
+#!/bin/bash
+# Keeps the browser running as the unprivileged user, and serves SSH.
+set -euo pipefail
+install -d -o bot -g bot -m 0700 /home/bot /home/bot/.browser
+mkdir -p /run/sshd
+# A replaced container has a new hostname, so the old browser lock is always stale here.
+rm -f /home/bot/.browser/Singleton*
+(
+  while :; do
+    setpriv --reuid=bot --regid=bot --init-groups env -i HOME=/home/bot PATH=/usr/bin:/bin LANG=C.UTF-8 TZ="$TZ" \
+      chromium --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run \
+      --window-size=1280,900 --remote-debugging-address=127.0.0.1 --remote-debugging-port=18800 \
+      --user-data-dir=/home/bot/.browser about:blank >/dev/null 2>&1 || true
+    sleep 3
+  done
+) &
+exec /usr/sbin/sshd -D -e

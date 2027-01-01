@@ -79,7 +79,7 @@ resource "aws_backup_selection" "efs" {
   name         = "efs"
   plan_id      = aws_backup_plan.this.id
   iam_role_arn = aws_iam_role.backup.arn
-  resources    = [aws_efs_file_system.this.arn, aws_ebs_volume.data.arn]
+  resources    = [aws_efs_file_system.this.arn, aws_ebs_volume.data.arn, aws_ebs_volume.assistant.arn]
 }
 
 resource "aws_dynamodb_table" "tenants" {
@@ -170,8 +170,8 @@ resource "aws_ecr_lifecycle_policy" "runtime" {
   policy = jsonencode({
     rules = [{
       rulePriority = 1
-      description  = "Keep the last 10 images"
-      selection    = { tagStatus = "any", countType = "imageCountMoreThan", countNumber = 10 }
+      description  = "Keep the last 20 images"
+      selection    = { tagStatus = "any", countType = "imageCountMoreThan", countNumber = 20 }
       action       = { type = "expire" }
     }]
   })

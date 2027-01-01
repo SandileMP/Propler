@@ -1,0 +1,26 @@
+#!/bin/bash
+# make-document page.html [pdf|docx]   Writes page.pdf or page.docx beside it, plus PNG previews.
+set -euo pipefail
+in=$(realpath "${1:?usage: make-document page.html [pdf|docx]}")
+format=${2:-pdf}
+out="${in%.*}.$format"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+to_pdf() {
+  timeout 90 "${CHROMIUM:-chromium}" --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage \
+    --user-data-dir="$tmp/profile" --no-pdf-header-footer --print-to-pdf="$2" "file://$1" >/dev/null 2>&1
+  [ -s "$2" ]
+}
+case "$format" in
+  pdf) to_pdf "$in" "$out"; pdf=$out ;;
+  docx)
+    pandoc --resource-path="$(dirname "$in")" -f html -t docx -o "$out" "$in"
+    # The preview shows Word's content, not its exact page layout.
+    pandoc -s --embed-resources --metadata title=" " -t html -o "$tmp/preview.html" "$out"
+    pdf="$tmp/preview.pdf"; to_pdf "$tmp/preview.html" "$pdf" ;;
+  *) echo "Format must be pdf or docx." >&2; exit 2 ;;
+esac
+rm -f "${in%.*}"-preview-*.png
+pdftoppm -r 70 -png -l 5 "$pdf" "${in%.*}-preview"
+echo "Made $out ($(stat -c %s "$out") bytes, $(pdfinfo "$pdf" | awk '/^Pages/{print $2}') page(s))"
+ls "${in%.*}"-preview-*.png
