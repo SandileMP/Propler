@@ -250,6 +250,13 @@
             "provider": "default",
             "id": "TELEGRAM_BOT_TOKEN_LEAD"
           }
+        },
+        "assistant": {
+          "botToken": {
+            "source": "env",
+            "provider": "default",
+            "id": "TELEGRAM_BOT_TOKEN_ASSISTANT"
+          }
         }
       }
     }
@@ -260,6 +267,13 @@
       "match": {
         "channel": "telegram",
         "accountId": "lead"
+      }
+    },
+    {
+      "agentId": "company-reg",
+      "match": {
+        "channel": "telegram",
+        "accountId": "assistant"
       }
     }
   ],

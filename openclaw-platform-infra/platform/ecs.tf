@@ -17,7 +17,7 @@ locals {
   image = "${aws_ecr_repository.runtime.repository_url}:${var.image_tag}"
   secrets = {
     hq = concat(
-      ["OPENCLAW_GATEWAY_TOKEN", "TELEGRAM_BOT_TOKEN_LEAD", "COMPUTER_SSH_KEY"],
+      ["OPENCLAW_GATEWAY_TOKEN", "TELEGRAM_BOT_TOKEN_LEAD", "TELEGRAM_BOT_TOKEN_ASSISTANT", "COMPUTER_SSH_KEY"],
       local.google_enabled ? ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN"] : [],
     )
     builder = ["OPENCLAW_GATEWAY_TOKEN", "GITHUB_TOKEN", "TELEGRAM_BOT_TOKEN_DEV"]
