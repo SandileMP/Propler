@@ -1,7 +1,7 @@
-# Only the assistant's gateway connects. Both keys are mounted read-only from the server's disk.
+# Only the gateway on the main server connects. The host key is mounted read-only from this server's disk.
 Port 2222
 HostKey /run/keys/host_key
-AuthorizedKeysFile /run/keys/authorized_keys
+AuthorizedKeysFile /etc/ssh/gateway_key
 AllowUsers bot
 PermitRootLogin no
 PasswordAuthentication no

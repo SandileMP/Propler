@@ -1,0 +1,24 @@
+{
+  "id": "owner-tools",
+  "name": "Owner tools",
+  "description": "Gmail, Calendar, decisions and Propler status for the lead agent.",
+  "version": "1.0.0",
+  "configSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "activation": {
+    "onStartup": true
+  },
+  "contracts": {
+    "tools": [
+      "read_decisions",
+      "write_decisions",
+      "propler_status",
+      "gmail_search",
+      "gmail_read",
+      "calendar_events"
+    ]
+  }
+}

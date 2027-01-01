@@ -26,9 +26,14 @@
     }
   },
   "session": {
-    "dmScope": "per-channel-peer"
+    "dmScope": "main"
   },
   "plugins": {
+    "load": {
+      "paths": [
+        "/usr/local/lib/openclaw-owner"
+      ]
+    },
     "entries": {
       "amazon-bedrock": {
         "enabled": true,
@@ -40,6 +45,12 @@
         }
       },
       "telegram": {
+        "enabled": true
+      },
+      "parallel": {
+        "enabled": true
+      },
+      "owner-tools": {
         "enabled": true
       }
     }
@@ -56,7 +67,25 @@
         "mode": "safeguard"
       },
       "sandbox": {
-        "mode": "off"
+        "mode": "all",
+        "backend": "ssh",
+        "scope": "agent",
+        "workspaceAccess": "rw",
+        "browser": {
+          "allowHostControl": true
+        },
+        "prune": {
+          "idleHours": 0,
+          "maxAgeDays": 0
+        },
+        "ssh": {
+          "target": "bot@computer:2222",
+          "workspaceRoot": "/home/bot/openclaw",
+          "strictHostKeyChecking": true,
+          "updateHostKeys": false,
+          "identityFile": "/tmp/computer/client",
+          "knownHostsFile": "/tmp/computer/known_hosts"
+        }
       }
     },
     "entries": {
@@ -66,17 +95,15 @@
         "model": {
           "primary": "amazon-bedrock/global.anthropic.claude-sonnet-5-6"
         },
-        "tools": {
-          "exec": {
-            "mode": "ask"
-          }
-        },
         "identity": {
           "name": "lead"
         },
-        "groupChat": {
-          "mentionPatterns": [
-            "^(?![\\s\\S]*@\\w+bot\\b)"
+        "subagents": {
+          "allowAgents": [
+            "company-reg",
+            "pm",
+            "marketing",
+            "seo"
           ]
         }
       },
@@ -91,8 +118,14 @@
         },
         "tools": {
           "deny": [
-            "exec",
-            "process"
+            "browser",
+            "automations",
+            "sessions_spawn",
+            "write_decisions",
+            "propler_status",
+            "gmail_search",
+            "gmail_read",
+            "calendar_events"
           ]
         },
         "identity": {
@@ -107,8 +140,14 @@
         },
         "tools": {
           "deny": [
-            "exec",
-            "process"
+            "browser",
+            "automations",
+            "sessions_spawn",
+            "write_decisions",
+            "propler_status",
+            "gmail_search",
+            "gmail_read",
+            "calendar_events"
           ]
         },
         "identity": {
@@ -126,8 +165,14 @@
         },
         "tools": {
           "deny": [
-            "exec",
-            "process"
+            "browser",
+            "automations",
+            "sessions_spawn",
+            "write_decisions",
+            "propler_status",
+            "gmail_search",
+            "gmail_read",
+            "calendar_events"
           ]
         },
         "identity": {
@@ -138,18 +183,57 @@
     "ownership": "explicit"
   },
   "tools": {
-    "agentToAgent": {
-      "enabled": true,
-      "allow": [
-        "company-reg",
-        "pm",
-        "marketing",
-        "seo"
-      ]
-    },
+    "allow": [
+      "exec",
+      "process",
+      "read",
+      "write",
+      "edit",
+      "apply_patch",
+      "browser",
+      "web_search",
+      "web_fetch",
+      "automations",
+      "view_image",
+      "image",
+      "sessions_spawn",
+      "sessions_yield",
+      "sessions_list",
+      "sessions_history",
+      "subagents",
+      "session_status",
+      "read_decisions",
+      "write_decisions",
+      "propler_status",
+      "gmail_search",
+      "gmail_read",
+      "calendar_events"
+    ],
     "deny": [
       "message"
-    ]
+    ],
+    "sandbox": {
+      "tools": {
+        "allow": [
+          "*"
+        ]
+      }
+    },
+    "elevated": {
+      "enabled": false
+    },
+    "exec": {
+      "host": "sandbox",
+      "mode": "full"
+    },
+    "fs": {
+      "workspaceOnly": true
+    },
+    "web": {
+      "search": {
+        "provider": "parallel-free"
+      }
+    }
   },
   "channels": {
     "telegram": {
@@ -166,27 +250,6 @@
             "provider": "default",
             "id": "TELEGRAM_BOT_TOKEN_LEAD"
           }
-        },
-        "pm": {
-          "botToken": {
-            "source": "env",
-            "provider": "default",
-            "id": "TELEGRAM_BOT_TOKEN_PM"
-          }
-        },
-        "marketing": {
-          "botToken": {
-            "source": "env",
-            "provider": "default",
-            "id": "TELEGRAM_BOT_TOKEN_MARKETING"
-          }
-        },
-        "seo": {
-          "botToken": {
-            "source": "env",
-            "provider": "default",
-            "id": "TELEGRAM_BOT_TOKEN_SEO"
-          }
         }
       }
     }
@@ -198,38 +261,16 @@
         "channel": "telegram",
         "accountId": "lead"
       }
-    },
-    {
-      "agentId": "pm",
-      "match": {
-        "channel": "telegram",
-        "accountId": "pm"
-      }
-    },
-    {
-      "agentId": "marketing",
-      "match": {
-        "channel": "telegram",
-        "accountId": "marketing"
-      }
-    },
-    {
-      "agentId": "seo",
-      "match": {
-        "channel": "telegram",
-        "accountId": "seo"
-      }
     }
   ],
-  "messages": {
-    "groupChat": {
-      "visibleReplies": "automatic"
-    }
-  },
-  "approvals": {
-    "exec": {
-      "enabled": true,
-      "mode": "session"
+  "browser": {
+    "enabled": true,
+    "defaultProfile": "computer",
+    "profiles": {
+      "computer": {
+        "cdpUrl": "http://127.0.0.1:18800",
+        "attachOnly": true
+      }
     }
   }
 }

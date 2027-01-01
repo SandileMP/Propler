@@ -16,7 +16,10 @@ resource "aws_cloudwatch_log_group" "this" {
 locals {
   image = "${aws_ecr_repository.runtime.repository_url}:${var.image_tag}"
   secrets = {
-    hq      = ["OPENCLAW_GATEWAY_TOKEN", "TELEGRAM_BOT_TOKEN_LEAD", "TELEGRAM_BOT_TOKEN_PM", "TELEGRAM_BOT_TOKEN_MARKETING", "TELEGRAM_BOT_TOKEN_SEO"]
+    hq = concat(
+      ["OPENCLAW_GATEWAY_TOKEN", "TELEGRAM_BOT_TOKEN_LEAD", "COMPUTER_SSH_KEY"],
+      local.google_enabled ? ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN"] : [],
+    )
     builder = ["OPENCLAW_GATEWAY_TOKEN", "GITHUB_TOKEN", "TELEGRAM_BOT_TOKEN_DEV"]
   }
   size = { hq = var.hq_size, builder = var.builder_size }
@@ -33,7 +36,7 @@ locals {
       BACKUP_BUCKET     = aws_s3_bucket.this["backups"].id
       TENANT_TABLE      = aws_dynamodb_table.tenants.name
       OWNER_TELEGRAM_ID = local.owner_telegram_id
-      TELEGRAM_GROUP_ID = local.telegram_group_id
+      COMPUTER_HOST_KEY = local.settings["${local.settings_path}/computer_host_key"]
       CONTROL_UI_ORIGIN = "https://openclaw-propler.${var.tailnet_domain}"
       READONLY_ROLE_ARN = aws_iam_role.readonly_ops.arn
       DEPLOY_ROLE_ARN   = s == "builder" ? aws_iam_role.deploy.arn : ""
@@ -58,6 +61,7 @@ locals {
     environment      = local.common_env[s]
     secrets          = [for n in local.secrets[s] : { name = n, valueFrom = "${local.ssm}/${s}/${n}" }]
     linuxParameters  = { initProcessEnabled = true }
+    extraHosts       = s == "hq" ? [{ hostname = "computer", ipAddress = aws_instance.assistant.private_ip }] : []
     logConfiguration = local.log[s]
     mountPoints = [
       { sourceVolume = s, containerPath = "/home/node/.openclaw", readOnly = false },

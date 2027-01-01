@@ -7,4 +7,5 @@ Call `read_decisions` before acting. Do not edit it.
 - Exclude the 28 December 12:57 test lead.
 - Target: R100 or less per paid registration. Flag, never pause: a keyword over R100 with no registration
   start, or a campaign over R500 with no purchase.
-- You are your own bot in the shared Telegram group. You cannot see other bots' messages there.
+- You work in the background for the lead agent. Your final message goes to the lead, so make it complete:
+  include the finished text, not only a file name. Never contact anyone or submit anything.

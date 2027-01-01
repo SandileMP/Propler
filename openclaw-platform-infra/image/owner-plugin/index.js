@@ -1,16 +1,20 @@
-// Loaded only by the personal assistant's own gateway. Read-only Gmail and Calendar for the personal assistant only.
+// The owner's private tools for the lead agent: read-only Gmail and Calendar, the decisions log and
+// fixed Propler status checks. The agents' shell runs on another server and has none of these.
 // Google enforces read-only through the token's scopes. This file adds two limits of its own:
 // sign-in codes and reset links are withheld, and a turn that reads mail or calendar loses
 // every tool that could carry the content out.
+import { execFile } from "node:child_process";
+import { copyFile, readFile, writeFile } from "node:fs/promises";
+import { promisify } from "node:util";
 import { definePluginEntry } from "openclaw/plugin-sdk/plugin-entry";
 
-const AGENT = "assistant";
+const AGENT = "company-reg";
 const PRIVATE = new Set(["gmail_search", "gmail_read", "calendar_events"]);
 // All that may run after private data has been read in the same turn. The last row only
 // dispatches other tools, which are checked again under their own names.
 const LOCAL = new Set([
   ...PRIVATE, "read", "write", "edit", "apply_patch", "image", "view_image",
-  "dispatch_action", "tool_search", "tool_describe",
+  "read_decisions", "dispatch_action", "tool_search", "tool_describe",
 ]);
 const SECURITY =
   /\b(verification|security|one[- ]time|log[- ]?in|sign[- ]?in|access|confirmation|authenti\w+|magic)[\s-]*(code|pin|link|passcode|password)\b|\bOTP\b|\b2FA\b|two-(factor|step)|(reset|change|forgot)\w*\s+(your\s+)?password|password\s+reset|new sign-?in|code is:?\s*\d{4,8}\b|\b\d{4,8} is your\b/i;
@@ -74,6 +78,21 @@ const strip = (html) =>
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
     .replace(/[ \t]+/g, " ").replace(/\s*\n\s*\n\s*/g, "\n\n").trim();
+
+const DECISIONS = "/home/node/.openclaw/shared/DECISIONS.md";
+const run = promisify(execFile);
+// Fixed commands only: free-form AWS arguments could read this process's own secrets.
+const STATUS = {
+  email: ["sesv2", "get-email-identity", "--email-identity", "propler.co.za", "--query",
+    "{canSend:VerifiedForSendingStatus,dkim:DkimAttributes.Status,verification:VerificationStatus,lastError:VerificationInfo.ErrorType,lastChecked:VerificationInfo.LastCheckedTimestamp}"],
+  dns: ["route53", "list-resource-record-sets", "--hosted-zone-id", "Z02532392YFN75YFXXBW2", "--query",
+    "ResourceRecordSets[].{name:Name,type:Type,values:ResourceRecords[].Value,alias:AliasTarget.DNSName}"],
+  website: ["cloudfront", "get-distribution", "--id", "ELC0FG2QJOGWV", "--query",
+    "Distribution.{status:Status,changed:LastModifiedTime,enabled:DistributionConfig.Enabled,names:DistributionConfig.Aliases.Items}"],
+  alarms: ["cloudwatch", "describe-alarms", "--query", "MetricAlarms[?starts_with(AlarmName,'propler')].{name:AlarmName,state:StateValue,since:StateUpdatedTimestamp}"],
+};
+const none = { type: "object", additionalProperties: false, properties: {} };
+const text = (value) => ({ content: [{ type: "text", text: value }], details: {} });
 
 const GMAIL = "gmail.googleapis.com/gmail/v1/users/me/messages";
 const CALENDAR = "www.googleapis.com/calendar/v3";
@@ -151,10 +170,66 @@ const tools = [
 ];
 
 export default definePluginEntry({
-  id: "assistant-guard",
-  name: "Assistant guard",
-  description: "Read-only Gmail and Calendar for the personal assistant.",
+  id: "owner-tools",
+  name: "Owner tools",
+  description: "Gmail, Calendar, decisions and Propler status for the lead agent.",
   register(api) {
+    api.registerTool(
+      {
+        name: "read_decisions",
+        label: "Read decisions",
+        description: "Read DECISIONS.md, the Propler decisions log shared by all agents.",
+        parameters: none,
+        execute: async () => text(await readFile(DECISIONS, "utf8")),
+      },
+      { name: "read_decisions" },
+    );
+    api.registerTool(
+      ({ agentId }) =>
+        agentId === AGENT
+          ? {
+              name: "write_decisions",
+              label: "Write decisions",
+              description: "Replace DECISIONS.md with new full content. Read it first and keep everything still in force.",
+              parameters: {
+                type: "object",
+                additionalProperties: false,
+                required: ["content"],
+                properties: { content: { type: "string", minLength: 1 } },
+              },
+              async execute(_id, { content }) {
+                await copyFile(DECISIONS, `${DECISIONS}.previous`);
+                await writeFile(DECISIONS, content);
+                return text("Saved. The old version is in DECISIONS.md.previous.");
+              },
+            }
+          : null,
+      { name: "write_decisions" },
+    );
+    api.registerTool(
+      ({ agentId }) =>
+        agentId === AGENT
+          ? {
+              name: "propler_status",
+              label: "Propler status",
+              description: "Read-only live status of Propler's AWS set-up: email sending, DNS records, website delivery or alarms.",
+              parameters: {
+                type: "object",
+                additionalProperties: false,
+                required: ["check"],
+                properties: { check: { type: "string", enum: Object.keys(STATUS) } },
+              },
+              async execute(_id, { check }) {
+                const command = Object.hasOwn(STATUS, check) ? STATUS[check] : null;
+                if (!command) throw new Error("Unknown check.");
+                const options = ["--profile", "propler-readonly", "--region", "af-south-1", "--output", "json"];
+                return text((await run("aws", [...command, ...options], { timeout: 30_000 })).stdout);
+              },
+            }
+          : null,
+      { name: "propler_status" },
+    );
+
     for (const { run, ...tool } of process.env.GOOGLE_REFRESH_TOKEN ? tools : []) {
       api.registerTool(
         ({ agentId }) =>
@@ -176,7 +251,7 @@ export default definePluginEntry({
       "before_tool_call",
       (event, ctx) => {
         if (ctx.agentId !== AGENT) {
-          return PRIVATE.has(event.toolName) ? { block: true, blockReason: "Only the assistant may use this." } : undefined;
+          return PRIVATE.has(event.toolName) ? { block: true, blockReason: "Only the lead agent may use this." } : undefined;
         }
         const turn = ctx.runId ?? event.runId ?? ctx.sessionKey;
         if (PRIVATE.has(event.toolName)) {

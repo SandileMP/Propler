@@ -5,10 +5,30 @@
 
 ## Shape
 
-- `hq` service (EC2): company-reg, pm, marketing, seo, and a daily backup container. Tailscale is off.
-- `builder` service: web-builder only, with its own task role and volume. Start it when needed.
-  It is the only task that can assume `propler-web-builder-deploy-role`.
+The owner talks to one Telegram bot, the lead (`company-reg`). It does personal and company work, and runs
+`pm`, `marketing` and `seo` as background helpers (`sessions_spawn`). They have no Telegram bots of their own.
+
+- `hq` (ECS on its own `t4g.medium`): the OpenClaw gateway. Holds the tokens, rules, decisions log and model access.
+- `computer` (`platform/assistant.tf`, a second `t4g.medium`): every agent's shell, files and browser, as the
+  unprivileged user `bot`. No secrets, no AWS credentials, reachable only from `hq` over SSH (OpenClaw's `ssh`
+  sandbox backend). Each agent has its own folder, but they share one Linux user, so folders are not a wall.
+- `builder` (Fargate, off): web-builder, the only task that can assume `propler-web-builder-deploy-role`.
 - `social` has a `SOUL.md` and no agent.
+
+Rules (`blueprints/souls/`) and config (`config/openclaw.hq.json`) are re-applied on every gateway start; the agents
+cannot change them. "Ask before sending or spending" is an instruction in the lead's SOUL.md, not an enforced control.
+`sandbox.prune` must stay at 0: the default deletes the agents' files after a day without use.
+Scheduled work must be a main-session `systemEvent`: OpenClaw refuses `agentTurn` jobs when models use an AWS role.
+
+`image/owner-plugin` gives the lead alone: `write_decisions`, `propler_status` (fixed read-only AWS checks), and
+read-only Gmail and Calendar once connected. Sign-in codes and password resets are withheld, and web, shell, helper
+and scheduling tools are blocked for the rest of any turn that read mail or calendar.
+To connect Google: create a "Desktop app" OAuth client, save `hq/GOOGLE_CLIENT_ID` and `hq/GOOGLE_CLIENT_SECRET`, run
+`scripts/google-connect.mjs`, save its output as `hq/GOOGLE_REFRESH_TOKEN`, set the String parameter
+`settings/google_enabled` to `true`, then apply.
+
+Terraform keeps the computer's CPU credits at `standard` so a runaway program cannot add cost; a newly built server
+therefore starts slowly for its first hours unless credits are set to `unlimited` for a day.
 
 ## Order
 
@@ -25,48 +45,6 @@
 
 - A Tailscale auth key and tailnet name, and your WhatsApp number.
 
-## Telegram: one group, one bot per agent
-
-1. In @BotFather, `/newbot` five times: lead, pm, marketing, seo, dev. Each username ends in `bot`.
-2. For the lead bot only: `/setprivacy` > Disable, so it sees untagged messages.
-3. Save each token as `TELEGRAM_BOT_TOKEN_<NAME>` (`scripts/put-secrets.sh` or Parameter Store).
-4. Create a group and add all five bots.
-5. Once running, message the lead bot privately. It replies with your numeric user ID.
-   Save it, and the group's ID, as String parameters under `/openclaw/tenants/propler/settings/`
-   (`owner_telegram_id`, `telegram_group_id`), then apply.
-
-Untagged messages go to the lead. Tag another bot to reach it, or several for several answers.
-You can also message any bot privately. Only your user ID can command them; bots are ignored.
-`@dev` answers only while the builder is running; Telegram keeps undelivered messages for 24 hours.
-
-## Personal assistant (own server)
-
-`platform/assistant.tf` gives the assistant its own `t4g.medium`, disk, ECS cluster and IAM roles, so nothing it
-does can reach Propler's agents, secrets or roles. Two containers run there:
-
-- `gateway` (`image/assistant.sh`): OpenClaw, the Telegram token, the rules and the Google token. No shell for the bot.
-- `computer` (`image/computer/`): the bot's shell, files and browser as the unprivileged user `bot`, with no
-  secrets and no AWS credentials. Its home folder persists. OpenClaw reaches it over SSH (its `ssh` sandbox
-  backend); the keys are made on the server's own disk at first boot and never leave it.
-
-`config/openclaw.assistant.json` and `blueprints/souls/assistant.md` are re-applied on every gateway start; the
-bot cannot change them. `sandbox.prune` must stay at 0: the default deletes its files after a day without use.
-Terraform keeps CPU credits at `standard` so a runaway program cannot add cost; a newly built server therefore starts
-slowly for its first hours unless credits are set to `unlimited` for a day.
-The bot's own shell can do anything the internet allows, so "ask before sending or spending" is an instruction
-in its SOUL.md, not an enforced control.
-
-It runs when the String parameter `settings/assistant_enabled` is `true`. Its bot and Google values keep their
-original names under `hq/`; only `assistant/OPENCLAW_GATEWAY_TOKEN` is separate.
-
-### Gmail and Calendar
-
-`image/assistant-plugin` adds read-only Gmail and Calendar. It withholds sign-in codes and password resets, and
-blocks web, shell, scheduling and messaging tools for the rest of any turn that read them.
-To connect: create a Google "Desktop app" OAuth client, save `hq/GOOGLE_CLIENT_ID` and
-`hq/GOOGLE_CLIENT_SECRET`, run `scripts/google-connect.mjs`, save its output as `hq/GOOGLE_REFRESH_TOKEN`, set
-the String parameter `settings/google_enabled` to `true`, then apply.
-
 ## Not built
 
 - Google Ads and Search Console MCP servers: no server has been chosen or reviewed yet. GitHub MCP is also not configured.
@@ -82,6 +60,6 @@ Move it to the server before using it.
 
 ## Limits to know
 
-- Inside `hq`, agents share one container. Per-agent tool and workspace rules are configuration, not isolation.
-  `company-reg` can run shell commands, which can see the gateway and bot tokens.
-- "Only company-reg writes DECISIONS.md" is an instruction. The builder is technically read-only; other hq agents are not.
+- One agent holds both personal and company context, so a malicious page that misled it could expose either.
+  It cannot reach tokens, AWS credentials or Propler's live data.
+- Helpers' files live on the computer's disk, backed up daily with AWS Backup.

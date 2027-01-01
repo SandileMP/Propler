@@ -3,6 +3,7 @@
 set -euo pipefail
 install -d -o bot -g bot -m 0700 /home/bot /home/bot/.browser
 mkdir -p /run/sshd
+echo "$GATEWAY_PUBLIC_KEY" > /etc/ssh/gateway_key
 # A replaced container has a new hostname, so the old browser lock is always stale here.
 rm -f /home/bot/.browser/Singleton*
 (

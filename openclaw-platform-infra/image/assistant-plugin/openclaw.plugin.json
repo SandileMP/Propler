@@ -1,9 +1,0 @@
-{
-  "id": "assistant-guard",
-  "name": "Assistant guard",
-  "description": "Read-only Gmail and Calendar for the personal assistant.",
-  "version": "1.0.0",
-  "configSchema": { "type": "object", "properties": {}, "additionalProperties": false },
-  "activation": { "onStartup": true },
-  "contracts": { "tools": ["gmail_search", "gmail_read", "calendar_events"] }
-}

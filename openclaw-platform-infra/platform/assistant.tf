@@ -1,26 +1,6 @@
-# The personal assistant runs on its own server, apart from Propler's agents, secrets and roles.
-# Two containers there: "gateway" holds its Telegram token and rules; "computer" holds its shell,
-# files and browser, and gets no secrets and no AWS credentials.
-locals {
-  assistant_count = local.assistant_enabled ? 1 : 0
-  assistant_log = { for c in ["gateway", "computer"] : c => {
-    logDriver = "awslogs"
-    options = {
-      awslogs-group         = aws_cloudwatch_log_group.assistant.name
-      awslogs-region        = local.region
-      awslogs-stream-prefix = c
-    }
-  } }
-  # The bot and Google values keep the names they were first saved under.
-  assistant_secrets = merge(
-    {
-      OPENCLAW_GATEWAY_TOKEN       = "${local.ssm}/assistant/OPENCLAW_GATEWAY_TOKEN"
-      TELEGRAM_BOT_TOKEN_ASSISTANT = "${local.ssm}/hq/TELEGRAM_BOT_TOKEN_ASSISTANT"
-    },
-    { for n in ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN"] : n => "${local.ssm}/hq/${n}" if local.google_enabled },
-  )
-}
-
+# The agents' computer: a separate server where their shell, files and browser run. It holds no secrets
+# and no AWS credentials. Only the main server can reach it, on the SSH port.
+# Resources keep their first name, "assistant", so the server and its disk are not replaced.
 resource "aws_ecs_cluster" "assistant" {
   name = "openclaw-assistant"
 }
@@ -43,7 +23,15 @@ resource "aws_vpc_security_group_egress_rule" "assistant" {
   cidr_ipv4         = "0.0.0.0/0"
 }
 
-# Used by ECS to start the containers. Only the gateway's definition lists any secrets.
+resource "aws_vpc_security_group_ingress_rule" "computer_ssh" {
+  security_group_id            = aws_security_group.assistant.id
+  referenced_security_group_id = aws_security_group.task.id
+  ip_protocol                  = "tcp"
+  from_port                    = 2222
+  to_port                      = 2222
+}
+
+# Used by ECS to start the container. It can read no secrets.
 resource "aws_iam_role" "assistant_execution" {
   name               = "openclaw-assistant-execution-role"
   assume_role_policy = local.ecs_trust
@@ -58,46 +46,6 @@ resource "aws_iam_role_policy" "assistant_execution" {
       { Effect = "Allow", Action = ["ecr:GetAuthorizationToken"], Resource = "*" },
       { Effect = "Allow", Action = ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"], Resource = aws_ecr_repository.runtime.arn },
       { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.assistant.arn}:*" },
-      { Effect = "Allow", Action = ["ssm:GetParameters"], Resource = values(local.assistant_secrets) },
-      { Effect = "Allow", Action = ["kms:Decrypt"], Resource = aws_kms_key.platform.arn, Condition = { StringEquals = { "kms:EncryptionContext:PARAMETER_ARN" = values(local.assistant_secrets) } } },
-    ]
-  })
-}
-
-# The gateway's own permissions: models, its two rule files and the files moved from the old server.
-resource "aws_iam_role" "assistant_task" {
-  name               = "openclaw-assistant-task-role"
-  assume_role_policy = local.ecs_trust
-}
-
-resource "aws_iam_role_policy" "assistant_task" {
-  name = "runtime"
-  role = aws_iam_role.assistant_task.id
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
-        Resource = [
-          "arn:aws:bedrock:*::foundation-model/*",
-          "arn:aws:bedrock:::foundation-model/*",
-          "arn:aws:bedrock:${local.region}:${local.account}:inference-profile/global.*",
-        ]
-      },
-      { Effect = "Allow", Action = ["bedrock:ListFoundationModels", "bedrock:ListInferenceProfiles", "bedrock:GetInferenceProfile"], Resource = "*" },
-      {
-        Effect = "Allow"
-        Action = ["s3:GetObject"]
-        Resource = [
-          "${aws_s3_bucket.this["blueprints"].arn}/${local.tenant}/v1/openclaw.assistant.json",
-          "${aws_s3_bucket.this["blueprints"].arn}/${local.tenant}/v1/souls/assistant.md",
-          "${aws_s3_bucket.this["backups"].arn}/${local.tenant}/assistant/seed/*",
-        ]
-      },
-      { Effect = "Allow", Action = ["s3:ListBucket"], Resource = aws_s3_bucket.this["backups"].arn, Condition = { StringLike = { "s3:prefix" = ["${local.tenant}/assistant/seed/*"] } } },
-      { Effect = "Allow", Action = ["kms:Decrypt"], Resource = aws_kms_key.platform.arn, Condition = { StringEquals = { "kms:ViaService" = "s3.${local.region}.amazonaws.com" } } },
-      { Effect = "Allow", Action = ["ssmmessages:CreateControlChannel", "ssmmessages:CreateDataChannel", "ssmmessages:OpenControlChannel", "ssmmessages:OpenDataChannel"], Resource = "*" },
     ]
   })
 }
@@ -201,49 +149,7 @@ resource "aws_volume_attachment" "assistant" {
   instance_id = aws_instance.assistant.id
 }
 
-resource "aws_ecs_task_definition" "assistant_gateway" {
-  family                   = "openclaw-assistant-gateway"
-  requires_compatibilities = ["EC2"]
-  network_mode             = "bridge"
-  execution_role_arn       = aws_iam_role.assistant_execution.arn
-  task_role_arn            = aws_iam_role.assistant_task.arn
-  container_definitions = jsonencode([{
-    name              = "openclaw"
-    image             = local.image
-    essential         = true
-    memoryReservation = 1024
-    memory            = 2816
-    entryPoint        = ["tini", "-s", "--", "/usr/local/bin/openclaw-assistant"]
-    command           = ["node", "openclaw.mjs", "gateway"]
-    # The Docker bridge address of this same server, where the computer listens.
-    extraHosts = [{ hostname = "computer", ipAddress = "172.17.0.1" }]
-    environment = [for k, v in {
-      AWS_REGION        = local.region
-      TENANT_ID         = local.tenant
-      BLUEPRINT_BUCKET  = aws_s3_bucket.this["blueprints"].id
-      BACKUP_BUCKET     = aws_s3_bucket.this["backups"].id
-      OWNER_TELEGRAM_ID = local.owner_telegram_id
-    } : { name = k, value = v }]
-    secrets          = [for k, v in local.assistant_secrets : { name = k, valueFrom = v }]
-    linuxParameters  = { initProcessEnabled = true }
-    logConfiguration = local.assistant_log["gateway"]
-    mountPoints = [
-      { sourceVolume = "state", containerPath = "/home/node/.openclaw", readOnly = false },
-      { sourceVolume = "keys", containerPath = "/run/computer", readOnly = true },
-    ]
-    healthCheck = local.openclaw["hq"].healthCheck
-  }])
-  volume {
-    name      = "state"
-    host_path = "/data/gateway"
-  }
-  volume {
-    name      = "keys"
-    host_path = "/data/keys-gateway"
-  }
-}
-
-# No task role, no secrets. Port 2222 is closed to the internet by the security group.
+# No task role, no secrets.
 resource "aws_ecs_task_definition" "assistant_computer" {
   family                   = "openclaw-assistant-computer"
   requires_compatibilities = ["EC2"]
@@ -254,10 +160,18 @@ resource "aws_ecs_task_definition" "assistant_computer" {
     image                 = "${local.image}-computer"
     essential             = true
     memoryReservation     = 1024
-    memory                = 2048
+    memory                = 3072
     portMappings          = [{ containerPort = 2222, hostPort = 2222, protocol = "tcp" }]
     dockerSecurityOptions = ["no-new-privileges"]
-    logConfiguration      = local.assistant_log["computer"]
+    environment           = [{ name = "GATEWAY_PUBLIC_KEY", value = local.settings["${local.settings_path}/computer_client_public_key"] }]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.assistant.name
+        awslogs-region        = local.region
+        awslogs-stream-prefix = "computer"
+      }
+    }
     mountPoints = [
       { sourceVolume = "home", containerPath = "/home/bot", readOnly = false },
       { sourceVolume = "keys", containerPath = "/run/keys", readOnly = true },
@@ -274,17 +188,13 @@ resource "aws_ecs_task_definition" "assistant_computer" {
 }
 
 resource "aws_ecs_service" "assistant" {
-  for_each = {
-    gateway  = aws_ecs_task_definition.assistant_gateway.arn
-    computer = aws_ecs_task_definition.assistant_computer.arn
-  }
-  name                   = "openclaw-assistant-${each.key}"
-  cluster                = aws_ecs_cluster.assistant.id
-  task_definition        = each.value
-  desired_count          = local.assistant_count
-  launch_type            = "EC2"
-  enable_execute_command = each.key == "gateway"
-  propagate_tags         = "SERVICE"
+  for_each        = { computer = aws_ecs_task_definition.assistant_computer.arn }
+  name            = "openclaw-assistant-${each.key}"
+  cluster         = aws_ecs_cluster.assistant.id
+  task_definition = each.value
+  desired_count   = 1
+  launch_type     = "EC2"
+  propagate_tags  = "SERVICE"
 
   deployment_minimum_healthy_percent = 0
   deployment_maximum_percent         = 100
@@ -293,5 +203,5 @@ resource "aws_ecs_service" "assistant" {
     rollback = false
   }
 
-  depends_on = [aws_volume_attachment.assistant, aws_iam_role_policy.assistant_task, aws_iam_role_policy.assistant_execution]
+  depends_on = [aws_volume_attachment.assistant, aws_iam_role_policy.assistant_execution]
 }
