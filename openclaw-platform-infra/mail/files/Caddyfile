@@ -1,0 +1,27 @@
+{
+	email {$ACME_EMAIL}
+}
+
+(common) {
+	{$TLS_MODE}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
+
+{$WEBMAIL_HOST} {
+	import common
+	request_body {
+		max_size 30MB
+	}
+	reverse_proxy roundcube:80
+}
+
+# Accounts are managed from the server itself (`mailctl`), so the admin pages stay off the internet.
+{$MAIL_HOST}, autoconfig.{$DOMAIN}, autodiscover.{$DOMAIN} {
+	import common
+	@closed path /admin /admin/* /metrics /metrics/*
+	respond @closed 404
+	reverse_proxy stalwart:8080
+}

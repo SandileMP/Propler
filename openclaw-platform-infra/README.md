@@ -2,6 +2,7 @@
 
 `identity/` IAM Roles Anywhere (apply later). `platform/` AWS resources. `image/` runtime image.
 `config/` OpenClaw config per service. `blueprints/` DECISIONS.md and SOUL.md files. `p0/` prepared, unapplied fixes.
+`mail/` Propler's own mail server, with its own state and README.
 
 ## Shape
 

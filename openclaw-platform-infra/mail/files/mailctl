@@ -1,0 +1,4 @@
+#!/bin/bash
+# Stalwart's command line, signed in as the administrator. Example: mailctl query Account
+set -euo pipefail
+exec docker run --rm -i --network mail --env-file /run/mail/cli.env "$(. /opt/mail/images; echo "$CLI_IMAGE")" "$@"
